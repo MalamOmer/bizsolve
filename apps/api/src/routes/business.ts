@@ -1,0 +1,49 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { Db } from '../db.js';
+import { businessView } from './auth.js';
+
+const text = (max: number) => z.string().trim().max(max);
+/** A small logo kept with the business, so receipts and invoices show it offline. */
+const MAX_LOGO = 80_000;
+
+const detailsBody = z
+  .object({
+    name: text(120).min(1, 'Enter the business name'),
+    business_type: text(40),
+    address: text(300),
+    email: z.union([z.literal(''), z.string().trim().toLowerCase().pipe(z.email({ message: 'Enter a valid email address' }).max(254))]),
+    logo: z
+      .string()
+      .max(MAX_LOGO, 'The logo picture is too big. Pick a smaller one.')
+      .regex(/^(|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/, 'The logo must be a PNG, JPEG or WebP picture'),
+    receipt_note: text(200),
+    bank_name: text(80),
+    bank_account_name: text(120),
+    bank_account_no: z.string().trim().regex(/^(|\d{10})$/, 'A Nigerian account number has 10 digits'),
+    tin: text(30),
+    cac: text(30),
+    invoice_prefix: z.string().trim().max(10).regex(/^[A-Za-z0-9-]*$/, 'Use letters, numbers or a dash'),
+    quote_prefix: z.string().trim().max(10).regex(/^[A-Za-z0-9-]*$/, 'Use letters, numbers or a dash'),
+    invoice_terms: text(2000),
+    invoice_due_days: z.number().int().min(0).max(365),
+    invoice_style: z.enum(['simple', 'bold', 'classic']),
+    invoice_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Pick a colour'),
+  })
+  .partial();
+
+/** The owner changes the details printed on receipts, invoices and statements. */
+export async function businessRoutes(app: FastifyInstance, opts: { db: Db }) {
+  const { db } = opts;
+
+  app.patch('/business', { onRequest: [app.authenticate, app.ownerOnly] }, async (req, reply) => {
+    const parsed = detailsBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? 'Check the details' });
+    const entries = Object.entries(parsed.data).filter(([, v]) => v !== undefined);
+    if (!entries.length) return reply.code(400).send({ error: 'Nothing to change' });
+    // Column names come from the schema above, never from the request.
+    const sets = entries.map(([k], i) => k + ' = $' + (i + 2)).join(', ');
+    const { rows } = await db.query('UPDATE businesses SET ' + sets + ' WHERE id = $1 RETURNING *', [req.user.bid, ...entries.map(([, v]) => v)]);
+    return { business: businessView(rows[0]) };
+  });
+}

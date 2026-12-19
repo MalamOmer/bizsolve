@@ -10,9 +10,10 @@ import { hasFeature, nextPlanWith, planFor, planOf, upgradeNote, type Feature } 
 const TABLE_FEATURE: Partial<Record<SyncTable, Feature>> = {
   money_accounts: 'money', money_moves: 'money',
   suppliers: 'suppliers', purchases: 'suppliers', supplier_payments: 'suppliers',
+  invoices: 'invoices', invoice_items: 'invoices',
 };
 /** Words for the upgrade note when a plan stops a feature. */
-const FEATURE_WORDS: Partial<Record<Feature, string>> = { money: 'money accounts and the cash book', suppliers: 'suppliers and purchases' };
+const FEATURE_WORDS: Partial<Record<Feature, string>> = { money: 'money accounts and the cash book', suppliers: 'suppliers and purchases', invoices: 'invoices and quotes' };
 
 const MAX_PUSH = 200;
 const PULL_LIMIT = 500;

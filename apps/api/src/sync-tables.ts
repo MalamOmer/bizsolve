@@ -46,6 +46,8 @@ export const syncTables = {
     name: text(),
     phone: text(20).default(''),
     note: text(500).default(''),
+    address: text(300).default(''),
+    email: text(254).default(''),
   }),
   sales: z.object({
     ...base,
@@ -60,6 +62,7 @@ export const syncTables = {
     channel: z.enum(['shop', 'whatsapp', 'instagram', 'phone', 'market', 'other']).default('shop'),
     parts: z.array(z.object({ method, account_id: accountId, amount: kobo.min(1) })).min(2).max(4).nullable().default(null),
     cancelled_at: ms.nullable().default(null),
+    invoice_id: z.string().uuid().nullable().default(null),
   }),
   sale_items: z.object({
     ...base,
@@ -133,6 +136,32 @@ export const syncTables = {
     opening_balance: z.number().int().min(-1e15).max(1e15).default(0),
     archived: z.boolean().default(false),
   }),
+  invoices: z.object({
+    ...base,
+    kind: z.enum(['invoice', 'quote']),
+    number: text(40),
+    customer_id: z.string().uuid(),
+    issued_on: ms,
+    due_on: ms.nullable().default(null),
+    discount: kobo.default(0),
+    total: kobo,
+    note: text(1000).default(''),
+    terms: text(2000).default(''),
+    status: z.enum(['draft', 'sent', 'accepted', 'cancelled']),
+    sent_at: ms.nullable().default(null),
+    sale_id: z.string().uuid().nullable().default(null),
+    quote_id: z.string().uuid().nullable().default(null),
+    remind_on: ms.nullable().default(null),
+    reminded_at: ms.nullable().default(null),
+  }),
+  invoice_items: z.object({
+    ...base,
+    invoice_id: z.string().uuid(),
+    item_id: z.string().uuid().nullable().default(null),
+    name: text(),
+    qty: z.number().positive().max(1e9).finite(),
+    unit_price: kobo,
+  }),
   money_moves: z
     .object({
       ...base,
@@ -161,7 +190,7 @@ export const syncTableNames = Object.keys(syncTables) as SyncTable[];
 /** Columns returned to the phone on pull. NUMERIC columns are cast so JSON gives numbers, not strings. */
 const COST_COLUMNS = new Set(['cost_price', 'unit_cost', 'opening_balance']);
 /** Tables where the server records who wrote the row (created_by). */
-export const STAMPED_TABLES = new Set<SyncTable>(['sales', 'payments', 'expenses', 'stock_moves', 'money_moves', 'sale_returns', 'purchases', 'supplier_payments']);
+export const STAMPED_TABLES = new Set<SyncTable>(['sales', 'payments', 'expenses', 'stock_moves', 'money_moves', 'sale_returns', 'purchases', 'supplier_payments', 'invoices']);
 
 export function selectColumns(table: SyncTable, opts: { hideCost?: boolean } = {}): string {
   const cols = Object.keys(shapeOf(table)).map((c) => {

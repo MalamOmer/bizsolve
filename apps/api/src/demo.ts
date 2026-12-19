@@ -99,6 +99,16 @@ async function seed(call: Call, db: Db): Promise<void> {
   // The sample shop shows everything, so it is on BizPremium.
   await db.query("UPDATE businesses SET plan = 'premium' WHERE id = $1", [reg.json().business.id]);
   await seedDemoStaff(call, token);
+  await call({
+    method: 'PATCH',
+    url: '/business',
+    headers: { authorization: `Bearer ${token}` },
+    payload: {
+      address: 'Shop 14, Central Market, Katsina', receipt_note: 'Thank you for your patronage. Come again.', bank_name: 'Moniepoint',
+      bank_account_name: 'Mama Aisha Provisions', bank_account_no: '6012345678', cac: 'BN 3456789', invoice_prefix: 'MA',
+      invoice_terms: 'Goods once delivered are not returnable after 7 days.', invoice_due_days: 7,
+    },
+  });
 
   const now = Date.now();
   const changes: { table: string; row: Record<string, unknown> }[] = [];
@@ -146,8 +156,10 @@ async function seed(call: Call, db: Db): Promise<void> {
     { name: 'Malam Sani', phone: '08031112233' },
     { name: 'Hajiya Zainab', phone: '08064445566' },
     { name: 'Musa Tailor', phone: '' },
+    { name: 'Al-Amin Primary School', phone: '08097778899', address: 'Kofar Kaura, Katsina', email: 'bursar@alamin.example' },
   ].map((c) => ({ ...c, id: randomUUID() }));
   for (const c of customers) changes.push({ table: 'customers', row: { ...c, note: '', created_at: start, updated_at: start, deleted: false } });
+  const walkIns = customers.slice(0, 3);
 
   // A steady pattern of sales over the last 7 days, including today.
   const methods = ['cash', 'transfer', 'pos', 'cash', 'transfer'] as const;
@@ -163,7 +175,7 @@ async function seed(call: Call, db: Db): Promise<void> {
       const lines = picks.map((it, k) => ({ it, qty: 1 + ((n + k) % 3) }));
       const total = lines.reduce((a, l) => a + naira(l.it.sell) * l.qty, 0);
       const onCredit = n % 9 === 0;
-      const customer = onCredit ? customers[credits++ % customers.length] : null;
+      const customer = onCredit ? walkIns[credits++ % walkIns.length] : null;
       const paid = onCredit ? Math.round(total / 2 / 100) * 100 : total;
       if (customer) owed.set(customer.id, (owed.get(customer.id) ?? 0) + total - paid);
       const saleId = randomUUID();
@@ -210,6 +222,35 @@ async function seed(call: Call, db: Db): Promise<void> {
   add('stock_moves', { item_id: water.id, qty_change: 20, reason: 'purchase', sale_id: null, purchase_id: purchaseId, unit_cost: naira(240), note: '' }, purchaseAt);
   bought.set(water.id, 20);
   add('supplier_payments', { supplier_id: supplierId, amount: naira(1000), method: 'transfer', note: '', paid_on: now - DAY }, now - DAY);
+
+  // An invoice to a school, part paid and past its date, and a quote for the next term.
+  const school = customers[3];
+  const rice = items.find((i) => i.name === 'Rice 5kg bag')!;
+  const sugar = items.find((i) => i.name === 'Dangote Sugar 1kg')!;
+  const invAt = now - 10 * DAY;
+  const invoiceId = randomUUID();
+  const invSale = randomUUID();
+  const invTotal = naira(9500) * 2 + naira(1800) * 5;
+  add('invoices', {
+    id: invoiceId, kind: 'invoice', number: 'MA-0001', customer_id: school.id, issued_on: invAt, due_on: invAt + 7 * DAY, discount: 0, total: invTotal,
+    note: 'For the staff room.', terms: 'Goods once delivered are not returnable after 7 days.', status: 'sent', sent_at: invAt, sale_id: invSale,
+    quote_id: null, remind_on: invAt + 7 * DAY, reminded_at: null,
+  }, invAt);
+  add('invoice_items', { invoice_id: invoiceId, item_id: rice.id, name: rice.name, qty: 2, unit_price: naira(9500) }, invAt);
+  add('invoice_items', { invoice_id: invoiceId, item_id: sugar.id, name: sugar.name, qty: 5, unit_price: naira(1800) }, invAt);
+  add('sales', { id: invSale, receipt_no: 'MA-0001', customer_id: school.id, total: invTotal, paid: 0, payment_method: 'credit', note: 'For the staff room.', channel: 'other', invoice_id: invoiceId }, invAt);
+  for (const [it, qty] of [[rice, 2], [sugar, 5]] as const) {
+    add('sale_items', { sale_id: invSale, item_id: it.id, name: it.name, qty, unit_price: naira(it.sell), unit_cost: naira(it.cost) }, invAt);
+    add('stock_moves', { item_id: it.id, qty_change: -qty, reason: 'sale', sale_id: invSale, note: '' }, invAt);
+    sold.set(it.id, (sold.get(it.id) ?? 0) + qty);
+  }
+  add('payments', { customer_id: school.id, sale_id: invSale, amount: naira(15000), method: 'transfer', note: 'Invoice MA-0001' }, now - 4 * DAY);
+  add('invoices', {
+    kind: 'quote', number: 'QT-0001', customer_id: school.id, issued_on: now - DAY, due_on: now + 13 * DAY, discount: naira(1000), total: naira(9500) * 4 - naira(1000),
+    note: 'Price for next term.', terms: '', status: 'sent', sent_at: now - DAY, sale_id: null, quote_id: null, remind_on: null, reminded_at: null,
+  }, now - DAY);
+  const quoteId = changes[changes.length - 1]!.row.id;
+  add('invoice_items', { invoice_id: quoteId, item_id: rice.id, name: rice.name, qty: 4, unit_price: naira(9500) }, now - DAY);
 
   opening();
 

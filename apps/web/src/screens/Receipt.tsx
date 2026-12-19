@@ -5,7 +5,8 @@ import { AccountPicker, Choice, Field, Icon, Page } from '../components';
 import { db, newId, save, type ReturnMethod } from '../lib/db';
 import { dateTime } from '../lib/dates';
 import { fromKobo, naira, toKobo } from '../lib/money';
-import { can, loadSession } from '../lib/session';
+import { can, has, loadSession } from '../lib/session';
+import { DocHeader } from './Invoices';
 
 const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', credit: 'Credit', split: 'Split' };
 const CHANNEL: Record<string, string> = { shop: 'Shop', whatsapp: 'WhatsApp', instagram: 'Instagram', phone: 'Phone call', market: 'Market', other: 'Other' };
@@ -40,8 +41,13 @@ export function Receipt() {
     ? sale.parts.map((p) => `${METHOD[p.method]} ${naira(p.amount)}`).join(' + ')
     : METHOD[sale.payment_method];
 
+  const business = session!.business;
+  const branded = has('receipt_branding');
+  const thanks = (branded && business.receipt_note) || 'Thank you for your patronage.';
   const text = [
-    `*${session?.business.name ?? 'Receipt'}*`,
+    `*${business.name ?? 'Receipt'}*`,
+    ...(branded && business.address ? [business.address] : []),
+    ...(branded && business.phone ? [business.phone.replace(/^\+234/, '0')] : []),
     `Receipt ${sale.receipt_no}`,
     dateTime(sale.created_at),
     ...(sale.cancelled_at ? ['CANCELLED'] : []),
@@ -54,7 +60,7 @@ export function Receipt() {
     ...(balance > 0 ? [`Balance owing: ${naira(balance)}`] : []),
     ...(refunded ? [`Returned: ${naira(refunded)}`] : []),
     '',
-    'Thank you for your patronage.',
+    thanks,
   ].join('\n');
 
   function share() {
@@ -76,7 +82,7 @@ export function Receipt() {
   return (
     <Page title="Receipt" back>
       <article className="receipt card">
-        <h2>{session?.business.name}</h2>
+        <DocHeader business={business} branded={branded} />
         <p className="muted">
           No. {sale.receipt_no} · {dateTime(sale.created_at)}
           {sale.channel && sale.channel !== 'shop' ? ` · ${CHANNEL[sale.channel]}` : ''}
@@ -113,7 +119,8 @@ export function Receipt() {
           </p>
         ))}
         {sale.note && <p className="muted">Note: {sale.note}</p>}
-        <p className="muted center">Thank you for your patronage.</p>
+        {sale.invoice_id && <p className="no-print">This sale is <Link to={`/invoices/${sale.invoice_id}`}>invoice {sale.receipt_no}</Link>.</p>}
+        <p className="muted center">{thanks}</p>
       </article>
       <div className="grid2 no-print">
         <button className="btn primary" onClick={share}><Icon name="share" size={18} /> Share</button>

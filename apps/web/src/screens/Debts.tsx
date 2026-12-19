@@ -12,7 +12,9 @@ export function Debts() {
   const customers = useLiveQuery(() => db.customers.orderBy('name').filter((c) => !c.deleted).toArray());
   const balances = useBalances();
   const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '' });
+  const [form, setForm] = useState({ name: '', phone: '', address: '', email: '' });
+  const [msg, setMsg] = useState('');
+  const canPick = typeof navigator !== 'undefined' && 'contacts' in navigator && 'ContactsManager' in window;
   const owing = (customers ?? [])
     .map((c) => ({ ...c, balance: balances?.get(c.id) ?? 0 }))
     .sort((a, b) => b.balance - a.balance);
@@ -23,9 +25,24 @@ export function Debts() {
   async function addCustomer(e: FormEvent) {
     e.preventDefault();
     if (!form.name.trim()) return;
-    await save({ customers: [{ id: newId(), name: form.name.trim(), phone: form.phone.trim(), note: '' }] });
-    setForm({ name: '', phone: '' });
+    await save({ customers: [{ id: newId(), name: form.name.trim(), phone: form.phone.trim(), address: form.address.trim(), email: form.email.trim(), note: '' }] });
+    setForm({ name: '', phone: '', address: '', email: '' });
     setAdding(false);
+  }
+
+  /** Adds customers picked from the phone's contacts (Android Chrome). Names already in the list are skipped. */
+  async function fromContacts() {
+    try {
+      const picked: { name?: string[]; tel?: string[]; email?: string[] }[] = await (navigator as any).contacts.select(['name', 'tel', 'email'], { multiple: true });
+      const have = new Set((customers ?? []).map((c) => c.name.trim().toLowerCase()));
+      const rows = picked
+        .map((c) => ({ name: (c.name?.[0] ?? '').trim(), phone: (c.tel?.[0] ?? '').replace(/[^\d+]/g, ''), email: c.email?.[0] ?? '' }))
+        .filter((c) => c.name && !have.has(c.name.toLowerCase()));
+      if (rows.length) await save({ customers: rows.map((c) => ({ id: newId(), name: c.name, phone: c.phone, email: c.email, address: '', note: '' })) });
+      setMsg(rows.length ? `Added ${rows.length} customer${rows.length > 1 ? 's' : ''}.` : 'Those people are already in your list.');
+    } catch {
+      setMsg('Could not open your contacts.');
+    }
   }
 
   return (
@@ -41,9 +58,13 @@ export function Debts() {
         <form className="card form" onSubmit={addCustomer}>
           <Field label="Name"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
           <Field label="Phone"><input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+          <Field label="Address"><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Optional" /></Field>
+          <Field label="Email"><input type="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Optional" /></Field>
           <button className="btn primary">Save customer</button>
+          {canPick && <button type="button" className="btn" onClick={fromContacts}>Add from phone contacts</button>}
         </form>
       )}
+      {msg && <p>{msg}</p>}
       {customers?.length === 0 && <Empty>When you sell on credit ("Owing"), the customer shows here.</Empty>}
       <ul className="list card">
         {owing.map((c) => (
@@ -72,9 +93,13 @@ export function CustomerDetail() {
       : [];
     const receiptOf = new Map(sales.map((s) => [s.id, s.receipt_no]));
     return [
-      ...sales.map((s) => s.cancelled_at
-        ? { id: s.id, at: s.created_at, label: `Cancelled sale (receipt ${s.receipt_no})`, amount: 0, link: `/receipt/${s.id}` }
-        : { id: s.id, at: s.created_at, label: `Bought (receipt ${s.receipt_no})`, amount: s.total - s.paid, link: `/receipt/${s.id}` }),
+      ...sales.map((s) => {
+        const doc = s.invoice_id ? `invoice ${s.receipt_no}` : `receipt ${s.receipt_no}`;
+        const link = s.invoice_id ? `/invoices/${s.invoice_id}` : `/receipt/${s.id}`;
+        return s.cancelled_at
+          ? { id: s.id, at: s.created_at, label: `Cancelled (${doc})`, amount: 0, link }
+          : { id: s.id, at: s.created_at, label: `Bought (${doc})`, amount: s.total - s.paid, link };
+      }),
       ...credited.map((r) => ({ id: r.id, at: r.returned_on, label: `Goods returned (receipt ${receiptOf.get(r.sale_id)})`, amount: -r.refund, link: `/receipt/${r.sale_id}` })),
       ...payments.map((p) => ({ id: p.id, at: p.created_at, label: `Paid by ${p.method}`, amount: -p.amount, link: '' })),
     ].sort((a, b) => b.at - a.at);
@@ -82,8 +107,17 @@ export function CustomerDetail() {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PayMethod>('cash');
   const [accountId, setAccountId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ name: string; phone: string; address: string; email: string; note: string } | null>(null);
 
   if (!customer) return null;
+  const invoicing = can('invoices') && has('invoices');
+
+  async function saveDetails(e: FormEvent) {
+    e.preventDefault();
+    if (!editing || !editing.name.trim() || !customer) return;
+    await save({ customers: [{ ...customer, name: editing.name.trim(), phone: editing.phone.trim(), address: editing.address.trim(), email: editing.email.trim(), note: editing.note.trim() }] });
+    setEditing(null);
+  }
   const balance = balances?.get(id) ?? 0;
 
   async function pay(e: FormEvent) {
@@ -103,6 +137,36 @@ export function CustomerDetail() {
         <Stat label="Owes you" value={naira(Math.max(balance, 0))} tone={balance > 0 ? 'warn' : 'good'} />
         <Stat label="Phone" value={customer.phone || 'none'} />
       </div>
+      {(customer.address || customer.email || customer.note) && !editing && (
+        <section className="card">
+          {customer.address && <p>{customer.address}</p>}
+          {customer.email && <p>{customer.email}</p>}
+          {customer.note && <p className="muted">{customer.note}</p>}
+        </section>
+      )}
+      {editing ? (
+        <form className="card form" onSubmit={saveDetails}>
+          <Field label="Name"><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required /></Field>
+          <Field label="Phone"><input inputMode="tel" value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} /></Field>
+          <Field label="Address"><input value={editing.address} onChange={(e) => setEditing({ ...editing, address: e.target.value })} /></Field>
+          <Field label="Email"><input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></Field>
+          <Field label="Note"><textarea rows={2} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></Field>
+          <div className="row"><button type="button" className="btn" onClick={() => setEditing(null)}>Back</button><button className="btn primary">Save</button></div>
+        </form>
+      ) : (
+        <div className="row">
+          <button className="btn" onClick={() => setEditing({ name: customer.name, phone: customer.phone, address: customer.address ?? '', email: customer.email ?? '', note: customer.note })}>Change details</button>
+          {has('customer_statements')
+            ? <Link className="btn" to={`/customers/${id}/statement`}>Statement</Link>
+            : <Link className="btn" to="/plan">Statement <small className="lock">BizBasic</small></Link>}
+        </div>
+      )}
+      {invoicing && (
+        <div className="row">
+          <Link className="btn" to={`/invoices/new?customer=${id}`}>New invoice</Link>
+          <Link className="btn" to={`/invoices/new?kind=quote&customer=${id}`}>New quote</Link>
+        </div>
+      )}
       {balance > 0 && (
         <>
           <form className="card form" onSubmit={pay}>

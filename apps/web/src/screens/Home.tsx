@@ -5,6 +5,7 @@ import { naira } from '../lib/money';
 import { useBalances, useItems, useJournal, useMoneyAccounts, useStock, useSummary } from '../lib/queries';
 import { balances as ledgerBalances } from '../lib/ledger';
 import { can, has, loadSession } from '../lib/session';
+import { useInvoices } from './Invoices';
 
 export function Home() {
   const session = loadSession();
@@ -16,6 +17,9 @@ export function Home() {
   const accounts = useMoneyAccounts();
   const journal = useJournal();
   const money = journal && accounts ? (() => { const b = ledgerBalances(journal); return accounts.reduce((a, x) => a + (b.get(`money:${x.id}`) ?? 0), 0); })() : 0;
+  const invoices = useInvoices();
+  const remind = (invoices ?? []).filter((x) => x.remind).length;
+  const overdue = (invoices ?? []).filter((x) => x.state === 'overdue');
   const low = (items ?? []).filter((i) => (stock?.get(i.id) ?? 0) <= i.low_stock_at);
 
   return (
@@ -54,6 +58,13 @@ export function Home() {
         <Link to="/debts" className="card row-link">
           <span>People owe you</span>
           <strong className={owed > 0 ? 'warn' : ''}>{naira(owed)}</strong>
+        </Link>
+      )}
+
+      {can('invoices') && has('invoices') && (remind > 0 || overdue.length > 0) && (
+        <Link to="/invoices" className="card row-link">
+          <span>Invoices <small className="muted">{[overdue.length && `${overdue.length} overdue`, remind && `${remind} to remind today`].filter(Boolean).join(', ')}</small></span>
+          <strong className="bad">{naira(overdue.reduce((a, x) => a + x.balance, 0))}</strong>
         </Link>
       )}
 

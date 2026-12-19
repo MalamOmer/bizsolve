@@ -33,8 +33,10 @@ export function More({ onLogout }: { onLogout: () => void }) {
         {can('money') && <li><Link to="/money"><span>Money and cash book</span><span>{has('money') ? '›' : <small className="lock">BizBasic</small>}</span></Link></li>}
         {can('reports') && <li><Link to="/reports"><span>Reports</span><span>{has('reports') ? '›' : <small className="lock">BizBasic</small>}</span></Link></li>}
         {can('expenses') && <li><Link to="/expenses"><span>Expenses</span><span>›</span></Link></li>}
+        {can('invoices') && <li><Link to="/invoices"><span>Invoices and quotes</span><span>{has('invoices') ? '›' : <small className="lock">BizSuper</small>}</span></Link></li>}
         <li><Link to="/stock"><span>Stock</span><span>›</span></Link></li>
         {can('suppliers') && <li><Link to="/suppliers"><span>Suppliers and goods bought</span><span>{has('suppliers') ? '›' : <small className="lock">BizSuper</small>}</span></Link></li>}
+        {can('settings') && <li><Link to="/business"><span>Business details</span><span>›</span></Link></li>}
         {can('staff') && <li><Link to="/staff"><span>Staff and roles</span><span>›</span></Link></li>}
       </ul>
       <section className="card">

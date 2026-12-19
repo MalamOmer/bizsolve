@@ -16,6 +16,9 @@ import { Plans } from './screens/Plans';
 import { More } from './screens/More';
 import { Staff } from './screens/Staff';
 import { PurchaseDetail, PurchaseForm, SupplierDetail, SupplierList } from './screens/Suppliers';
+import { InvoiceForm, InvoiceList, InvoiceView } from './screens/Invoices';
+import { Statement } from './screens/Statement';
+import { BusinessDetails } from './screens/Business';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 
 export function App() {
@@ -73,6 +76,12 @@ export function App() {
         <Route path="/suppliers/:id" element={<Need permission="suppliers" feature="suppliers"><SupplierDetail /></Need>} />
         <Route path="/purchases/new" element={<Need permission="suppliers" feature="suppliers"><PurchaseForm /></Need>} />
         <Route path="/purchases/:id" element={<Need permission="suppliers" feature="suppliers"><PurchaseDetail /></Need>} />
+        <Route path="/invoices" element={<Need permission="invoices" feature="invoices"><InvoiceList /></Need>} />
+        <Route path="/invoices/new" element={<Need permission="invoices" feature="invoices"><InvoiceForm /></Need>} />
+        <Route path="/invoices/:id" element={<Need permission="invoices" feature="invoices"><InvoiceView /></Need>} />
+        <Route path="/invoices/:id/edit" element={<Need permission="invoices" feature="invoices"><InvoiceForm /></Need>} />
+        <Route path="/customers/:id/statement" element={<Need permission="debts" feature="customer_statements"><Statement /></Need>} />
+        <Route path="/business" element={<Need permission="settings"><BusinessDetails /></Need>} />
         <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />

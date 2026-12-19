@@ -24,7 +24,7 @@ export interface Supplier extends Synced { name: string; phone: string; note: st
 /** Goods bought. What is not paid now is owed to the supplier. */
 export interface Purchase extends Synced { supplier_id: string | null; total: number; paid: number; method: PayMethod; account_id: string | null; ref: string; note: string; bought_on: number; created_by?: string | null }
 export interface SupplierPayment extends Synced { supplier_id: string; amount: number; method: PayMethod; account_id: string | null; note: string; paid_on: number; created_by?: string | null }
-export interface Customer extends Synced { name: string; phone: string; note: string }
+export interface Customer extends Synced { name: string; phone: string; note: string; address?: string; email?: string }
 export type SaleMethod = 'cash' | 'transfer' | 'pos' | 'credit' | 'split';
 export type Channel = 'shop' | 'whatsapp' | 'instagram' | 'phone' | 'market' | 'other';
 export interface SalePart { method: 'cash' | 'transfer' | 'pos'; account_id: string | null; amount: number }
@@ -36,12 +36,26 @@ export interface Sale extends Synced {
   /** The parts of a split payment. */
   parts?: SalePart[] | null;
   cancelled_at?: number | null;
+  /** Set when the sale stands for a sent invoice. */
+  invoice_id?: string | null;
 }
 export type ReturnMethod = 'cash' | 'transfer' | 'pos' | 'credit';
 /** Goods brought back from a sale. refund is money paid back, or with method credit, taken off what the customer owes. */
 export interface SaleReturn extends Synced { sale_id: string; refund: number; method: ReturnMethod; account_id: string | null; note: string; returned_on: number; created_by?: string | null }
 export interface SaleItem extends Synced { sale_id: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number }
 export type PayMethod = 'cash' | 'transfer' | 'pos';
+export type InvoiceKind = 'invoice' | 'quote';
+export type InvoiceStatus = 'draft' | 'sent' | 'accepted' | 'cancelled';
+/**
+ * An invoice or a quote. A sent invoice is also kept as a sale on credit (sale_id), so stock, debts and
+ * reports count it; payments on it are payments with that sale_id.
+ */
+export interface Invoice extends Synced {
+  kind: InvoiceKind; number: string; customer_id: string; issued_on: number; due_on: number | null;
+  discount: number; total: number; note: string; terms: string; status: InvoiceStatus; sent_at: number | null;
+  sale_id: string | null; quote_id: string | null; remind_on: number | null; reminded_at: number | null; created_by?: string | null;
+}
+export interface InvoiceItem extends Synced { invoice_id: string; item_id: string | null; name: string; qty: number; unit_price: number }
 export interface Payment extends Synced { customer_id: string; sale_id: string | null; amount: number; method: PayMethod; account_id?: string | null; note: string }
 export interface Expense extends Synced { category: string; amount: number; method: PayMethod; account_id?: string | null; note: string; spent_on: number }
 export type AccountKind = 'cash' | 'bank' | 'pos' | 'mobile';
@@ -52,10 +66,10 @@ export interface MoneyMove extends Synced { kind: MoneyMoveKind; account_id: str
 export interface OutboxEntry { key: string; table: SyncTable; id: string; v: number }
 export interface Meta { key: string; value: unknown }
 
-export type SyncTable = 'items' | 'stock_moves' | 'customers' | 'sales' | 'sale_items' | 'payments' | 'expenses' | 'money_accounts' | 'money_moves' | 'sale_returns' | 'suppliers' | 'purchases' | 'supplier_payments';
-export const SYNC_TABLES: SyncTable[] = ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves', 'sale_returns', 'suppliers', 'purchases', 'supplier_payments'];
+export type SyncTable = 'items' | 'stock_moves' | 'customers' | 'sales' | 'sale_items' | 'payments' | 'expenses' | 'money_accounts' | 'money_moves' | 'sale_returns' | 'suppliers' | 'purchases' | 'supplier_payments' | 'invoices' | 'invoice_items';
+export const SYNC_TABLES: SyncTable[] = ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves', 'sale_returns', 'suppliers', 'purchases', 'supplier_payments', 'invoices', 'invoice_items'];
 
-type RowOf = { items: Item; stock_moves: StockMove; customers: Customer; sales: Sale; sale_items: SaleItem; payments: Payment; expenses: Expense; money_accounts: MoneyAccount; money_moves: MoneyMove; sale_returns: SaleReturn; suppliers: Supplier; purchases: Purchase; supplier_payments: SupplierPayment };
+type RowOf = { items: Item; stock_moves: StockMove; customers: Customer; sales: Sale; sale_items: SaleItem; payments: Payment; expenses: Expense; money_accounts: MoneyAccount; money_moves: MoneyMove; sale_returns: SaleReturn; suppliers: Supplier; purchases: Purchase; supplier_payments: SupplierPayment; invoices: Invoice; invoice_items: InvoiceItem };
 
 class BizDb extends Dexie {
   items!: Table<Item, string>;
@@ -71,6 +85,8 @@ class BizDb extends Dexie {
   suppliers!: Table<Supplier, string>;
   purchases!: Table<Purchase, string>;
   supplier_payments!: Table<SupplierPayment, string>;
+  invoices!: Table<Invoice, string>;
+  invoice_items!: Table<InvoiceItem, string>;
   outbox!: Table<OutboxEntry, string>;
   meta!: Table<Meta, string>;
 
@@ -100,6 +116,10 @@ class BizDb extends Dexie {
       suppliers: 'id, name',
       purchases: 'id, supplier_id, bought_on',
       supplier_payments: 'id, supplier_id, paid_on',
+    });
+    this.version(5).stores({
+      invoices: 'id, customer_id, issued_on, sale_id',
+      invoice_items: 'id, invoice_id',
     });
   }
 }

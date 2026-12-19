@@ -298,13 +298,13 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **44 done**, **15 partly done** and **16 still to build**.
+Of the 75 launch features, the code in this repository has **52 done**, **15 partly done** and **8 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
 | 1 | Phone sign-up | Partly done | Phone, email and 4 digit PIN at sign up work. The one-time SMS code is to build. |
 | 1 | Separate workspace per business | Done | Enforced in the API and by database row level security, with tests. |
-| 1 | Setup wizard | Partly done | Business name and trade type at sign up; opening stock per item. Logo, address and a guided wizard are to build. |
+| 1 | Setup wizard | Partly done | Business name and trade type at sign up, opening stock per item, and a Business details screen for logo, address, bank details, CAC and TIN. A guided first-run wizard is to build. |
 | 1 | Staff invites and logins | Done | The owner adds staff by phone number with a starting PIN, changes a PIN, and switches a person off. Each person logs in on their own phone. |
 | 1 | Roles and permissions | Done | Owner, manager, cashier and storekeeper. The server refuses changes a role may not make and sends each role only what it may see; cashiers never see buying prices or profit. Role changes take effect at the next sync. |
 | 1 | App lock | Partly done | PIN lock works offline. Fingerprint is to build. |
@@ -325,17 +325,17 @@ Of the 75 launch features, the code in this repository has **44 done**, **15 par
 | 2 | Discounts | Done | Owner and manager can give a discount on a sale. Cashiers cannot. |
 | 2 | Custom item and price | Done | Sell an item not in the catalogue, and owner or manager can change a price at the counter. |
 | 2 | Receipts anywhere | Partly done | Share to WhatsApp and print from the phone work. SMS, email and Bluetooth printers are to build. |
-| 2 | Receipt branding | Partly done | Business name and receipt number show. Logo, address, phone and thank-you note are to build. |
+| 2 | Receipt branding | Done | Logo, address, phone and the owner's own thank-you note on every receipt (BizBasic and up). |
 | 2 | Refunds and returns | Done | Goods come back into stock and the refund goes out as cash, transfer, POS or off the customer's balance. |
 | 2 | Cancel a sale | Done | Owner or manager can cancel a sale. It stays on record, marked cancelled, and its stock comes back. |
 | 2 | Notes and customer on a sale | Done | Any sale can carry a customer and a note. |
 | 2 | Offline selling | Done | All selling works with no network and syncs later. |
-| 3 | Invoices | To build |  |
-| 3 | Quotes and proforma invoices | To build |  |
-| 3 | Invoice status | To build |  |
-| 3 | Part payments | To build |  |
-| 3 | Payment reminders | To build | A WhatsApp reminder for a customer's debt exists; invoice reminders are to build. |
-| 3 | Templates and numbering | To build |  |
+| 3 | Invoices | Done | Branded invoices with logo, bank details, due date and terms, sent by WhatsApp or email, or printed and saved as PDF (BizSuper and up). A sent invoice is a sale on credit, so stock, debts and reports count it. |
+| 3 | Quotes and proforma invoices | Done | Quotes with a "good until" date, turned into an invoice in one tap. |
+| 3 | Invoice status | Partly done | Draft, sent, part paid, paid, overdue and cancelled. "Viewed" needs an online invoice link, which comes with the pay-now link in phase 2. |
+| 3 | Part payments | Done | Any number of payments against one invoice, each into its own money account. |
+| 3 | Payment reminders | Partly done | One-tap WhatsApp reminder, and the app reminds the owner on the date they set. Sending by SMS or email by itself is to build with notifications. |
+| 3 | Templates and numbering | Done | Three designs, own colour, own number prefix for invoices and quotes, default terms and days to pay. |
 | 4 | Product catalogue | Partly done | Name, code, category, unit, cost price and selling price. Photo is to build. |
 | 4 | Categories | Done | Each item can have a category, and the stock list filters by it. |
 | 4 | Units and conversion | Done | An item can have a pack, such as 1 carton = 24 pieces. Buying, stock changes and selling can use whole packs, and stock shows in packs and pieces. |
@@ -358,12 +358,12 @@ Of the 75 launch features, the code in this repository has **44 done**, **15 par
 | 6 | Owner money | Done | Money put in and taken out by the owner. |
 | 6 | Profit and loss | Partly done | Profit for today, this week and this month. Any chosen day and the year are to build. |
 | 6 | Full ledger behind the scenes | Done | Double entry built from every record on the phone, tested to balance. |
-| 7 | Customer records | Partly done | Name and phone. Address, notes on screen and import from contacts are to build. |
+| 7 | Customer records | Done | Name, phone, address, email and notes. On Android, customers can be added from the phone's contacts. |
 | 7 | Purchase history | Done | Each customer shows their sales and payments. |
 | 7 | Credit sales | Done | Sell on credit and track each customer's balance. |
-| 7 | Customer statement | To build | A WhatsApp balance reminder exists; the PDF statement is to build. |
+| 7 | Customer statement | Done | Statement for any period with opening balance, every sale and payment and the running balance, to print, save as PDF or send on WhatsApp (BizBasic and up). |
 | 8 | Payment method on every sale | Partly done | Cash, transfer, POS and owing. USSD is to build. |
-| 10 | TIN and CAC number | To build |  |
+| 10 | TIN and CAC number | Done | Saved in Business details and printed on invoices, quotes and statements. |
 | 11 | WhatsApp catalogue link | To build |  |
 | 12 | Today dashboard | Done | Today's sales, profit, cash, transfer and POS, money owed, and money in all accounts. |
 | 12 | Sales over time | Partly done | Today, this week and this month. Year and comparison with the last period are to build. |

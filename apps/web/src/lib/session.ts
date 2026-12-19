@@ -2,10 +2,19 @@ import { effectivePlan, hasFeature, type Feature, type PlanId } from './plans';
 
 export type Role = 'owner' | 'manager' | 'cashier' | 'storekeeper';
 
+/** The business and the details printed on its receipts, invoices and statements. */
+export interface Business {
+  id: string; name: string; business_type: string; phone: string; plan?: string; plan_until?: number | null;
+  address?: string; email?: string; logo?: string; receipt_note?: string;
+  bank_name?: string; bank_account_name?: string; bank_account_no?: string; tin?: string; cac?: string;
+  invoice_prefix?: string; quote_prefix?: string; invoice_terms?: string; invoice_due_days?: number;
+  invoice_style?: 'simple' | 'bold' | 'classic'; invoice_color?: string;
+}
+
 export interface Session {
   token: string;
   user: { id: string; name: string; phone: string; email: string | null; role: Role | 'staff' };
-  business: { id: string; name: string; business_type: string; phone: string; plan?: string; plan_until?: number | null };
+  business: Business;
   pinCheck: string; // salted hash of the PIN, so the app can unlock offline
 }
 
@@ -26,10 +35,10 @@ export const ROLE_HELP: Record<Exclude<Role, 'owner'>, string> = {
  * What each role can see and do on the phone. The server enforces the same rules,
  * so hiding a button here is for a clean screen, not for safety.
  */
-export type Permission = 'sell' | 'discount' | 'stock.edit' | 'cost' | 'profit' | 'debts' | 'expenses' | 'money' | 'reports' | 'staff' | 'suppliers';
+export type Permission = 'sell' | 'discount' | 'stock.edit' | 'cost' | 'profit' | 'debts' | 'expenses' | 'money' | 'reports' | 'staff' | 'suppliers' | 'invoices' | 'settings';
 const PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'staff', 'suppliers'],
-  manager: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'suppliers'],
+  owner: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'staff', 'suppliers', 'invoices', 'settings'],
+  manager: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'suppliers', 'invoices'],
   cashier: ['sell', 'debts'],
   storekeeper: ['stock.edit', 'cost'],
 };

@@ -38,7 +38,7 @@ const registerBody = z.object({
   businessType: z.string().trim().max(40).default('shop'),
 });
 /** The business as the phone sees it: plan is the plan in force, so an ended paid plan reads as free. */
-function businessView(b: any) {
+export function businessView(b: any) {
   if (!b) return b;
   return { ...b, plan: effectivePlan(b), plan_until: b.plan_until == null ? null : Number(b.plan_until) };
 }

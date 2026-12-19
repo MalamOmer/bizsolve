@@ -8,6 +8,7 @@ import type { Db } from './db.js';
 import { authRoutes } from './routes/auth.js';
 import { syncRoutes } from './routes/sync.js';
 import { staffRoutes } from './routes/staff.js';
+import { businessRoutes } from './routes/business.js';
 import { effectivePlan, type PlanId } from './plans.js';
 import { hasSeat, NO_SEAT } from './seats.js';
 import { adminRoutes } from './routes/admin.js';
@@ -69,6 +70,7 @@ export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: s
   await app.register(authRoutes, { db: opts.db });
   await app.register(syncRoutes, { db: opts.db });
   await app.register(staffRoutes, { db: opts.db });
+  await app.register(businessRoutes, { db: opts.db });
   await app.register(adminRoutes, { db: opts.db, adminKey: opts.adminKey ?? '' });
   return app;
 }

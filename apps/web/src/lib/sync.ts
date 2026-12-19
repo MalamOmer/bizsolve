@@ -18,7 +18,7 @@ async function checkRole(token: string): Promise<void> {
     });
   }
   await setMeta('syncRole', me.user.role);
-  if (session.user.role !== me.user.role || session.business.plan !== me.business.plan) {
+  if (session.user.role !== me.user.role || JSON.stringify(session.business) !== JSON.stringify({ ...session.business, ...me.business })) {
     saveSession({ ...session, user: { ...session.user, role: me.user.role }, business: { ...session.business, ...me.business } });
     window.dispatchEvent(new Event('bizsolve:role-changed'));
   }
