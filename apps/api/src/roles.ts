@@ -5,26 +5,30 @@ export type Role = (typeof ROLES)[number];
 
 /** What each role may write through sync. Anything not listed is refused. */
 const WRITE: Record<Role, Partial<Record<SyncTable, true | readonly string[]>>> = {
-  owner: { items: true, stock_moves: true, customers: true, sales: true, sale_items: true, payments: true, expenses: true, money_accounts: true, money_moves: true },
-  manager: { items: true, stock_moves: true, customers: true, sales: true, sale_items: true, payments: true, expenses: true, money_accounts: true, money_moves: true },
-  // A cashier sells, takes payments and adds customers. Stock moves only as part of a sale or a return.
-  cashier: { sales: true, sale_items: true, customers: true, payments: true, stock_moves: ['sale', 'return'] },
+  owner: { items: true, stock_moves: true, customers: true, sales: true, sale_items: true, payments: true, expenses: true, money_accounts: true, money_moves: true, sale_returns: true },
+  manager: { items: true, stock_moves: true, customers: true, sales: true, sale_items: true, payments: true, expenses: true, money_accounts: true, money_moves: true, sale_returns: true },
+  // A cashier sells, takes payments and adds customers. Stock moves only as part of a sale. Returns are for the owner or a manager.
+  cashier: { sales: true, sale_items: true, customers: true, payments: true, stock_moves: ['sale'] },
   // A storekeeper looks after items and stock, and never touches money.
   storekeeper: { items: true, stock_moves: ['restock', 'adjust', 'damage'] },
 };
 
 /** What each role receives on pull. */
 const READ: Record<Role, readonly SyncTable[]> = {
-  owner: ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves'],
-  manager: ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves'],
+  owner: ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves', 'sale_returns'],
+  manager: ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves', 'sale_returns'],
   // A cashier sees the account names, to say which account a transfer went to, but not their balances.
-  cashier: ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'money_accounts'],
+  cashier: ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'money_accounts', 'sale_returns'],
   storekeeper: ['items', 'stock_moves'],
 };
 
 export function canWrite(role: Role, table: SyncTable, row: Record<string, unknown>): boolean {
   const rule = WRITE[role][table];
   if (!rule) return false;
+  if (role === 'cashier' && table === 'sales') {
+    // Discounts and cancelling a sale are for the owner or a manager.
+    if (row.cancelled_at != null || Number(row.discount ?? 0) > 0) return false;
+  }
   if (rule === true) return true;
   return rule.includes(String(row.reason));
 }

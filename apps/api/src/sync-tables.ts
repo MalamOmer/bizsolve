@@ -30,6 +30,7 @@ export const syncTables = {
     qty_change: z.number().finite(),
     reason: z.enum(['restock', 'sale', 'adjust', 'damage', 'return']),
     sale_id: z.string().uuid().nullable().default(null),
+    return_id: z.string().uuid().nullable().default(null),
     note: text(500).default(''),
   }),
   customers: z.object({
@@ -44,9 +45,13 @@ export const syncTables = {
     customer_id: z.string().uuid().nullable().default(null),
     total: kobo,
     paid: kobo,
-    payment_method: z.enum(['cash', 'transfer', 'pos', 'credit']),
+    payment_method: z.enum(['cash', 'transfer', 'pos', 'credit', 'split']),
     account_id: accountId,
     note: text(500).default(''),
+    discount: kobo.default(0),
+    channel: z.enum(['shop', 'whatsapp', 'instagram', 'phone', 'market', 'other']).default('shop'),
+    parts: z.array(z.object({ method, account_id: accountId, amount: kobo.min(1) })).min(2).max(4).nullable().default(null),
+    cancelled_at: ms.nullable().default(null),
   }),
   sale_items: z.object({
     ...base,
@@ -74,6 +79,15 @@ export const syncTables = {
     account_id: accountId,
     note: text(500).default(''),
     spent_on: ms,
+  }),
+  sale_returns: z.object({
+    ...base,
+    sale_id: z.string().uuid(),
+    refund: kobo,
+    method: z.enum(['cash', 'transfer', 'pos', 'credit']),
+    account_id: accountId,
+    note: text(500).default(''),
+    returned_on: ms,
   }),
   money_accounts: z.object({
     ...base,
@@ -110,7 +124,7 @@ export const syncTableNames = Object.keys(syncTables) as SyncTable[];
 /** Columns returned to the phone on pull. NUMERIC columns are cast so JSON gives numbers, not strings. */
 const COST_COLUMNS = new Set(['cost_price', 'unit_cost', 'opening_balance']);
 /** Tables where the server records who wrote the row (created_by). */
-export const STAMPED_TABLES = new Set<SyncTable>(['sales', 'payments', 'expenses', 'stock_moves', 'money_moves']);
+export const STAMPED_TABLES = new Set<SyncTable>(['sales', 'payments', 'expenses', 'stock_moves', 'money_moves', 'sale_returns']);
 
 export function selectColumns(table: SyncTable, opts: { hideCost?: boolean } = {}): string {
   const cols = Object.keys(shapeOf(table)).map((c) => {

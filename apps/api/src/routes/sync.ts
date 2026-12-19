@@ -47,7 +47,8 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
           row.unit_cost = Number(cost.rows[0]?.cost_price ?? 0);
         }
         const cols = Object.keys(row);
-        const values = cols.map((c) => row[c]);
+        // Lists and objects (such as the parts of a split payment) are stored as JSON.
+        const values = cols.map((c) => (row[c] !== null && typeof row[c] === 'object' ? JSON.stringify(row[c]) : row[c]));
         const placeholders = cols.map((_, i) => `$${i + 1}`);
         // created_by keeps the person who first recorded the row.
         const updates = cols
