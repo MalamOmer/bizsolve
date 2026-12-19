@@ -1,0 +1,125 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Choice, Empty, Field, Page, Stat } from '../components';
+import { db, newId, save, type PayMethod } from '../lib/db';
+import { shortDate } from '../lib/dates';
+import { naira, toKobo } from '../lib/money';
+import { useBalances } from '../lib/queries';
+import { loadSession } from '../lib/session';
+
+export function Debts() {
+  const customers = useLiveQuery(() => db.customers.orderBy('name').filter((c) => !c.deleted).toArray());
+  const balances = useBalances();
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState({ name: '', phone: '' });
+  const owing = (customers ?? [])
+    .map((c) => ({ ...c, balance: balances?.get(c.id) ?? 0 }))
+    .sort((a, b) => b.balance - a.balance);
+  const total = owing.filter((c) => c.balance > 0).reduce((a, c) => a + c.balance, 0);
+
+  async function addCustomer(e: FormEvent) {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    await save({ customers: [{ id: newId(), name: form.name.trim(), phone: form.phone.trim(), note: '' }] });
+    setForm({ name: '', phone: '' });
+    setAdding(false);
+  }
+
+  return (
+    <Page title="Who owes me" action={<button className="btn small primary" onClick={() => setAdding(!adding)}>+ Customer</button>}>
+      <div className="stats">
+        <Stat label="Total owed to you" value={naira(total)} tone={total > 0 ? 'warn' : undefined} />
+        <Stat label="Customers owing" value={String(owing.filter((c) => c.balance > 0).length)} />
+      </div>
+      {adding && (
+        <form className="card form" onSubmit={addCustomer}>
+          <Field label="Name"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
+          <Field label="Phone"><input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+          <button className="btn primary">Save customer</button>
+        </form>
+      )}
+      {customers?.length === 0 && <Empty>When you sell on credit ("Owing"), the customer shows here.</Empty>}
+      <ul className="list card">
+        {owing.map((c) => (
+          <li key={c.id}>
+            <Link to={`/debts/${c.id}`}>
+              <span>{c.name}</span>
+              <strong className={c.balance > 0 ? 'warn' : 'muted'}>{c.balance > 0 ? naira(c.balance) : 'Cleared'}</strong>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Page>
+  );
+}
+
+export function CustomerDetail() {
+  const { id = '' } = useParams();
+  const session = loadSession();
+  const customer = useLiveQuery(() => db.customers.get(id), [id]);
+  const balances = useBalances();
+  const history = useLiveQuery(async () => {
+    const sales = (await db.sales.where('customer_id').equals(id).toArray()).filter((s) => !s.deleted);
+    const payments = (await db.payments.where('customer_id').equals(id).toArray()).filter((p) => !p.deleted);
+    return [
+      ...sales.map((s) => ({ id: s.id, at: s.created_at, label: `Bought (receipt ${s.receipt_no})`, amount: s.total - s.paid, link: `/receipt/${s.id}` })),
+      ...payments.map((p) => ({ id: p.id, at: p.created_at, label: `Paid by ${p.method}`, amount: -p.amount, link: '' })),
+    ].sort((a, b) => b.at - a.at);
+  }, [id]);
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<PayMethod>('cash');
+
+  if (!customer) return null;
+  const balance = balances?.get(id) ?? 0;
+
+  async function pay(e: FormEvent) {
+    e.preventDefault();
+    const k = toKobo(amount);
+    if (!k) return;
+    await save({ payments: [{ customer_id: id, sale_id: null, amount: k, method, note: '' }] });
+    setAmount('');
+  }
+
+  const reminder = `Hello ${customer.name}, this is a kind reminder from ${session?.business.name}. Your balance is ${naira(balance)}. Thank you.`;
+  const phone = customer.phone.replace(/\D/g, '').replace(/^0/, '234');
+
+  return (
+    <Page title={customer.name} back>
+      <div className="stats">
+        <Stat label="Owes you" value={naira(Math.max(balance, 0))} tone={balance > 0 ? 'warn' : 'good'} />
+        <Stat label="Phone" value={customer.phone || 'none'} />
+      </div>
+      {balance > 0 && (
+        <>
+          <form className="card form" onSubmit={pay}>
+            <h2>Record payment</h2>
+            <Field label="Amount (₦)">
+              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            </Field>
+            <Choice value={method} onChange={setMethod} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
+            <button className="btn primary">Save payment</button>
+          </form>
+          {customer.phone && (
+            <a className="btn block" href={`https://wa.me/${phone}?text=${encodeURIComponent(reminder)}`} target="_blank" rel="noreferrer">
+              Send WhatsApp reminder
+            </a>
+          )}
+        </>
+      )}
+      <section className="card">
+        <h2>History</h2>
+        <ul className="list">
+          {history?.map((h) => (
+            <li key={h.id} className="line">
+              <span>
+                {shortDate(h.at)} {h.link ? <Link to={h.link}>{h.label}</Link> : h.label}
+              </span>
+              <strong className={h.amount > 0 ? 'warn' : 'good'}>{naira(Math.abs(h.amount))}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Page>
+  );
+}

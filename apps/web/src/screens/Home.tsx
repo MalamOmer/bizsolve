@@ -1,0 +1,65 @@
+import { Link } from 'react-router-dom';
+import { Page, Stat } from '../components';
+import { startOf } from '../lib/dates';
+import { naira } from '../lib/money';
+import { useBalances, useItems, useStock, useSummary } from '../lib/queries';
+import { loadSession } from '../lib/session';
+
+export function Home() {
+  const session = loadSession();
+  const today = useSummary(startOf('today'));
+  const balances = useBalances();
+  const items = useItems();
+  const stock = useStock();
+  const owed = balances ? [...balances.values()].filter((v) => v > 0).reduce((a, b) => a + b, 0) : 0;
+  const low = (items ?? []).filter((i) => (stock?.get(i.id) ?? 0) <= i.low_stock_at);
+
+  return (
+    <Page title={session?.business.name ?? 'Bizsolve'}>
+      <Link to="/sell" className="btn primary big block">
+        + New sale
+      </Link>
+
+      <section className="card">
+        <h2>Today</h2>
+        <div className="stats">
+          <Stat label="Sales" value={naira(today?.sales ?? 0)} />
+          <Stat label="Profit" value={naira(today?.netProfit ?? 0)} tone={(today?.netProfit ?? 0) >= 0 ? 'good' : 'bad'} />
+          <Stat label="Cash" value={naira(today?.byMethod.cash ?? 0)} />
+          <Stat label="Transfer + POS" value={naira((today?.byMethod.transfer ?? 0) + (today?.byMethod.pos ?? 0))} />
+        </div>
+        <Link to="/reports" className="link">See full report</Link>
+      </section>
+
+      <Link to="/debts" className="card row-link">
+        <span>People owe you</span>
+        <strong className={owed > 0 ? 'warn' : ''}>{naira(owed)}</strong>
+      </Link>
+
+      <section className="card">
+        <h2>Running low {low.length > 0 && <span className="badge warn">{low.length}</span>}</h2>
+        {low.length === 0 ? (
+          <p className="muted">All items have enough stock.</p>
+        ) : (
+          <ul className="list">
+            {low.slice(0, 5).map((i) => (
+              <li key={i.id}>
+                <Link to={`/stock/${i.id}`}>
+                  <span>{i.name}</span>
+                  <strong className="warn">
+                    {stock?.get(i.id) ?? 0} {i.unit}
+                  </strong>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="grid2">
+        <Link to="/expenses/new" className="btn">Add expense</Link>
+        <Link to="/stock/new" className="btn">Add item</Link>
+      </div>
+    </Page>
+  );
+}

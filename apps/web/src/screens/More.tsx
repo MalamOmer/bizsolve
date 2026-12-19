@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Page } from '../components';
+import { db } from '../lib/db';
+import { dateTime } from '../lib/dates';
+import { usePendingCount } from '../lib/queries';
+import { loadSession } from '../lib/session';
+import { syncNow } from '../lib/sync';
+
+export function More({ onLogout }: { onLogout: () => void }) {
+  const session = loadSession();
+  const pending = usePendingCount();
+  const lastSync = useLiveQuery(async () => (await db.meta.get('lastSync'))?.value as number | undefined);
+  const [msg, setMsg] = useState('');
+
+  async function sync() {
+    setMsg('Syncing…');
+    const r = await syncNow();
+    setMsg(r.ok ? 'All saved to the cloud.' : `Not synced: ${r.error}`);
+  }
+
+  async function logout() {
+    if (pending && !confirm(`${pending} changes are not yet saved to the cloud and will be lost. Log out anyway?`)) return;
+    await db.delete();
+    onLogout();
+  }
+
+  return (
+    <Page title="More">
+      <ul className="list card">
+        <li><Link to="/reports"><span>Reports</span><span>›</span></Link></li>
+        <li><Link to="/expenses"><span>Expenses</span><span>›</span></Link></li>
+        <li><Link to="/stock"><span>Stock</span><span>›</span></Link></li>
+      </ul>
+      <section className="card">
+        <h2>{session?.business.name}</h2>
+        <p className="muted">{session?.user.name} · {session?.user.phone}</p>
+      </section>
+      <section className="card">
+        <h2>Backup</h2>
+        <p>{pending ? `${pending} changes waiting to sync.` : 'Everything is saved to the cloud.'}</p>
+        <p className="muted">Last sync: {lastSync ? dateTime(lastSync) : 'never'}</p>
+        <button className="btn primary" onClick={sync}>Sync now</button>
+        {msg && <p>{msg}</p>}
+      </section>
+      <button className="link danger" onClick={logout}>Log out</button>
+      <p className="muted center">Bizsolve 0.1.0</p>
+    </Page>
+  );
+}

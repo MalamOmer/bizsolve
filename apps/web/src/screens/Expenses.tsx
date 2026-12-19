@@ -1,0 +1,74 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Choice, Empty, Field, Page, Stat } from '../components';
+import { db, remove, save, type PayMethod } from '../lib/db';
+import { shortDate, startOf } from '../lib/dates';
+import { naira, toKobo } from '../lib/money';
+
+export const CATEGORIES = ['Rent', 'Transport', 'Fuel / generator', 'Electricity', 'Salary', 'Levies and tax', 'Repairs', 'Data and airtime', 'Food', 'Other'];
+
+export function ExpenseList() {
+  const from = startOf('month');
+  const expenses = useLiveQuery(() => db.expenses.where('spent_on').aboveOrEqual(from).filter((x) => !x.deleted).reverse().sortBy('spent_on'), [from]);
+  const total = (expenses ?? []).reduce((a, x) => a + x.amount, 0);
+  return (
+    <Page title="Expenses" back action={<Link to="/expenses/new" className="btn small primary">+ Expense</Link>}>
+      <Stat label="Spent this month" value={naira(total)} />
+      {expenses?.length === 0 && <Empty>Record what you spend so your profit is true.</Empty>}
+      <ul className="list card">
+        {expenses?.map((x) => (
+          <li key={x.id} className="line">
+            <span>
+              {shortDate(x.spent_on)} {x.category}
+              {x.note && <small className="muted"> {x.note}</small>}
+            </span>
+            <span>
+              <strong>{naira(x.amount)}</strong>{' '}
+              <button className="link danger" onClick={() => remove('expenses', x.id)}>Delete</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Page>
+  );
+}
+
+export function ExpenseForm() {
+  const navigate = useNavigate();
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<PayMethod>('cash');
+  const [note, setNote] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [error, setError] = useState('');
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const k = toKobo(amount);
+    if (!k) return setError('Enter the amount.');
+    const [y, m, d] = date.split('-').map(Number);
+    await save({ expenses: [{ category, amount: k, method, note: note.trim(), spent_on: new Date(y, m - 1, d, 12).getTime() }] });
+    navigate('/expenses', { replace: true });
+  }
+
+  return (
+    <Page title="New expense" back>
+      <form className="card form" onSubmit={submit}>
+        <Field label="What for?">
+          <div className="chips">
+            {CATEGORIES.map((c) => (
+              <button type="button" key={c} className={c === category ? 'chip on' : 'chip'} onClick={() => setCategory(c)}>{c}</button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Amount (₦)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
+        <Choice value={method} onChange={setMethod} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
+        <Field label="Note (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        <Field label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        {error && <p className="error">{error}</p>}
+        <button className="btn primary big">Save expense</button>
+      </form>
+    </Page>
+  );
+}

@@ -1,0 +1,103 @@
+import { type ReactNode } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { usePendingCount } from './lib/queries';
+
+const paths: Record<string, string> = {
+  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  sell: 'M4 5h2l2 10h10l2-7H7M10 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  stock: 'M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10',
+  debts: 'M16 11a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0M12 7V3',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  back: 'M15 18l-6-6 6-6',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  share: 'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14',
+  print: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
+  cloud: 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z',
+};
+
+export function Icon({ name, size = 24 }: { name: keyof typeof paths; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+
+export function Page({ title, back, action, children }: { title: string; back?: boolean; action?: ReactNode; children: ReactNode }) {
+  const navigate = useNavigate();
+  const pending = usePendingCount();
+  return (
+    <div className="page">
+      <header className="topbar">
+        {back && (
+          <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Back">
+            <Icon name="back" />
+          </button>
+        )}
+        <h1>{title}</h1>
+        <span className={`sync-dot ${pending ? 'pending' : ''}`} title={pending ? `${pending} changes waiting to sync` : 'All saved to cloud'}>
+          <Icon name="cloud" size={18} />
+          {pending ? pending : ''}
+        </span>
+        {action}
+      </header>
+      <main className="content">{children}</main>
+    </div>
+  );
+}
+
+export function BottomNav() {
+  const tabs: [string, keyof typeof paths, string][] = [
+    ['/', 'home', 'Home'],
+    ['/sell', 'sell', 'Sell'],
+    ['/stock', 'stock', 'Stock'],
+    ['/debts', 'debts', 'Debts'],
+    ['/more', 'more', 'More'],
+  ];
+  return (
+    <nav className="bottomnav">
+      {tabs.map(([to, icon, label]) => (
+        <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
+          <Icon name={icon} />
+          <span>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+export function Stat({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' | 'warn' }) {
+  return (
+    <div className={`stat ${tone ?? ''}`}>
+      <span className="stat-label">{label}</span>
+      <strong className="stat-value">{value}</strong>
+    </div>
+  );
+}
+
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+
+export function Choice<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="choice">
+      {options.map(([v, label]) => (
+        <button type="button" key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="empty">{children}</p>;
+}

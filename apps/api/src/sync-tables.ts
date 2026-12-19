@@ -1,0 +1,85 @@
+import { z } from 'zod';
+
+const kobo = z.number().int().min(0).max(1e15);
+const ms = z.number().int().min(0);
+const text = (max = 200) => z.string().max(max);
+const method = z.enum(['cash', 'transfer', 'pos']);
+
+const base = {
+  id: z.string().uuid(),
+  created_at: ms,
+  updated_at: ms,
+  deleted: z.boolean().default(false),
+};
+
+/** Tables the phone may sync, with the columns it may write. business_id always comes from the token. */
+export const syncTables = {
+  items: z.object({
+    ...base,
+    name: text(),
+    unit: text(20).default('pcs'),
+    cost_price: kobo,
+    sell_price: kobo,
+    low_stock_at: z.number().int().min(0).default(0),
+    archived: z.boolean().default(false),
+  }),
+  stock_moves: z.object({
+    ...base,
+    item_id: z.string().uuid(),
+    qty_change: z.number().finite(),
+    reason: z.enum(['restock', 'sale', 'adjust', 'damage', 'return']),
+    sale_id: z.string().uuid().nullable().default(null),
+    note: text(500).default(''),
+  }),
+  customers: z.object({
+    ...base,
+    name: text(),
+    phone: text(20).default(''),
+    note: text(500).default(''),
+  }),
+  sales: z.object({
+    ...base,
+    receipt_no: text(40),
+    customer_id: z.string().uuid().nullable().default(null),
+    total: kobo,
+    paid: kobo,
+    payment_method: z.enum(['cash', 'transfer', 'pos', 'credit']),
+    note: text(500).default(''),
+  }),
+  sale_items: z.object({
+    ...base,
+    sale_id: z.string().uuid(),
+    item_id: z.string().uuid().nullable().default(null),
+    name: text(),
+    qty: z.number().positive().finite(),
+    unit_price: kobo,
+    unit_cost: kobo.default(0),
+  }),
+  payments: z.object({
+    ...base,
+    customer_id: z.string().uuid(),
+    sale_id: z.string().uuid().nullable().default(null),
+    amount: kobo,
+    method,
+    note: text(500).default(''),
+  }),
+  expenses: z.object({
+    ...base,
+    category: text(60),
+    amount: kobo,
+    method,
+    note: text(500).default(''),
+    spent_on: ms,
+  }),
+} as const;
+
+export type SyncTable = keyof typeof syncTables;
+export const syncTableNames = Object.keys(syncTables) as SyncTable[];
+
+/** Columns returned to the phone on pull. NUMERIC columns are cast so JSON gives numbers, not strings. */
+export function selectColumns(table: SyncTable): string {
+  const cols = Object.keys(syncTables[table].shape).map((c) =>
+    c === 'qty_change' || c === 'qty' ? `${c}::float8 AS ${c}` : c,
+  );
+  return [...cols, 'server_seq'].join(', ');
+}
