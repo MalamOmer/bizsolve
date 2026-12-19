@@ -1,6 +1,6 @@
 # Bizsolve brand identity
 
-![Brand sheet](bizsolve-brand-sheet.png)
+![Brand sheet](../brand/bizsolve-brand-sheet.png)
 
 ## The idea
 

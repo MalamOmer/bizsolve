@@ -104,7 +104,7 @@ bizsolve/
     api/      Fastify API, SQL migrations, sync logic
     web/      React PWA, Dexie database, screens
   brand/      Logo files and brand guide
-  docs/       Features and architecture
+  docs/       Feature lists, architecture, brand guide and setup
 ```
 
 ## What comes next
