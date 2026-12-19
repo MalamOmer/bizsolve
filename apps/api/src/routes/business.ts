@@ -59,6 +59,8 @@ export async function businessRoutes(app: FastifyInstance, opts: { db: Db }) {
     const { rows } = await db.query<{ pin_hash: string }>('SELECT pin_hash FROM users WHERE id = $1 AND business_id = $2', [req.user.uid, req.user.bid]);
     if (!rows[0] || !(await bcrypt.compare(body.data.pin, rows[0].pin_hash))) return reply.code(403).send({ error: 'That PIN is not correct.' });
     await db.transaction(async (tx) => {
+      // Row level security is forced on business tables, so name the business for this transaction or nothing is deleted.
+      await tx.query(`SELECT set_config('app.business_id', $1, true)`, [req.user.bid]);
       // Table names come from the code, never from the request.
       for (const t of [...syncTableNames].reverse()) await tx.query('DELETE FROM ' + t + ' WHERE business_id = $1', [req.user.bid]);
       await tx.query('DELETE FROM users WHERE business_id = $1', [req.user.bid]);

@@ -31,16 +31,22 @@ const CURRENT_PLAN = "CASE WHEN b.plan_until IS NOT NULL AND b.plan_until < $1 T
 /**
  * The Bizsolve admin console: every business, its plan and use, and the controls the team needs.
  * Off unless BIZSOLVE_ADMIN_KEY is set; every call must carry that key in the x-admin-key header.
- * These queries read across businesses on purpose, so they run outside the row level security of a single business.
+ * Reads run as the read-only bizsolve_admin role, whose own policy lets it see every business. Plan and pause change only the businesses table.
  * Paying for a plan inside the app comes with subscription billing; until then the team sets plans here.
  */
 export async function adminRoutes(app: FastifyInstance, opts: { db: Db; adminKey: string }) {
-  const { db } = opts;
+  /** Reads across businesses as bizsolve_admin, which may only read (migrations/013). */
+  const read = <T,>(fn: (tx: Db) => Promise<T>) =>
+    opts.db.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE bizsolve_admin');
+      return fn(tx);
+    });
+  const db = opts.db;
   const guard = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!sameKey(req.headers['x-admin-key'], opts.adminKey)) return reply.code(404).send({ error: 'Not found' });
   };
 
-  app.get('/admin/overview', { onRequest: guard }, async () => {
+  app.get('/admin/overview', { onRequest: guard }, async () => read(async (db) => {
     const now = Date.now();
     const one = async (sql: string, values: unknown[] = []) =>
       Number((await db.query<{ n: string | number }>(sql, values)).rows[0]?.n ?? 0);
@@ -62,7 +68,7 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; adminKey
       /** What the businesses on paid plans bring in each month at list prices, in kobo. */
       monthlyValue: PLANS.reduce((a, p) => a + p.price * (plans[p.id] ?? 0), 0),
     };
-  });
+  }));
 
   app.get('/admin/businesses', { onRequest: guard }, async (req) => {
     const q = listQuery.parse(req.query ?? {});
@@ -81,7 +87,7 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; adminKey
       where.push(`${CURRENT_PLAN} = $${values.length}`);
     }
     values.push(q.limit, q.offset);
-    const { rows } = await db.query<Record<string, unknown>>(
+    const { rows } = await read((db) => db.query<Record<string, unknown>>(
       `SELECT b.id, b.name, b.business_type, b.phone, b.plan AS paid_plan, ${CURRENT_PLAN} AS plan, b.plan_until, b.created_at,
               b.suspended_at, b.suspend_reason, o.name AS owner_name, o.email AS owner_email,
               (SELECT count(*) FROM users u WHERE u.business_id = b.id AND u.active) AS logins,
@@ -93,7 +99,7 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; adminKey
        ORDER BY b.created_at DESC
        LIMIT $${values.length - 1} OFFSET $${values.length}`,
       values,
-    );
+    ));
     const num = (v: unknown) => (v == null ? null : Number(v));
     return {
       businesses: rows.map((r) => ({
