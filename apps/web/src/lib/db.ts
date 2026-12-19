@@ -56,6 +56,8 @@ export interface Invoice extends Synced {
   kind: InvoiceKind; number: string; customer_id: string; issued_on: number; due_on: number | null;
   discount: number; total: number; note: string; terms: string; status: InvoiceStatus; sent_at: number | null;
   sale_id: string | null; quote_id: string | null; remind_on: number | null; reminded_at: number | null; created_by?: string | null;
+  /** When the customer first opened the online copy. Set by the server. */
+  viewed_at?: number | null;
 }
 export interface InvoiceItem extends Synced { invoice_id: string; item_id: string | null; name: string; qty: number; unit_price: number }
 export interface Payment extends Synced { customer_id: string; sale_id: string | null; amount: number; method: PayMethod; account_id?: string | null; note: string }

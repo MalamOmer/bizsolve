@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **68 done** and **7 partly done**. Nothing is left to start.
+Of the 75 launch features, the code in this repository has **69 done** and **6 partly done**. Nothing is left to start.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -332,7 +332,7 @@ Of the 75 launch features, the code in this repository has **68 done** and **7 p
 | 2 | Offline selling | Done | All selling works with no network and syncs later. |
 | 3 | Invoices | Done | Branded invoices with logo, bank details, due date and terms, sent by WhatsApp or email, or printed and saved as PDF (BizSuper and up). A sent invoice is a sale on credit, so stock, debts and reports count it. |
 | 3 | Quotes and proforma invoices | Done | Quotes with a "good until" date, turned into an invoice in one tap. |
-| 3 | Invoice status | Partly done | Draft, sent, part paid, paid, overdue and cancelled. "Viewed" needs an online invoice link, which comes with the pay-now link in phase 2. |
+| 3 | Invoice status | Done | Draft, sent, viewed, part paid, paid, overdue and cancelled. Every invoice and quote sent on WhatsApp, SMS or email carries a link to an online copy, and the first time the customer opens it the invoice shows as viewed. |
 | 3 | Part payments | Done | Any number of payments against one invoice, each into its own money account. |
 | 3 | Payment reminders | Partly done | One tap sends a reminder by WhatsApp, SMS or email through the phone's own apps, and the app reminds the owner on the date they set. Sending by itself, without a tap, needs an SMS or email service. |
 | 3 | Templates and numbering | Done | Three designs, own colour, own number prefix for invoices and quotes, default terms and days to pay. |

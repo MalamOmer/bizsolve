@@ -20,6 +20,8 @@ test('invoices: state follows payments and the due date', () => {
   const now = Date.UTC(2027, 0, 20, 12);
   const inv = { kind: 'invoice' as const, status: 'sent' as const, due_on: now + day, total: 900000 };
   assert.deepEqual(stateOf(inv, 0, now), { state: 'sent', balance: 900000 });
+  assert.deepEqual(stateOf({ ...inv, viewed_at: now - 1 }, 0, now), { state: 'viewed', balance: 900000 });
+  assert.equal(stateOf({ ...inv, viewed_at: now - 1 }, 400000, now).state, 'part_paid');
   assert.deepEqual(stateOf(inv, 400000, now), { state: 'part_paid', balance: 500000 });
   assert.deepEqual(stateOf(inv, 900000, now), { state: 'paid', balance: 0 });
   assert.equal(stateOf({ ...inv, due_on: now - 2 * day }, 400000, now).state, 'overdue');

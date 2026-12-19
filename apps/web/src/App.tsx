@@ -26,6 +26,7 @@ import { ShopPage } from './screens/Shop';
 import { AlertNotifier, Alerts } from './screens/Alerts';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 import { Language } from './screens/Language';
+import { InvoiceOnline } from './screens/InvoiceOnline';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
@@ -57,6 +58,9 @@ export function App() {
   // A business's public WhatsApp catalogue, for its customers. No login.
   const shop = window.location.pathname.match(/^\/shop\/([A-Za-z0-9-]{1,40})\/?$/);
   if (shop) return <ShopPage slug={shop[1]!} />;
+  // The online copy of an invoice or quote, for the customer. No login.
+  const online = window.location.pathname.match(/^\/i\/([0-9a-f-]{36})\/([0-9a-f-]{36})\/?$/i);
+  if (online) return <InvoiceOnline businessId={online[1]!} invoiceId={online[2]!} />;
   if (!session) return <Welcome onReady={(s) => { setSession(s); setUnlocked(true); }} />;
   if (!unlocked) return <Lock session={session} onUnlock={() => setUnlocked(true)} onLogout={logout} />;
 

@@ -5,9 +5,10 @@ import { AccountPicker, Choice, Empty, Field, Page, Stat } from '../components';
 import { db, newId, remove, save, type Customer, type Invoice, type InvoiceItem, type InvoiceKind, type PayMethod } from '../lib/db';
 import { addDays, fromDateInput, longDate, startOf, toDateInput } from '../lib/dates';
 import { fromKobo, naira, toKobo } from '../lib/money';
-import { lineTotal, nextNumber, paidOn, reminderDue, reminderText, shareText, stateOf, STATE_LABEL, STATE_TONE, totals, type State } from '../lib/invoices';
+import { invoiceLink, lineTotal, nextNumber, paidOn, reminderDue, reminderText, shareText, stateOf, STATE_LABEL, STATE_TONE, totals, type State } from '../lib/invoices';
 import { useItems } from '../lib/queries';
 import { loadSession, type Business } from '../lib/session';
+import { syncNow } from '../lib/sync';
 
 const METHODS: [PayMethod, string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']];
 
@@ -45,7 +46,7 @@ export function InvoiceList() {
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'overdue' | 'paid' | 'draft'>('all');
   if (!all) return null;
   const mine = all.filter((x) => x.inv.kind === kind);
-  const unpaid = all.filter((x) => x.inv.kind === 'invoice' && (x.state === 'sent' || x.state === 'part_paid' || x.state === 'overdue'));
+  const unpaid = all.filter((x) => x.inv.kind === 'invoice' && (x.state === 'sent' || x.state === 'viewed' || x.state === 'part_paid' || x.state === 'overdue'));
   const overdue = unpaid.filter((x) => x.state === 'overdue');
   const reminders = all.filter((x) => x.remind);
   const shown = mine.filter((x) =>
@@ -323,6 +324,7 @@ export function InvoiceView() {
   const [method, setMethod] = useState<PayMethod>('transfer');
   const [accountId, setAccountId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   if (data === undefined) return null;
   if (data === null) return <Page title="Invoice" back><p>Not found.</p></Page>;
@@ -332,12 +334,15 @@ export function InvoiceView() {
   const sums = totals(lines, inv.discount);
   const word = inv.kind === 'quote' ? 'Quote' : 'Invoice';
   const name = customer?.name ?? 'Customer';
-  const text = shareText(inv, lines, business, name, balance);
+  const link = invoiceLink(business.id, inv.id);
+  const text = shareText(inv, lines, business, name, balance, link);
   const style = business.invoice_style ?? 'simple';
   const open = inv.status === 'sent' && inv.kind === 'invoice' && balance > 0;
 
   async function sendBy(how: 'whatsapp' | 'email' | 'print') {
     if (inv.status === 'draft') await issue(inv);
+    // Send it to the cloud now, so the online copy opens when the customer taps the link.
+    void syncNow().catch(() => undefined);
     if (how === 'print') {
       window.print();
       return;
@@ -448,6 +453,13 @@ export function InvoiceView() {
             <button className="btn" onClick={() => void sendBy('print')}>Print or PDF</button>
           </div>
         )}
+        {inv.status !== 'draft' && inv.status !== 'cancelled' && (
+          <div className="row">
+            <button className="btn" onClick={() => { void syncNow().catch(() => undefined); void navigator.clipboard?.writeText(link).then(() => setCopied(true)); }}>{copied ? 'Link copied' : 'Copy online link'}</button>
+            <a className="btn" href={link} target="_blank" rel="noreferrer">Open online copy</a>
+          </div>
+        )}
+        {inv.viewed_at ? <p className="good">The customer opened the online copy on {longDate(inv.viewed_at)}.</p> : inv.status === 'sent' ? <p className="muted">You will see here when the customer opens the online copy.</p> : null}
         {inv.status === 'draft' && <p className="muted">Sending a draft saves it as sent first{inv.kind === 'invoice' ? ', so the goods come out of stock and the customer owes the total' : ''}.</p>}
 
         {inv.kind === 'quote' && inv.status === 'sent' && (

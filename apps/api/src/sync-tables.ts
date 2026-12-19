@@ -218,5 +218,7 @@ export function selectColumns(table: SyncTable, opts: { hideCost?: boolean } = {
     return c;
   });
   if (STAMPED_TABLES.has(table)) cols.push('created_by');
+  // Columns only the server writes: sent down to phones, never taken from them.
+  if (table === 'invoices') cols.push('viewed_at');
   return [...cols, 'server_seq'].join(', ');
 }

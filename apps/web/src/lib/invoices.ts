@@ -35,11 +35,12 @@ export function paidOn(sale: Sale | undefined, payments: readonly Payment[], ret
   return sale.paid + p + r;
 }
 
-export type State = 'draft' | 'sent' | 'part_paid' | 'paid' | 'overdue' | 'cancelled' | 'accepted' | 'expired';
+export type State = 'draft' | 'sent' | 'viewed' | 'part_paid' | 'paid' | 'overdue' | 'cancelled' | 'accepted' | 'expired';
 
 export const STATE_LABEL: Record<State, string> = {
   draft: 'Draft',
   sent: 'Sent',
+  viewed: 'Viewed',
   part_paid: 'Part paid',
   paid: 'Paid',
   overdue: 'Overdue',
@@ -49,21 +50,22 @@ export const STATE_LABEL: Record<State, string> = {
 };
 
 export const STATE_TONE: Record<State, 'good' | 'bad' | 'warn' | 'muted'> = {
-  draft: 'muted', sent: 'warn', part_paid: 'warn', paid: 'good', overdue: 'bad', cancelled: 'muted', accepted: 'good', expired: 'muted',
+  draft: 'muted', sent: 'warn', viewed: 'warn', part_paid: 'warn', paid: 'good', overdue: 'bad', cancelled: 'muted', accepted: 'good', expired: 'muted',
 };
 
 /** Where an invoice or quote stands. paid is what paidOn() gives for the invoice's sale. */
-export function stateOf(inv: Pick<Invoice, 'kind' | 'status' | 'due_on' | 'total'>, paid: number, now = Date.now()): { state: State; balance: number } {
+export function stateOf(inv: Pick<Invoice, 'kind' | 'status' | 'due_on' | 'total'> & { viewed_at?: number | null }, paid: number, now = Date.now()): { state: State; balance: number } {
+  const seen = inv.viewed_at != null;
   const balance = Math.max(inv.total - paid, 0);
   if (inv.status === 'cancelled') return { state: 'cancelled', balance: 0 };
   if (inv.status === 'draft') return { state: 'draft', balance: inv.total };
   if (inv.kind === 'quote') {
     if (inv.status === 'accepted') return { state: 'accepted', balance: 0 };
-    return { state: inv.due_on != null && endOfDay(inv.due_on) < now ? 'expired' : 'sent', balance: inv.total };
+    return { state: inv.due_on != null && endOfDay(inv.due_on) < now ? 'expired' : seen ? 'viewed' : 'sent', balance: inv.total };
   }
   if (balance === 0) return { state: 'paid', balance };
   if (inv.due_on != null && endOfDay(inv.due_on) < now) return { state: 'overdue', balance };
-  return { state: paid > 0 ? 'part_paid' : 'sent', balance };
+  return { state: paid > 0 ? 'part_paid' : seen ? 'viewed' : 'sent', balance };
 }
 
 /** True when the owner asked to be reminded on a day that has come, and the invoice is still not paid. */
@@ -79,7 +81,7 @@ function bankLines(b: Business): string[] {
 }
 
 /** The invoice or quote as a WhatsApp or email message. */
-export function shareText(inv: Invoice, items: readonly InvoiceItem[], b: Business, customerName: string, balance: number): string {
+export function shareText(inv: Invoice, items: readonly InvoiceItem[], b: Business, customerName: string, balance: number, link?: string): string {
   const word = inv.kind === 'quote' ? 'Quote' : 'Invoice';
   const lines = [
     `${word} ${inv.number} from ${b.name}`,
@@ -97,8 +99,14 @@ export function shareText(inv: Invoice, items: readonly InvoiceItem[], b: Busine
     lines.push(`This price is good until ${longDate(inv.due_on)}`);
   }
   if (inv.note) lines.push(inv.note);
+  if (link) lines.push(`See it online: ${link}`);
   lines.push('Thank you.');
   return lines.join('\n');
+}
+
+/** The address of the online copy that the customer opens. */
+export function invoiceLink(businessId: string, invoiceId: string, origin = typeof location !== 'undefined' ? location.origin : 'https://bizsolve.vercel.app'): string {
+  return `${origin}/i/${businessId}/${invoiceId}`;
 }
 
 /** A polite reminder for an invoice that is not fully paid. */

@@ -14,6 +14,7 @@ import { hasSeat, NO_SEAT } from './seats.js';
 import { adminRoutes } from './routes/admin.js';
 import { shopRoutes } from './routes/shop.js';
 import { asRole, type Role } from './roles.js';
+import { publicInvoiceRoutes } from './routes/public-invoice.js';
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
@@ -74,6 +75,7 @@ export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: s
   await app.register(staffRoutes, { db: opts.db });
   await app.register(businessRoutes, { db: opts.db });
   await app.register(shopRoutes, { db: opts.db });
+  await app.register(publicInvoiceRoutes, { db: opts.db });
   await app.register(adminRoutes, { db: opts.db, adminKey: opts.adminKey ?? '' });
   return app;
 }
