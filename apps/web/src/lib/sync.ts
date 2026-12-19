@@ -1,6 +1,28 @@
 import { db, getMeta, setMeta, SYNC_TABLES, type SyncTable } from './db';
-import { api } from './api';
-import { loadSession } from './session';
+import { api, ApiError } from './api';
+import { loadSession, saveSession, type Role } from './session';
+
+/**
+ * Asks the server for this person's current role. If the owner changed it, the phone drops its
+ * copy of the records and fetches them again, so a cashier never keeps a manager's view.
+ */
+async function checkRole(token: string): Promise<void> {
+  const me = await api<{ user: { role: Role } }>('/me', { token });
+  const session = loadSession();
+  if (!session) return;
+  const synced = await getMeta<Role | null>('syncRole', null);
+  if (synced && synced !== me.user.role) {
+    await db.transaction('rw', [...SYNC_TABLES.map((t) => db[t]), db.meta], async () => {
+      for (const t of SYNC_TABLES) await db[t].clear();
+      await setMeta('cursor', 0);
+    });
+  }
+  await setMeta('syncRole', me.user.role);
+  if (session.user.role !== me.user.role) {
+    saveSession({ ...session, user: { ...session.user, role: me.user.role } });
+    window.dispatchEvent(new Event('bizsolve:role-changed'));
+  }
+}
 
 const BATCH = 200;
 let running: Promise<SyncResult> | null = null;
@@ -42,7 +64,8 @@ async function doSync(): Promise<SyncResult> {
       if (entries.length < BATCH) break;
     }
 
-    // 2. Pull changes since our cursor.
+    // 2. Check the role is still the same, then pull changes since our cursor.
+    await checkRole(token);
     let cursor = await getMeta<number>('cursor', 0);
     for (;;) {
       const res = await api<{ changes: Partial<Record<SyncTable, any[]>>; cursor: number; hasMore: boolean }>(
@@ -68,6 +91,8 @@ async function doSync(): Promise<SyncResult> {
     await setMeta('lastSync', Date.now());
     return { ok: true, pushed, pulled };
   } catch (err) {
+    // The owner switched this login off, or the login has expired: sign out of this phone.
+    if (err instanceof ApiError && err.status === 401) window.dispatchEvent(new Event('bizsolve:signed-out'));
     return { ok: false, pushed, pulled, error: (err as Error).message };
   }
 }

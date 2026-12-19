@@ -298,15 +298,15 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **11 done**, **24 partly done** and **40 still to build**.
+Of the 75 launch features, the code in this repository has **13 done**, **25 partly done** and **37 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
 | 1 | Phone sign-up | Partly done | Phone, email and 4 digit PIN at sign up work. The one-time SMS code is to build. |
 | 1 | Separate workspace per business | Done | Enforced in the API and by database row level security, with tests. |
 | 1 | Setup wizard | Partly done | Business name and trade type at sign up; opening stock per item. Logo, address and a guided wizard are to build. |
-| 1 | Staff invites and logins | To build | Users carry a role already; invites and staff logins are to build. |
-| 1 | Roles and permissions | To build | Only owner exists today. Manager, cashier and storekeeper rules are to build. |
+| 1 | Staff invites and logins | Done | The owner adds staff by phone number with a starting PIN, changes a PIN, and switches a person off. Each person logs in on their own phone. |
+| 1 | Roles and permissions | Done | Owner, manager, cashier and storekeeper. The server refuses changes a role may not make and sends each role only what it may see; cashiers never see buying prices or profit. Role changes take effect at the next sync. |
 | 1 | App lock | Partly done | PIN lock works offline. Fingerprint is to build. |
 | 1 | Multi-device sync | Done | Offline outbox with push and pull; tested with two phones on one business. |
 | 1 | Cloud backup and restore | Done | Every record syncs to the server and a new phone gets it all back at login. |
@@ -369,7 +369,7 @@ Of the 75 launch features, the code in this repository has **11 done**, **24 par
 | 12 | Sales over time | Partly done | Today, this week and this month. Year and comparison with the last period are to build. |
 | 12 | Best and worst sellers | Partly done | Best sellers work. Worst sellers are to build. |
 | 12 | Sales by payment and channel | Partly done | Split by payment works. Split by channel is to build. |
-| 12 | Sales by staff | To build | Needs staff logins. |
+| 12 | Sales by staff | Partly done | Every sale, payment, expense and stock change records who made it. The report screen is to build. |
 | 12 | Stock report | Partly done | Stock on hand and low items. A reorder list is to build. |
 | 12 | Expense breakdown | To build | Reports show total expenses; the split by category is to build. |
 | 12 | Debtors and creditors | Partly done | Debtors with balances work. How long, and creditors, are to build. |

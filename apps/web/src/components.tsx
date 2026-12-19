@@ -1,6 +1,12 @@
 import { type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { usePendingCount } from './lib/queries';
+import { can, type Permission } from './lib/session';
+
+/** Shows a screen only to roles that may use it, and sends everyone else home. */
+export function Need({ permission, children }: { permission: Permission; children: ReactNode }) {
+  return can(permission) ? <>{children}</> : <Navigate to="/" replace />;
+}
 
 const paths: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -48,13 +54,14 @@ export function Page({ title, back, action, children }: { title: string; back?: 
 }
 
 export function BottomNav() {
-  const tabs: [string, keyof typeof paths, string][] = [
+  const all: [string, keyof typeof paths, string, Permission?][] = [
     ['/', 'home', 'Home'],
-    ['/sell', 'sell', 'Sell'],
+    ['/sell', 'sell', 'Sell', 'sell'],
     ['/stock', 'stock', 'Stock'],
-    ['/debts', 'debts', 'Debts'],
+    ['/debts', 'debts', 'Debts', 'debts'],
     ['/more', 'more', 'More'],
   ];
+  const tabs = all.filter(([, , , p]) => !p || can(p));
   return (
     <nav className="bottomnav">
       {tabs.map(([to, icon, label]) => (

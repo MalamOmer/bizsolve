@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import type { Db } from '../db.js';
+import { asRole } from '../roles.js';
 
 /** Accepts 0803..., 234803..., +234803... and returns +234803... */
 export function normalisePhone(input: string): string | null {
@@ -11,7 +12,7 @@ export function normalisePhone(input: string): string | null {
   return m ? `+234${m[1]}` : null;
 }
 
-const phone = z.string().transform((v, ctx) => {
+export const phone = z.string().transform((v, ctx) => {
   const p = normalisePhone(v);
   if (!p) {
     ctx.addIssue({ code: 'custom', message: 'Enter a Nigerian phone number like 08031234567' });
@@ -19,7 +20,7 @@ const phone = z.string().transform((v, ctx) => {
   }
   return p;
 });
-const pin = z.string().regex(/^\d{4}$/, 'PIN must be 4 digits');
+export const pin = z.string().regex(/^\d{4}$/, 'PIN must be 4 digits');
 const email = z
   .string()
   .trim()
@@ -44,11 +45,14 @@ const LOCK_MS = 15 * 60 * 1000;
 export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
   const { db } = opts;
 
-  const session = (user: { id: string; business_id: string; role: 'owner' | 'staff'; name: string; phone: string; email: string | null }, business: any) => ({
-    token: app.jwt.sign({ uid: user.id, bid: user.business_id, role: user.role }, { expiresIn: '30d' }),
-    user: { id: user.id, name: user.name, phone: user.phone, email: user.email, role: user.role },
-    business,
-  });
+  const session = (user: { id: string; business_id: string; role: string; name: string; phone: string; email: string | null }, business: any) => {
+    const role = asRole(user.role);
+    return {
+      token: app.jwt.sign({ uid: user.id, bid: user.business_id, role }, { expiresIn: '30d' }),
+      user: { id: user.id, name: user.name, phone: user.phone, email: user.email, role },
+      business,
+    };
+  };
 
   app.post('/auth/register', async (req, reply) => {
     const body = registerBody.parse(req.body);
@@ -90,14 +94,15 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
       return reply.code(401).send({ error: 'Phone number or PIN is not correct.' });
     }
     failures.delete(body.phone);
+    if (user.active === false) return reply.code(403).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [user.business_id])).rows[0];
     return session(user, business);
   });
 
   app.get('/me', { onRequest: [app.authenticate] }, async (req) => {
     const { uid, bid } = req.user;
-    const user = (await db.query('SELECT id, name, phone, email, role FROM users WHERE id = $1', [uid])).rows[0];
+    const user = (await db.query<any>('SELECT id, name, phone, email FROM users WHERE id = $1', [uid])).rows[0];
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [bid])).rows[0];
-    return { user, business };
+    return { user: { ...user, role: req.user.role }, business };
   });
 }

@@ -171,4 +171,8 @@ test('demo shop is added once, with stock that never goes below zero', async () 
   assert.ok(stock.rows.every((r) => r.left >= 0));
   const sales = await db.query<{ n: string }>('SELECT count(*) AS n FROM sales');
   assert.ok(Number(sales.rows[0].n) > 20);
+  const cashier = await app.inject({ method: 'POST', url: '/auth/login', payload: { phone: '08000000002', pin: DEMO_LOGIN.pin } });
+  assert.equal(cashier.json().user.role, 'cashier');
+  const users = await db.query<{ n: string }>('SELECT count(*) AS n FROM users');
+  assert.equal(Number(users.rows[0].n), 3);
 });

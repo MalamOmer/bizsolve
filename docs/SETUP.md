@@ -51,6 +51,9 @@ App (`apps/web/.env`): `VITE_API_URL`, the API address.
 | GET | `/me` | Current user and business |
 | POST | `/sync/push` | Up to 200 changed records. Newer `updated_at` wins |
 | GET | `/sync/pull?since=<cursor>` | Records changed since the cursor, 500 at a time |
+| GET | `/staff` | Owner only. Everyone who can log in to the business |
+| POST | `/staff` | Owner only. Body: name, phone, role (manager, cashier or storekeeper), pin |
+| PATCH | `/staff/:id` | Owner only. Change name, role, PIN, or switch a person off with active: false |
 
 ## Deploying on Vercel
 
@@ -62,7 +65,7 @@ The repo deploys to Vercel as one project: the app is the website, and the API r
 4. Optional but best: add an environment variable `JWT_SECRET` with a long random value. Without it, the preview uses a secret worked out from the database address.
 5. Redeploy (Deployments, the latest one, Redeploy).
 
-On the first API request the database tables are created and a demo shop is added. Log in with phone **08000000001** and PIN **1234** to see a week of sample sales, stock, debts and expenses. The demo login is public on purpose and holds only sample data.
+On the first API request the database tables are created and a demo shop is added. Log in with phone **08000000001** and PIN **1234** to see a week of sample sales, stock, debts and expenses. To see what staff see, log in as the cashier (**08000000002**) or the storekeeper (**08000000003**), also with PIN **1234**. The demo login is public on purpose and holds only sample data.
 
 | Variable | Needed | Meaning |
 |---|---|---|

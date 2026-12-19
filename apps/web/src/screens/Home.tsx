@@ -3,7 +3,7 @@ import { Page, Stat } from '../components';
 import { startOf } from '../lib/dates';
 import { naira } from '../lib/money';
 import { useBalances, useItems, useStock, useSummary } from '../lib/queries';
-import { loadSession } from '../lib/session';
+import { can, loadSession } from '../lib/session';
 
 export function Home() {
   const session = loadSession();
@@ -16,25 +16,35 @@ export function Home() {
 
   return (
     <Page title={session?.business.name ?? 'Bizsolve'}>
-      <Link to="/sell" className="btn primary big block">
-        + New sale
-      </Link>
+      {can('sell') && (
+        <Link to="/sell" className="btn primary big block">
+          + New sale
+        </Link>
+      )}
 
-      <section className="card">
-        <h2>Today</h2>
-        <div className="stats">
-          <Stat label="Sales" value={naira(today?.sales ?? 0)} />
-          <Stat label="Profit" value={naira(today?.netProfit ?? 0)} tone={(today?.netProfit ?? 0) >= 0 ? 'good' : 'bad'} />
-          <Stat label="Cash" value={naira(today?.byMethod.cash ?? 0)} />
-          <Stat label="Transfer + POS" value={naira((today?.byMethod.transfer ?? 0) + (today?.byMethod.pos ?? 0))} />
-        </div>
-        <Link to="/reports" className="link">See full report</Link>
-      </section>
+      {can('sell') && (
+        <section className="card">
+          <h2>Today</h2>
+          <div className="stats">
+            <Stat label="Sales" value={naira(today?.sales ?? 0)} />
+            {can('profit') ? (
+              <Stat label="Profit" value={naira(today?.netProfit ?? 0)} tone={(today?.netProfit ?? 0) >= 0 ? 'good' : 'bad'} />
+            ) : (
+              <Stat label="Sales count" value={String(today?.count ?? 0)} />
+            )}
+            <Stat label="Cash" value={naira(today?.byMethod.cash ?? 0)} />
+            <Stat label="Transfer + POS" value={naira((today?.byMethod.transfer ?? 0) + (today?.byMethod.pos ?? 0))} />
+          </div>
+          {can('reports') && <Link to="/reports" className="link">See full report</Link>}
+        </section>
+      )}
 
-      <Link to="/debts" className="card row-link">
-        <span>People owe you</span>
-        <strong className={owed > 0 ? 'warn' : ''}>{naira(owed)}</strong>
-      </Link>
+      {can('debts') && (
+        <Link to="/debts" className="card row-link">
+          <span>People owe you</span>
+          <strong className={owed > 0 ? 'warn' : ''}>{naira(owed)}</strong>
+        </Link>
+      )}
 
       <section className="card">
         <h2>Running low {low.length > 0 && <span className="badge warn">{low.length}</span>}</h2>
@@ -57,8 +67,8 @@ export function Home() {
       </section>
 
       <div className="grid2">
-        <Link to="/expenses/new" className="btn">Add expense</Link>
-        <Link to="/stock/new" className="btn">Add item</Link>
+        {can('expenses') && <Link to="/expenses/new" className="btn">Add expense</Link>}
+        {can('stock.edit') && <Link to="/stock/new" className="btn">Add item</Link>}
       </div>
     </Page>
   );

@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db.js';
 import { withTenant } from '../tenant.js';
-import { selectColumns, syncTableNames, syncTables, type SyncTable } from '../sync-tables.js';
+import { selectColumns, STAMPED_TABLES, syncTableNames, syncTables, type SyncTable } from '../sync-tables.js';
+import { canWrite, hidesCost, readableTables } from '../roles.js';
 
 const MAX_PUSH = 200;
 const PULL_LIMIT = 500;
@@ -22,6 +23,7 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
    */
   app.post('/sync/push', { onRequest: [app.authenticate] }, async (req) => {
     const businessId = req.user.bid;
+    const { role, uid } = req.user;
     const { changes } = pushBody.parse(req.body);
     const rejected: { id: unknown; table: string; error: string }[] = [];
     let applied = 0;
@@ -33,11 +35,24 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
           rejected.push({ id: change.row.id, table: change.table, error: parsed.error.issues[0]?.message ?? 'invalid' });
           continue;
         }
+        if (!canWrite(role, change.table, parsed.data)) {
+          rejected.push({ id: change.row.id, table: change.table, error: 'Your role cannot make this change.' });
+          continue;
+        }
         const row: Record<string, unknown> = { ...parsed.data, business_id: businessId };
+        if (STAMPED_TABLES.has(change.table)) row.created_by = uid;
+        if (change.table === 'sale_items' && hidesCost(role) && row.item_id) {
+          // A cashier's phone never holds buying prices, so the server fills in the cost for profit reports.
+          const cost = await tx.query<{ cost_price: string | number }>('SELECT cost_price FROM items WHERE id = $1', [row.item_id]);
+          row.unit_cost = Number(cost.rows[0]?.cost_price ?? 0);
+        }
         const cols = Object.keys(row);
         const values = cols.map((c) => row[c]);
         const placeholders = cols.map((_, i) => `$${i + 1}`);
-        const updates = cols.filter((c) => c !== 'id' && c !== 'business_id').map((c) => `${c} = EXCLUDED.${c}`);
+        // created_by keeps the person who first recorded the row.
+        const updates = cols
+          .filter((c) => c !== 'id' && c !== 'business_id' && c !== 'created_by')
+          .map((c) => `${c} = EXCLUDED.${c}`);
         const sql = `
           INSERT INTO ${change.table} (${cols.join(', ')}, server_seq)
           VALUES (${placeholders.join(', ')}, nextval('sync_seq'))
@@ -66,10 +81,11 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
     const businessId = req.user.bid;
     const since = z.coerce.number().int().min(0).default(0).parse((req.query as any)?.since);
 
-    const parts = syncTableNames.map(
+    const role = req.user.role;
+    const parts = readableTables(role).map(
       (t) =>
         `SELECT '${t}' AS tbl, server_seq, row_to_json(x) AS data
-         FROM (SELECT ${selectColumns(t)} FROM ${t} WHERE business_id = $1 AND server_seq > $2) x`,
+         FROM (SELECT ${selectColumns(t, { hideCost: hidesCost(role) })} FROM ${t} WHERE business_id = $1 AND server_seq > $2) x`,
     );
     const sql = `${parts.join(' UNION ALL ')} ORDER BY server_seq LIMIT ${PULL_LIMIT}`;
     const { rows } = await withTenant(db, businessId, (tx) =>

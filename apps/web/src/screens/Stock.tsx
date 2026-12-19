@@ -6,6 +6,7 @@ import { db, newId, save } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { fromKobo, naira, toKobo } from '../lib/money';
 import { useItems, useStock } from '../lib/queries';
+import { can } from '../lib/session';
 
 export function StockList() {
   const items = useItems();
@@ -15,10 +16,10 @@ export function StockList() {
   const value = (items ?? []).reduce((a, i) => a + Math.max(0, stock?.get(i.id) ?? 0) * i.cost_price, 0);
 
   return (
-    <Page title="Stock" action={<Link to="/stock/new" className="btn small primary">+ Item</Link>}>
+    <Page title="Stock" action={can('stock.edit') && <Link to="/stock/new" className="btn small primary">+ Item</Link>}>
       <div className="stats">
         <Stat label="Items" value={String(items?.length ?? 0)} />
-        <Stat label="Stock value (cost)" value={naira(value)} />
+        {can('cost') && <Stat label="Stock value (cost)" value={naira(value)} />}
       </div>
       <input className="search" placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} />
       {items?.length === 0 && <Empty>Add the things you sell, with their cost and selling price.</Empty>}
@@ -136,21 +137,21 @@ export function ItemDetail() {
   }
 
   return (
-    <Page title={item.name} back action={<Link to={`/stock/${id}/edit`} className="btn small">Edit</Link>}>
+    <Page title={item.name} back action={can('stock.edit') && <Link to={`/stock/${id}/edit`} className="btn small">Edit</Link>}>
       <div className="stats">
         <Stat label="In stock" value={`${left} ${item.unit}`} tone={left <= item.low_stock_at ? 'warn' : undefined} />
         <Stat label="Sells for" value={naira(item.sell_price)} />
-        <Stat label="Costs" value={naira(item.cost_price)} />
-        <Stat label="Profit each" value={naira(item.sell_price - item.cost_price)} tone="good" />
+        {can('cost') && <Stat label="Costs" value={naira(item.cost_price)} />}
+        {can('profit') && <Stat label="Profit each" value={naira(item.sell_price - item.cost_price)} tone="good" />}
       </div>
-      <form className="card form" onSubmit={move}>
+      {can('stock.edit') && <form className="card form" onSubmit={move}>
         <h2>Change stock</h2>
         <Choice value={reason} onChange={setReason} options={REASONS} />
         <Field label={reason === 'adjust' ? 'How many do you have now?' : 'How many?'}>
           <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} required />
         </Field>
         <button className="btn primary">Save</button>
-      </form>
+      </form>}
       <section className="card">
         <h2>History</h2>
         <ul className="list">
@@ -164,7 +165,7 @@ export function ItemDetail() {
           ))}
         </ul>
       </section>
-      <button className="link danger" onClick={archive}>Stop selling this item</button>
+      {can('stock.edit') && <button className="link danger" onClick={archive}>Stop selling this item</button>}
     </Page>
   );
 }

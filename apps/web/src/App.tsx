@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { BottomNav } from './components';
+import { BottomNav, Need } from './components';
 import { clearSession, loadSession, type Session } from './lib/session';
 import { startAutoSync } from './lib/sync';
 import { Welcome } from './screens/Welcome';
@@ -13,6 +13,7 @@ import { CustomerDetail, Debts } from './screens/Debts';
 import { ExpenseForm, ExpenseList } from './screens/Expenses';
 import { Reports } from './screens/Reports';
 import { More } from './screens/More';
+import { Staff } from './screens/Staff';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
@@ -26,24 +27,38 @@ export function App() {
     setUnlocked(false);
   }
 
+  // The server switched this login off, or the owner changed this person's role. Keep the screen in step.
+  useEffect(() => {
+    // Records stay on the phone, so anything not yet sent goes up after the next log in.
+    const signedOut = () => logout();
+    const roleChanged = () => setSession(loadSession());
+    window.addEventListener('bizsolve:signed-out', signedOut);
+    window.addEventListener('bizsolve:role-changed', roleChanged);
+    return () => {
+      window.removeEventListener('bizsolve:signed-out', signedOut);
+      window.removeEventListener('bizsolve:role-changed', roleChanged);
+    };
+  }, []);
+
   if (!session) return <Welcome onReady={(s) => { setSession(s); setUnlocked(true); }} />;
   if (!unlocked) return <Lock session={session} onUnlock={() => setUnlocked(true)} onLogout={logout} />;
 
   return (
-    <BrowserRouter>
+    <BrowserRouter key={session.user.role}>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/sell" element={<Sell />} />
+        <Route path="/sell" element={<Need permission="sell"><Sell /></Need>} />
         <Route path="/receipt/:id" element={<Receipt />} />
         <Route path="/stock" element={<StockList />} />
-        <Route path="/stock/new" element={<ItemForm />} />
+        <Route path="/stock/new" element={<Need permission="stock.edit"><ItemForm /></Need>} />
         <Route path="/stock/:id" element={<ItemDetail />} />
-        <Route path="/stock/:id/edit" element={<ItemForm />} />
-        <Route path="/debts" element={<Debts />} />
-        <Route path="/debts/:id" element={<CustomerDetail />} />
-        <Route path="/expenses" element={<ExpenseList />} />
-        <Route path="/expenses/new" element={<ExpenseForm />} />
-        <Route path="/reports" element={<Reports />} />
+        <Route path="/stock/:id/edit" element={<Need permission="stock.edit"><ItemForm /></Need>} />
+        <Route path="/debts" element={<Need permission="debts"><Debts /></Need>} />
+        <Route path="/debts/:id" element={<Need permission="debts"><CustomerDetail /></Need>} />
+        <Route path="/expenses" element={<Need permission="expenses"><ExpenseList /></Need>} />
+        <Route path="/expenses/new" element={<Need permission="expenses"><ExpenseForm /></Need>} />
+        <Route path="/reports" element={<Need permission="reports"><Reports /></Need>} />
+        <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

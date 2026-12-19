@@ -73,6 +73,11 @@ input:focus, select:focus { outline: none; border-color: var(--green); }
 .list li:last-child { border-bottom: none; }
 .list li a, .line { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.7rem 0; color: var(--ink); }
 .row-link { display: flex; justify-content: space-between; align-items: center; color: var(--ink); }
+.line.wide { width: 100%; background: none; border: none; font: inherit; text-align: left; cursor: pointer; }
+.line.wide:disabled { cursor: default; opacity: 1; }
+.inset { background: var(--green-soft); border-radius: 12px; padding: 0.8rem; margin-bottom: 0.7rem; }
+.row input { flex: 1; min-width: 0; }
+.role-note { background: var(--green-soft); color: var(--green-dark); border-radius: 12px; padding: 0.6rem 0.8rem; font-size: 0.9rem; margin: 0; }
 .qty { display: inline-flex; align-items: center; gap: 0.4rem; }
 .qty .icon-btn { background: var(--green-soft); color: var(--green); border-radius: 8px; }
 .total { display: flex; justify-content: space-between; font-size: 1.3rem; padding: 0.7rem 0; border-top: 2px dashed var(--line); margin-top: 0.4rem; }

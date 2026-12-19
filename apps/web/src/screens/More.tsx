@@ -5,7 +5,7 @@ import { Page } from '../components';
 import { db } from '../lib/db';
 import { dateTime } from '../lib/dates';
 import { usePendingCount } from '../lib/queries';
-import { loadSession } from '../lib/session';
+import { can, loadSession, ROLE_LABEL, roleOf } from '../lib/session';
 import { syncNow } from '../lib/sync';
 
 export function More({ onLogout }: { onLogout: () => void }) {
@@ -29,13 +29,14 @@ export function More({ onLogout }: { onLogout: () => void }) {
   return (
     <Page title="More">
       <ul className="list card">
-        <li><Link to="/reports"><span>Reports</span><span>›</span></Link></li>
-        <li><Link to="/expenses"><span>Expenses</span><span>›</span></Link></li>
+        {can('reports') && <li><Link to="/reports"><span>Reports</span><span>›</span></Link></li>}
+        {can('expenses') && <li><Link to="/expenses"><span>Expenses</span><span>›</span></Link></li>}
         <li><Link to="/stock"><span>Stock</span><span>›</span></Link></li>
+        {can('staff') && <li><Link to="/staff"><span>Staff and roles</span><span>›</span></Link></li>}
       </ul>
       <section className="card">
         <h2>{session?.business.name}</h2>
-        <p className="muted">{session?.user.name} · {session?.user.phone}</p>
+        <p className="muted">{session?.user.name} · {ROLE_LABEL[roleOf(session)]} · {session?.user.phone}</p>
       </section>
       <section className="card">
         <h2>Backup</h2>

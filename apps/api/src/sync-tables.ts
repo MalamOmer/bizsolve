@@ -77,9 +77,16 @@ export type SyncTable = keyof typeof syncTables;
 export const syncTableNames = Object.keys(syncTables) as SyncTable[];
 
 /** Columns returned to the phone on pull. NUMERIC columns are cast so JSON gives numbers, not strings. */
-export function selectColumns(table: SyncTable): string {
-  const cols = Object.keys(syncTables[table].shape).map((c) =>
-    c === 'qty_change' || c === 'qty' ? `${c}::float8 AS ${c}` : c,
-  );
+const COST_COLUMNS = new Set(['cost_price', 'unit_cost']);
+/** Tables where the server records who wrote the row (created_by). */
+export const STAMPED_TABLES = new Set<SyncTable>(['sales', 'payments', 'expenses', 'stock_moves']);
+
+export function selectColumns(table: SyncTable, opts: { hideCost?: boolean } = {}): string {
+  const cols = Object.keys(syncTables[table].shape).map((c) => {
+    if (c === 'qty_change' || c === 'qty') return `${c}::float8 AS ${c}`;
+    if (opts.hideCost && COST_COLUMNS.has(c)) return `0 AS ${c}`;
+    return c;
+  });
+  if (STAMPED_TABLES.has(table)) cols.push('created_by');
   return [...cols, 'server_seq'].join(', ');
 }

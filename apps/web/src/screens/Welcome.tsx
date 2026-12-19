@@ -80,7 +80,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="aisha@gmail.com" required />
           </Field>
         )}
-        <Field label="4 digit PIN" hint={mode === 'register' ? 'You will use this PIN to open Bizsolve.' : undefined}>
+        <Field label="4 digit PIN" hint={mode === 'register' ? 'You will use this PIN to open Bizsolve.' : 'Staff: use the phone number and PIN the owner gave you.'}>
           <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" type="password" placeholder="••••" required minLength={4} />
         </Field>
         {error && <p className="error">{error}</p>}

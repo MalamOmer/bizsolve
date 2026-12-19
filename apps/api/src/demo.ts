@@ -5,6 +5,24 @@ import type { Db } from './db.js';
 /** The demo shop's login. It is public on purpose: it only ever holds sample data. */
 export const DEMO_LOGIN = { phone: '08000000001', pin: '1234' };
 
+/** Sample staff, so the preview shows what a cashier and a storekeeper see. Same PIN as the owner. */
+export const DEMO_STAFF = [
+  { phone: '08000000002', name: 'Musa Ibrahim', role: 'cashier' },
+  { phone: '08000000003', name: 'Hauwa Sani', role: 'storekeeper' },
+] as const;
+
+async function seedDemoStaff(app: FastifyInstance, ownerToken: string): Promise<void> {
+  for (const s of DEMO_STAFF) {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/staff',
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { ...s, pin: DEMO_LOGIN.pin },
+    });
+    if (res.statusCode !== 201 && res.statusCode !== 409) throw new Error(`demo staff failed: ${res.body}`);
+  }
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 const naira = (n: number) => Math.round(n * 100);
 
@@ -16,7 +34,15 @@ const naira = (n: number) => Math.round(n * 100);
 export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
   const phone = '+234' + DEMO_LOGIN.phone.slice(1);
   const exists = await db.query('SELECT 1 FROM users WHERE phone = $1', [phone]);
-  if (exists.rows.length) return;
+  if (exists.rows.length) {
+    // Shops seeded before staff logins existed get their sample staff now.
+    const staff = await db.query('SELECT 1 FROM users WHERE phone = $1', ['+234' + DEMO_STAFF[0]!.phone.slice(1)]);
+    if (!staff.rows.length) {
+      const login = await app.inject({ method: 'POST', url: '/auth/login', payload: DEMO_LOGIN });
+      if (login.statusCode === 200) await seedDemoStaff(app, login.json().token);
+    }
+    return;
+  }
 
   const reg = await app.inject({
     method: 'POST',
@@ -33,6 +59,7 @@ export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
   if (reg.statusCode === 409) return; // another server added it at the same moment
   if (reg.statusCode !== 201) throw new Error(`demo sign up failed: ${reg.body}`);
   const token = reg.json().token as string;
+  await seedDemoStaff(app, token);
 
   const now = Date.now();
   const changes: { table: string; row: Record<string, unknown> }[] = [];
