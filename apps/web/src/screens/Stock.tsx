@@ -55,17 +55,17 @@ export function StockList() {
       </div>
       {(categories.length > 0 || low.length > 0) && (
         <div className="chips">
-          <button type="button" className={!category && !lowOnly ? 'chip on' : 'chip'} onClick={() => { setCategory(''); setLowOnly(false); }}>All</button>
-          {low.length > 0 && <button type="button" className={lowOnly ? 'chip on' : 'chip'} onClick={() => setLowOnly(!lowOnly)}>Running low</button>}
+          <button type="button" className={!category && !lowOnly ? 'chip on' : 'chip'} onClick={() => { setCategory(''); setLowOnly(false); }}>{t('All')}</button>
+          {low.length > 0 && <button type="button" className={lowOnly ? 'chip on' : 'chip'} onClick={() => setLowOnly(!lowOnly)}>{t('Running low')}</button>}
           {categories.map((c) => (
             <button type="button" key={c} className={category === c ? 'chip on' : 'chip'} onClick={() => setCategory(category === c ? '' : c)}>{c}</button>
           ))}
         </div>
       )}
       {lowOnly && low.length > 0 && (
-        <a className="btn block" href={`https://wa.me/?text=${encodeURIComponent(reorder)}`} target="_blank" rel="noreferrer">Share the list of items to buy</a>
+        <a className="btn block" href={`https://wa.me/?text=${encodeURIComponent(reorder)}`} target="_blank" rel="noreferrer">{t('Share the list of items to buy')}</a>
       )}
-      {items?.length === 0 && <Empty icon="box">Add the things you sell, with their cost and selling price. Then every sale takes them out of stock for you.</Empty>}
+      {items?.length === 0 && <Empty icon="box">{t('Add the things you sell, with their cost and selling price. Then every sale takes them out of stock for you.')}</Empty>}
       {shown.length > 0 && <ul className="list card tight">
         {shown.map((i) => (
           <li key={i.id}>
@@ -164,7 +164,7 @@ export function ItemForm() {
               setPhotoBusy(false);
             }} />
           </label>
-          {shownPhoto && <button type="button" className="link small danger" onClick={() => setPhoto(null)}>Remove</button>}
+          {shownPhoto && <button type="button" className="link small danger" onClick={() => setPhoto(null)}>{t('Remove')}</button>}
         </div>
         <Field label="Item name">
           <input value={f.name} onChange={set('name')} placeholder="Peak Milk (tin)" required />
@@ -195,7 +195,7 @@ export function ItemForm() {
           </Field>
         </div>
         <details className="inset" open={Boolean(f.code || f.packUnit || f.wholesale)}>
-          <summary>Code, pack size and wholesale price</summary>
+          <summary>{t('Code, pack size and wholesale price')}</summary>
           <Field label="Product code" hint="The barcode number, or your own code.">
             <div className="row">
               <input value={f.code} onChange={set('code')} inputMode="text" />
@@ -220,11 +220,11 @@ export function ItemForm() {
               </Field>
             </div>
           ) : (
-            <p className="muted">Wholesale prices come with BizSuper. <Link to="/plan">See the plans</Link></p>
+            <p className="muted">{t('Wholesale prices come with BizSuper.')} <Link to="/plan">{t('See the plans')}</Link></p>
           )}
         </details>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary big">Save item</button>
+        <button className="btn primary big">{t('Save item')}</button>
       </form>
     </Page>
   );
@@ -274,7 +274,7 @@ export function ItemDetail() {
 
   const packText = inPacks(left, item);
   return (
-    <Page title={item.name} back action={can('stock.edit') && <Link to={`/stock/${id}/edit`} className="btn small">Edit</Link>}>
+    <Page title={item.name} back action={can('stock.edit') && <Link to={`/stock/${id}/edit`} className="btn small">{t('Edit')}</Link>}>
       {item.photo && <img src={item.photo} alt={item.name} className="item-hero" />}
       <div className="stats">
         <Stat label="In stock" value={`${left} ${item.unit}`} tone={left <= item.low_stock_at ? 'warn' : undefined} />
@@ -284,15 +284,15 @@ export function ItemDetail() {
       </div>
       {(packText || item.code || item.category || item.wholesale_price) ? (
         <section className="card">
-          {packText && <p className="line"><span>In packs</span><strong>{packText}</strong></p>}
+          {packText && <p className="line"><span>{t('In packs')}</span><strong>{packText}</strong></p>}
           {hasPack && <p className="line"><span>One {item.pack_unit}</span><strong>{item.pack_size} {item.unit}</strong></p>}
           {item.wholesale_price ? <p className="line"><span>Wholesale from {item.wholesale_min} {item.unit}</span><strong>{naira(item.wholesale_price)}</strong></p> : null}
-          {item.code && <p className="line"><span>Code</span><strong>{item.code}</strong></p>}
-          {item.category && <p className="line"><span>Category</span><strong>{item.category}</strong></p>}
+          {item.code && <p className="line"><span>{t('Code')}</span><strong>{item.code}</strong></p>}
+          {item.category && <p className="line"><span>{t('Category')}</span><strong>{item.category}</strong></p>}
         </section>
       ) : null}
       {can('stock.edit') && <form className="card form" onSubmit={move}>
-        <h2>Change stock</h2>
+        <h2>{t('Change stock')}</h2>
         <Choice value={reason} onChange={(r) => { setReason(r); setError(''); }} options={REASON_CHOICES} />
         {hasPack && reason !== 'adjust' && (
           <Choice value={packs ? 'pack' : 'unit'} onChange={(v) => setPacks(v === 'pack')} options={[['unit', item.unit], ['pack', item.pack_unit!]]} />
@@ -304,10 +304,10 @@ export function ItemDetail() {
           <Field label="Note"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={reason === 'other' ? 'What happened?' : 'Optional'} /></Field>
         )}
         {error && <p className="error">{error}</p>}
-        <button className="btn primary">Save</button>
+        <button className="btn primary">{t('Save')}</button>
       </form>}
       <section className="card">
-        <h2>History</h2>
+        <h2>{t('History')}</h2>
         <ul className="list">
           {moves?.slice(0, 30).map((m) => (
             <li key={m.id} className="line">
@@ -319,7 +319,7 @@ export function ItemDetail() {
           ))}
         </ul>
       </section>
-      {can('stock.edit') && <button className="link danger" onClick={archive}>Stop selling this item</button>}
+      {can('stock.edit') && <button className="link danger" onClick={archive}>{t('Stop selling this item')}</button>}
     </Page>
   );
 }
@@ -429,12 +429,12 @@ export function StockImport() {
   return (
     <Page title="Product list" back>
       <section className="card">
-        <h2>Save your stock list</h2>
-        <p className="muted">A spreadsheet file (CSV) of every item, with prices and stock. It opens in Excel and Google Sheets.</p>
-        <button className="btn primary" onClick={exportList}>Save as spreadsheet</button>
+        <h2>{t('Save your stock list')}</h2>
+        <p className="muted">{t('A spreadsheet file (CSV) of every item, with prices and stock. It opens in Excel and Google Sheets.')}</p>
+        <button className="btn primary" onClick={exportList}>{t('Save as spreadsheet')}</button>
       </section>
       <section className="card form">
-        <h2>Bring in a product list</h2>
+        <h2>{t('Bring in a product list')}</h2>
         <p className="muted">
           Use a CSV file with a header row. Bizsolve reads these columns: {PRODUCT_COLUMNS.join(', ')}. Only "name" is needed; a new item also needs a selling price.
           Items with the same code or name are updated, and stock is set only for new items.
@@ -454,9 +454,9 @@ function LockedImport() {
   return (
     <Page title="Product list" back>
       <section className="card center">
-        <h2>This is part of BizSuper</h2>
-        <p>Bring in your product list from a spreadsheet, and save your stock list as one.</p>
-        <Link to="/plan" className="btn primary block">See the plans</Link>
+        <h2>{t('This is part of BizSuper')}</h2>
+        <p>{t('Bring in your product list from a spreadsheet, and save your stock list as one.')}</p>
+        <Link to="/plan" className="btn primary block">{t('See the plans')}</Link>
       </section>
     </Page>
   );

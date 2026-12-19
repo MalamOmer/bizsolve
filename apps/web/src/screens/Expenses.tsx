@@ -6,6 +6,7 @@ import { db, remove, save, type PayMethod } from '../lib/db';
 import { shortDate, startOf } from '../lib/dates';
 import { naira, toKobo } from '../lib/money';
 import { MAX_RECEIPT_PHOTO, shrinkImage } from '../lib/images';
+import { t } from '../lib/i18n';
 
 export const CATEGORIES = ['Rent', 'Transport', 'Fuel / generator', 'Electricity', 'Salary', 'Levies and tax', 'Repairs', 'Data and airtime', 'Food', 'Other'];
 
@@ -17,7 +18,7 @@ export function ExpenseList() {
   return (
     <Page title="Expenses" back action={<Link to="/expenses/new" className="btn small primary">+ Expense</Link>}>
       <Stat label="Spent this month" value={naira(total)} />
-      {expenses?.length === 0 && <Empty>Record what you spend so your profit is true.</Empty>}
+      {expenses?.length === 0 && <Empty>{t('Record what you spend so your profit is true.')}</Empty>}
       <ul className="list card">
         {expenses?.map((x) => (
           <li key={x.id} className="line">
@@ -32,7 +33,7 @@ export function ExpenseList() {
                 </button>
               )}
               <strong>{naira(x.amount)}</strong>{' '}
-              <button className="link danger" onClick={() => remove('expenses', x.id)}>Delete</button>
+              <button className="link danger" onClick={() => remove('expenses', x.id)}>{t('Delete')}</button>
             </span>
           </li>
         ))}
@@ -40,7 +41,7 @@ export function ExpenseList() {
       {viewing && (
         <div className="viewer" role="dialog" aria-label="Receipt photo" onClick={() => setViewing(null)}>
           <img src={viewing} alt="Receipt" />
-          <button className="btn">Close</button>
+          <button className="btn">{t('Close')}</button>
         </div>
       )}
     </Page>
@@ -102,10 +103,10 @@ export function ExpenseForm() {
             {busy ? 'Getting the photo…' : photo ? 'Change photo' : 'Add photo of receipt'}
             <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
           </label>
-          {photo && <button type="button" className="link danger" onClick={() => setPhoto(null)}>Remove</button>}
+          {photo && <button type="button" className="link danger" onClick={() => setPhoto(null)}>{t('Remove')}</button>}
         </div>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary big">Save expense</button>
+        <button className="btn primary big">{t('Save expense')}</button>
       </form>
     </Page>
   );

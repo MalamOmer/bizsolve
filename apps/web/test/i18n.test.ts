@@ -18,7 +18,7 @@ test('i18n: every Hausa line keeps the same blanks as its English', () => {
 });
 
 test('i18n: the everyday screens have Hausa for every sentence', () => {
-  const files = ['components.tsx', 'screens/Welcome.tsx', 'screens/Lock.tsx', 'screens/Home.tsx', 'screens/Sell.tsx', 'screens/More.tsx', 'screens/Language.tsx'];
+  const files = ['components.tsx', 'screens/Welcome.tsx', 'screens/Lock.tsx', 'screens/Home.tsx', 'screens/Sell.tsx', 'screens/More.tsx', 'screens/Language.tsx', 'screens/Stock.tsx', 'screens/Debts.tsx', 'screens/Expenses.tsx', 'screens/Receipt.tsx', 'screens/Money.tsx', 'screens/Reports.tsx'];
   const missing: string[] = [];
   for (const f of files) {
     const src = readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');

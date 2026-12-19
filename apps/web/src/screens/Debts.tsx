@@ -62,7 +62,7 @@ export function Debts() {
         <Stat label="Customers owing" value={String(owing.filter((c) => c.balance > 0).length)} />
       </div>
       {can('suppliers') && has('suppliers') && (
-        <Link to="/suppliers" className="line wide card"><span>You owe suppliers</span><strong className={iOwe > 0 ? 'warn' : 'muted'}>{naira(iOwe)} ›</strong></Link>
+        <Link to="/suppliers" className="line wide card"><span>{t('You owe suppliers')}</span><strong className={iOwe > 0 ? 'warn' : 'muted'}>{naira(iOwe)} ›</strong></Link>
       )}
       {adding && (
         <form className="card form" onSubmit={addCustomer}>
@@ -70,12 +70,12 @@ export function Debts() {
           <Field label="Phone"><input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
           <Field label="Address"><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Optional" /></Field>
           <Field label="Email"><input type="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Optional" /></Field>
-          <button className="btn primary">Save customer</button>
-          {canPick && <button type="button" className="btn" onClick={fromContacts}>Add from phone contacts</button>}
+          <button className="btn primary">{t('Save customer')}</button>
+          {canPick && <button type="button" className="btn" onClick={fromContacts}>{t('Add from phone contacts')}</button>}
         </form>
       )}
       {msg && <p>{msg}</p>}
-      {customers?.length === 0 && <Empty icon="book">No one owes you yet. When a customer buys on credit, they show up here with what they owe, and you can send a polite WhatsApp reminder with one tap.</Empty>}
+      {customers?.length === 0 && <Empty icon="book">{t('No one owes you yet. When a customer buys on credit, they show up here with what they owe, and you can send a polite WhatsApp reminder with one tap.')}</Empty>}
       <ul className="list card">
         {owing.map((c) => (
           <li key={c.id}>
@@ -162,43 +162,43 @@ export function CustomerDetail() {
           <Field label="Address"><input value={editing.address} onChange={(e) => setEditing({ ...editing, address: e.target.value })} /></Field>
           <Field label="Email"><input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></Field>
           <Field label="Note"><textarea rows={2} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></Field>
-          <div className="row"><button type="button" className="btn" onClick={() => setEditing(null)}>Back</button><button className="btn primary">Save</button></div>
+          <div className="row"><button type="button" className="btn" onClick={() => setEditing(null)}>{t('Back')}</button><button className="btn primary">{t('Save')}</button></div>
         </form>
       ) : (
         <div className="row">
-          <button className="btn" onClick={() => setEditing({ name: customer.name, phone: customer.phone, address: customer.address ?? '', email: customer.email ?? '', note: customer.note })}>Change details</button>
+          <button className="btn" onClick={() => setEditing({ name: customer.name, phone: customer.phone, address: customer.address ?? '', email: customer.email ?? '', note: customer.note })}>{t('Change details')}</button>
           {has('customer_statements')
-            ? <Link className="btn" to={`/customers/${id}/statement`}>Statement</Link>
-            : <Link className="btn" to="/plan">Statement <small className="plan-pill">BizBasic</small></Link>}
+            ? <Link className="btn" to={`/customers/${id}/statement`}>{t('Statement')}</Link>
+            : <Link className="btn" to="/plan">{t('Statement')} <small className="plan-pill">{t('BizBasic')}</small></Link>}
         </div>
       )}
       {invoicing && (
         <div className="row">
-          <Link className="btn" to={`/invoices/new?customer=${id}`}>New invoice</Link>
-          <Link className="btn" to={`/invoices/new?kind=quote&customer=${id}`}>New quote</Link>
+          <Link className="btn" to={`/invoices/new?customer=${id}`}>{t('New invoice')}</Link>
+          <Link className="btn" to={`/invoices/new?kind=quote&customer=${id}`}>{t('New quote')}</Link>
         </div>
       )}
       {balance > 0 && (
         <>
           <form className="card form" onSubmit={pay}>
-            <h2>Record payment</h2>
+            <h2>{t('Record payment')}</h2>
             <Field label="Amount (₦)">
               <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
             </Field>
             <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
             <AccountPicker method={method} value={accountId} onChange={setAccountId} />
-            <button className="btn primary">Save payment</button>
+            <button className="btn primary">{t('Save payment')}</button>
           </form>
           {customer.phone && (
             <div className="send-row">
-              <a className="btn" href={`https://wa.me/${phone}?text=${encodeURIComponent(reminder)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />WhatsApp reminder</a>
-              <a className="btn" href={`sms:${customer.phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(reminder)}`}><Icon name="phone" size={18} />SMS reminder</a>
+              <a className="btn" href={`https://wa.me/${phone}?text=${encodeURIComponent(reminder)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />{t('WhatsApp reminder')}</a>
+              <a className="btn" href={`sms:${customer.phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(reminder)}`}><Icon name="phone" size={18} />{t('SMS reminder')}</a>
             </div>
           )}
         </>
       )}
       <section className="card">
-        <h2>History</h2>
+        <h2>{t('History')}</h2>
         <ul className="list">
           {history?.map((h) => (
             <li key={h.id} className="line">

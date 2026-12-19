@@ -7,6 +7,7 @@ import { startOf } from '../lib/dates';
 import { balances, cashBook } from '../lib/ledger';
 import { fromKobo, naira, toKobo } from '../lib/money';
 import { useJournal, useMoneyAccounts } from '../lib/queries';
+import { t } from '../lib/i18n';
 
 export const KIND_LABEL: Record<AccountKind, string> = { cash: 'Cash', bank: 'Bank', pos: 'POS', mobile: 'Mobile wallet' };
 const KIND_OPTIONS: [AccountKind, string][] = [['cash', 'Cash'], ['bank', 'Bank'], ['pos', 'POS'], ['mobile', 'Wallet']];
@@ -54,15 +55,15 @@ export function MoneyHome() {
             );
           })}
         </ul>
-        <Link to="/money/book/all" className="link">Open the cash book</Link>
+        <Link to="/money/book/all" className="link">{t('Open the cash book')}</Link>
       </section>
       <div className="grid2">
-        <Link to="/money/move/transfer" className="btn">Move money</Link>
-        <Link to="/money/move/owner" className="btn">Owner money</Link>
-        <Link to="/money/move/other_income" className="btn">Other income</Link>
-        <Link to="/expenses/new" className="btn">Add expense</Link>
+        <Link to="/money/move/transfer" className="btn">{t('Move money')}</Link>
+        <Link to="/money/move/owner" className="btn">{t('Owner money')}</Link>
+        <Link to="/money/move/other_income" className="btn">{t('Other income')}</Link>
+        <Link to="/expenses/new" className="btn">{t('Add expense')}</Link>
       </div>
-      <p className="muted">A negative balance means more went out than came in. Check for a sale or expense put in the wrong account, or set the opening balance.</p>
+      <p className="muted">{t('A negative balance means more went out than came in. Check for a sale or expense put in the wrong account, or set the opening balance.')}</p>
     </Page>
   );
 }
@@ -84,7 +85,7 @@ export function CashBookScreen() {
   const shift = (n: number) => setDay(startOf('today', new Date(day + n * DAY + (n > 0 ? 12 : -12) * 3600_000)));
 
   return (
-    <Page title={account ? account.name : 'Cash book'} back action={account && <Link to={`/money/account/${account.id}`} className="btn small">Edit</Link>}>
+    <Page title={account ? account.name : 'Cash book'} back action={account && <Link to={`/money/account/${account.id}`} className="btn small">{t('Edit')}</Link>}>
       <div className="daybar">
         <button className="btn small" onClick={() => shift(-1)} aria-label="Day before">‹</button>
         <strong>{day === startOf('today') ? 'Today' : dayName(day)}</strong>
@@ -97,7 +98,7 @@ export function CashBookScreen() {
         <Stat label="Money out" value={naira(book.moneyOut)} tone={book.moneyOut ? 'bad' : undefined} />
       </div>
       {book.rows.length === 0 ? (
-        <Empty>No money came in or went out on this day.</Empty>
+        <Empty>{t('No money came in or went out on this day.')}</Empty>
       ) : (
         <ul className="list card">
           {book.rows.map((r) => {
@@ -177,9 +178,9 @@ export function MoneyMoveForm() {
         <Field label="Amount (₦)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
         <Field label="Note (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'transfer' ? 'Paid cash into the bank' : ''} /></Field>
         <Field label="Date"><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
-        {kind === 'owner_out' && <p className="role-note">Money you take for yourself is not an expense, so it does not lower your profit. It lowers what the business holds.</p>}
+        {kind === 'owner_out' && <p className="role-note">{t('Money you take for yourself is not an expense, so it does not lower your profit. It lowers what the business holds.')}</p>}
         {error && <p className="error">{error}</p>}
-        <button className="btn primary big">Save</button>
+        <button className="btn primary big">{t('Save')}</button>
       </form>
     </Page>
   );
@@ -224,9 +225,9 @@ export function AccountForm() {
           <input inputMode="decimal" value={openingV} onChange={(e) => setOpening(e.target.value)} placeholder="0" />
         </Field>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary big">Save account</button>
+        <button className="btn primary big">{t('Save account')}</button>
       </form>
-      {existing && <button className="link danger" onClick={archive}>Stop using this account</button>}
+      {existing && <button className="link danger" onClick={archive}>{t('Stop using this account')}</button>}
     </Page>
   );
 }

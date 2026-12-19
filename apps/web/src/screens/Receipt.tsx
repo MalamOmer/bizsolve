@@ -8,6 +8,7 @@ import { fromKobo, naira, toKobo } from '../lib/money';
 import { can, has, loadSession } from '../lib/session';
 import { DocHeader } from './Invoices';
 import { canBluetooth, printBluetooth } from '../lib/printer';
+import { t } from '../lib/i18n';
 
 const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', ussd: 'USSD', credit: 'Credit', split: 'Split' };
 const CHANNEL: Record<string, string> = { shop: 'Shop', whatsapp: 'WhatsApp', instagram: 'Instagram', phone: 'Phone call', market: 'Market', other: 'Other' };
@@ -34,7 +35,7 @@ export function Receipt() {
   const [printMsg, setPrintMsg] = useState('');
 
   if (data === undefined) return null;
-  if (data === null) return <Page title="Receipt" back><p>Receipt not found.</p></Page>;
+  if (data === null) return <Page title="Receipt" back><p>{t('Receipt not found.')}</p></Page>;
   const { sale, lines, customer, returns } = data;
   const balance = sale.total - sale.paid;
   const discount = sale.discount ?? 0;
@@ -132,12 +133,12 @@ export function Receipt() {
         </ul>
         {discount > 0 && (
           <div className="line">
-            <span>Discount</span>
+            <span>{t('Discount')}</span>
             <span>- {naira(discount)}</span>
           </div>
         )}
         <div className="total">
-          <span>Total</span>
+          <span>{t('Total')}</span>
           <strong>{naira(sale.total)}</strong>
         </div>
         <p>
@@ -150,29 +151,29 @@ export function Receipt() {
           </p>
         ))}
         {sale.note && <p className="muted">Note: {sale.note}</p>}
-        {sale.invoice_id && <p className="no-print">This sale is <Link to={`/invoices/${sale.invoice_id}`}>invoice {sale.receipt_no}</Link>.</p>}
+        {sale.invoice_id && <p className="no-print">{t('This sale is')} <Link to={`/invoices/${sale.invoice_id}`}>invoice {sale.receipt_no}</Link>.</p>}
         <p className="muted center">{thanks}</p>
       </article>
       <div className="grid2 no-print">
-        <button className="btn primary" onClick={share}><Icon name="share" size={18} /> Share</button>
-        <button className="btn" onClick={() => window.print()}><Icon name="print" size={18} /> Print</button>
+        <button className="btn primary" onClick={share}><Icon name="share" size={18} /> {t('Share')}</button>
+        <button className="btn" onClick={() => window.print()}><Icon name="print" size={18} /> {t('Print')}</button>
       </div>
       <div className="send-row no-print" aria-label="Send the receipt">
-        <a className="btn small" href={`https://wa.me/${customerPhone.replace(/^\+/, '').replace(/^0/, '234')}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />WhatsApp</a>
-        <a className="btn small" href={smsLink}><Icon name="phone" size={18} />SMS</a>
-        <a className="btn small" href={mailLink}><Icon name="file" size={18} />Email</a>
-        {canBluetooth() && <button className="btn small" onClick={printBt}><Icon name="print" size={18} />Bluetooth printer</button>}
+        <a className="btn small" href={`https://wa.me/${customerPhone.replace(/^\+/, '').replace(/^0/, '234')}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />{t('WhatsApp')}</a>
+        <a className="btn small" href={smsLink}><Icon name="phone" size={18} />{t('SMS')}</a>
+        <a className="btn small" href={mailLink}><Icon name="file" size={18} />{t('Email')}</a>
+        {canBluetooth() && <button className="btn small" onClick={printBt}><Icon name="print" size={18} />{t('Bluetooth printer')}</button>}
       </div>
       {printMsg && <p className={printMsg === 'Printed.' ? 'muted no-print' : 'warn no-print'}>{printMsg}</p>}
       {mayChange && (
         <div className="grid2 no-print">
-          <Link to={`/receipt/${sale.id}/return`} className="btn">Goods returned</Link>
-          {returns.length === 0 && !confirming && <button className="btn" onClick={() => setConfirming(true)}>Cancel sale</button>}
-          {confirming && <button className="btn danger" onClick={cancel}>Yes, cancel it</button>}
+          <Link to={`/receipt/${sale.id}/return`} className="btn">{t('Goods returned')}</Link>
+          {returns.length === 0 && !confirming && <button className="btn" onClick={() => setConfirming(true)}>{t('Cancel sale')}</button>}
+          {confirming && <button className="btn danger" onClick={cancel}>{t('Yes, cancel it')}</button>}
         </div>
       )}
-      {confirming && <p className="muted no-print">The goods go back into stock and the sale stops counting in sales, money and debts. It stays on record as cancelled.</p>}
-      <Link to="/sell" className="btn big block no-print">New sale</Link>
+      {confirming && <p className="muted no-print">{t('The goods go back into stock and the sale stops counting in sales, money and debts. It stays on record as cancelled.')}</p>}
+      <Link to="/sell" className="btn big block no-print">{t('New sale')}</Link>
     </Page>
   );
 }
@@ -247,7 +248,7 @@ export function ReturnForm() {
           <input placeholder="For example: wrong size" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary big block" onClick={submit}>Save return</button>
+        <button className="btn primary big block" onClick={submit}>{t('Save return')}</button>
       </section>
     </Page>
   );
