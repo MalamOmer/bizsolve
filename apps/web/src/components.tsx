@@ -6,6 +6,7 @@ import { kindsFor } from './lib/ledger';
 import { can, has, loadSession, planId, ROLE_LABEL, type Permission, type Role } from './lib/session';
 import { FEATURE_LABEL, planFor, planOf, type Feature } from './lib/plans';
 import { naira } from './lib/money';
+import { t } from './lib/i18n';
 
 /**
  * Shows a screen only to roles that may use it, and sends everyone else home.
@@ -24,10 +25,10 @@ export function Locked({ feature }: { feature: Feature }) {
     <Page title={FEATURE_LABEL[feature]} back>
       <section className="locked">
         <span className="locked-icon"><Icon name="lock" size={26} /></span>
-        <h2>{FEATURE_LABEL[feature]} is on {plan.name}</h2>
-        <p className="muted">Everything you have recorded stays safe. Move up when you are ready and this opens straight away.</p>
-        <p className="locked-price"><strong>{naira(plan.price)}</strong> a month</p>
-        <Link to="/plan" className="btn primary block">See plans</Link>
+        <h2>{t('{feature} is on {plan}', { feature: FEATURE_LABEL[feature], plan: plan.name })}</h2>
+        <p className="muted">{t('Everything you have recorded stays safe. Move up when you are ready and this opens straight away.')}</p>
+        <p className="locked-price"><strong>{t('{price} a month', { price: naira(plan.price) })}</strong></p>
+        <Link to="/plan" className="btn primary block">{t('See plans')}</Link>
       </section>
     </Page>
   );
@@ -104,7 +105,7 @@ export function SyncButton() {
   const pending = usePendingCount();
   const [busy, setBusy] = useState(false);
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const label = offline ? 'No network. Changes are saved on this phone.' : pending ? `${pending} changes waiting to sync. Tap to sync now.` : 'All changes saved and synced';
+  const label = offline ? t('No network. Changes are saved on this phone.') : pending ? t('{n} changes waiting to sync. Tap to sync now.', { n: pending }) : t('All changes saved and synced');
   return (
     <button type="button" className={`head-btn ${pending ? 'pending' : ''} ${busy ? 'busy' : ''}`} aria-label={label} title={label}
       onClick={async () => { setBusy(true); await syncNow().catch(() => undefined); setBusy(false); }}>
@@ -120,14 +121,14 @@ export function Page({ title, caption, back, action, children, wide }: { title: 
     <div className={`page ${wide ? 'wide' : ''}`}>
       <header className="pagehead">
         {back && (
-          <button className="head-btn" onClick={() => navigate(-1)} aria-label="Back">
+          <button className="head-btn" onClick={() => navigate(-1)} aria-label={t('Back')}>
             <Icon name="back" size={20} />
           </button>
         )}
         {caption ? (
-          <div className="titles"><small>{caption}</small><h1>{title}</h1></div>
+          <div className="titles"><small>{caption}</small><h1>{t(title)}</h1></div>
         ) : (
-          <h1>{title}</h1>
+          <h1>{t(title)}</h1>
         )}
         <SyncButton />
         {action}
@@ -154,7 +155,7 @@ export function BottomNav() {
       {tabs.map(([to, icon, label]) => (
         <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
           <span className="pill"><Icon name={icon} size={22} /></span>
-          <span>{label}</span>
+          <span>{t(label)}</span>
         </NavLink>
       ))}
     </nav>
@@ -188,11 +189,11 @@ export function Sidebar() {
   const link = ([to, icon, label]: NavItem) => (
     <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
       <Icon name={icon} size={20} />
-      {label}
+      {t(label)}
     </NavLink>
   );
   const allowed = (items: NavItem[]) => items.filter(([, , , p]) => !p || can(p));
-  const role = session ? ROLE_LABEL[session.user.role as Role] ?? 'Staff' : '';
+  const role = session ? t(ROLE_LABEL[session.user.role as Role] ?? 'Staff') : '';
   return (
     <aside className="sidebar">
       <Link to="/" className="sidebar-logo"><img src="/logo.svg" alt="Bizsolve" /></Link>
@@ -205,18 +206,18 @@ export function Sidebar() {
       </Link>
       <nav aria-label="Main">
         {allowed(daily).map(link)}
-        <span className="sidebar-group">Business</span>
+        <span className="sidebar-group">{t('Business')}</span>
         {allowed(business).map(link)}
       </nav>
       <div className="sidebar-foot">
         <span className={`sync-line ${pending ? 'pending' : ''}`}>
           <span className="dot" />
-          {pending ? `${pending} changes waiting to sync` : 'All changes saved and synced'}
+          {pending ? t('{n} changes waiting to sync', { n: pending }) : t('All changes saved and synced')}
         </span>
         <Link to="/plan" className="plancard">
-          <small>Your plan</small>
+          <small>{t('Your plan')}</small>
           <strong>{plan.name}</strong>
-          <small>{plan.price ? `${naira(plan.price)} a month` : 'Free for every business'}</small>
+          <small>{plan.price ? t('{price} a month', { price: naira(plan.price) }) : t('Free for every business')}</small>
         </Link>
       </div>
     </aside>
@@ -226,7 +227,7 @@ export function Sidebar() {
 export function Stat({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' | 'warn' }) {
   return (
     <div className={`stat ${tone ?? ''}`}>
-      <span className="stat-label">{label}</span>
+      <span className="stat-label">{t(label)}</span>
       <strong className="stat-value">{value}</strong>
     </div>
   );
@@ -235,9 +236,9 @@ export function Stat({ label, value, tone }: { label: string; value: string; ton
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="field">
-      <span>{label}</span>
+      <span>{t(label)}</span>
       {children}
-      {hint && <small>{hint}</small>}
+      {hint && <small>{t(hint)}</small>}
     </label>
   );
 }
@@ -247,7 +248,7 @@ export function Choice<T extends string>({ value, options, onChange }: { value: 
     <div className="choice">
       {options.map(([v, label]) => (
         <button type="button" key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>
@@ -273,7 +274,7 @@ export function AccountPicker({ method, value, onChange }: { method: string; val
   if (options.length < 2) return null;
   const current = value ?? options[0]!.id;
   return (
-    <Field label={method === 'pos' ? 'Which POS?' : method === 'cash' ? 'Which cash box?' : 'Which account?'}>
+    <Field label={t(method === 'pos' ? 'Which POS?' : method === 'cash' ? 'Which cash box?' : 'Which account?')}>
       <div className="chips">
         {options.map((a) => (
           <button type="button" key={a.id} className={a.id === current ? 'chip on' : 'chip'} onClick={() => onChange(a.id)}>

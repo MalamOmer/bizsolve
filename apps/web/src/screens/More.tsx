@@ -9,6 +9,7 @@ import { can, has, loadSession, planId, ROLE_LABEL, roleOf } from '../lib/sessio
 import { planOf } from '../lib/plans';
 import { syncNow } from '../lib/sync';
 import { downloadCsv, exportRows, EXPORTS } from '../lib/export';
+import { getLang, LANGS, t } from '../lib/i18n';
 
 export function More({ onLogout }: { onLogout: () => void }) {
   const session = loadSession();
@@ -17,13 +18,13 @@ export function More({ onLogout }: { onLogout: () => void }) {
   const [msg, setMsg] = useState('');
 
   async function sync() {
-    setMsg('Syncing…');
+    setMsg(t('Syncing…'));
     const r = await syncNow();
-    setMsg(r.ok ? 'All saved to the cloud.' : `Not synced: ${r.error}`);
+    setMsg(r.ok ? t('All saved to the cloud.') : t('Not synced: {error}', { error: r.error ?? '' }));
   }
 
   async function logout() {
-    if (pending && !confirm(`${pending} changes are not yet saved to the cloud and will be lost. Log out anyway?`)) return;
+    if (pending && !confirm(t('{n} changes are not yet saved to the cloud and will be lost. Log out anyway?', { n: pending }))) return;
     await db.delete();
     onLogout();
   }
@@ -41,6 +42,7 @@ export function More({ onLogout }: { onLogout: () => void }) {
     ...(can('settings') ? [['/business', 'receipt', 'Business, receipt and logo', ''] as [string, IconName, string, string]] : []),
     ['/alerts', 'bell', 'Alerts and notifications', ''],
     ['/plan', 'star', 'Your plan', plan.name],
+    ['/language', 'globe', 'Language', LANGS.find(([l]) => l === getLang())![1]],
     ['/help', 'phone', 'Help', ''],
     ['/privacy', 'shield', 'Privacy and your records', ''],
   ];
@@ -52,18 +54,18 @@ export function More({ onLogout }: { onLogout: () => void }) {
         <span className="shop-mark big">{initials}</span>
         <span className="stack grow">
           <strong>{session?.business.name}</strong>
-          <small className="muted">{session?.user.name}, {ROLE_LABEL[roleOf(session)].toLowerCase()}</small>
+          <small className="muted">{session?.user.name}, {t(ROLE_LABEL[roleOf(session)]).toLowerCase()}</small>
         </span>
         <Link to="/plan" className="plan-chip">{plan.name}</Link>
       </section>
 
       <section>
-        <h2>Business</h2>
+        <h2>{t('Business')}</h2>
         <div className="tool-grid">
           {tools.filter(([, , , ok]) => ok).map(([to, icon, label, , lock]) => (
             <Link key={to} to={to} className="tool">
               <span className="tint ok"><Icon name={icon} size={20} /></span>
-              <span>{label}</span>
+              <span>{t(label)}</span>
               {lock && <small className="plan-pill">{lock}</small>}
             </Link>
           ))}
@@ -71,13 +73,13 @@ export function More({ onLogout }: { onLogout: () => void }) {
       </section>
 
       <section>
-        <h2>Settings</h2>
+        <h2>{t('Settings')}</h2>
         <ul className="list card tight settings">
           {rows.map(([to, icon, label, value]) => (
             <li key={to}>
               <Link to={to}>
                 <Icon name={icon} size={20} />
-                <span className="grow">{label}</span>
+                <span className="grow">{t(label)}</span>
                 {value && <span className="muted">{value}</span>}
                 <Icon name="chev" size={18} />
               </Link>
@@ -87,16 +89,16 @@ export function More({ onLogout }: { onLogout: () => void }) {
       </section>
 
       <section className="card">
-        <div className="section-head"><h2>Backup and sync</h2><span className={pending ? 'warn' : 'good'}>{pending ? `${pending} waiting` : 'Synced'}</span></div>
-        <p className="muted">Last sync: {lastSync ? dateTime(lastSync) : 'never'}. Your records are kept on this phone and copied to the cloud when there is network.</p>
-        <div className="row"><button className="btn" onClick={sync}><Icon name="sync" size={18} />Sync now</button></div>
+        <div className="section-head"><h2>{t('Backup and sync')}</h2><span className={pending ? 'warn' : 'good'}>{pending ? t('{n} waiting', { n: pending }) : t('Synced')}</span></div>
+        <p className="muted">{t('Last sync: {when}. Your records are kept on this phone and copied to the cloud when there is network.', { when: lastSync ? dateTime(lastSync) : t('never') })}</p>
+        <div className="row"><button className="btn" onClick={sync}><Icon name="sync" size={18} />{t('Sync now')}</button></div>
         {msg && <p>{msg}</p>}
       </section>
 
       {(can('reports') || can('settings')) && (
         <section className="card">
-          <h2>Download your records</h2>
-          <p className="muted">Spreadsheet files (CSV) that open in Excel and Google Sheets. Your records are yours to keep.</p>
+          <h2>{t('Download your records')}</h2>
+          <p className="muted">{t('Spreadsheet files (CSV) that open in Excel and Google Sheets. Your records are yours to keep.')}</p>
           <div className="chips" style={{ marginTop: 10 }}>
             {EXPORTS.map(([kind, label]) => (
               <button key={kind} className="chip" onClick={async () => downloadCsv(kind.replace('_', '-'), await exportRows(kind, can('cost')))}>{label}</button>
@@ -104,7 +106,7 @@ export function More({ onLogout }: { onLogout: () => void }) {
           </div>
         </section>
       )}
-      <button className="btn block logout" onClick={logout}><Icon name="logout" size={18} />Log out</button>
+      <button className="btn block logout" onClick={logout}><Icon name="logout" size={18} />{t('Log out')}</button>
       <p className="muted center">Bizsolve 0.1.0</p>
     </Page>
   );

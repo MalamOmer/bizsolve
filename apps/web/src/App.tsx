@@ -25,6 +25,7 @@ import { Admin } from './screens/Admin';
 import { ShopPage } from './screens/Shop';
 import { AlertNotifier, Alerts } from './screens/Alerts';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
+import { Language } from './screens/Language';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
@@ -98,6 +99,7 @@ export function App() {
         <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
         <Route path="/alerts" element={<Alerts />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/language" element={<Language />} />
         <Route path="/privacy" element={<Privacy onDeleted={logout} />} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />

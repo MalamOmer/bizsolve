@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **65 done**, **9 partly done** and **1 still to build**.
+Of the 75 launch features, the code in this repository has **65 done** and **10 partly done**. Nothing is left to start.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -374,7 +374,7 @@ Of the 75 launch features, the code in this repository has **65 done**, **9 part
 | 12 | Expense breakdown | Done | Reports show expenses by type for the period. |
 | 12 | Debtors and creditors | Done | What each customer owes and for how many days, grouped by age (up to 30, 31 to 60, 61 to 90, over 90 days), and what the business owes each supplier. |
 | 12 | Daily WhatsApp summary | Partly done | One tap on the Reports screen sends the day's sales, profit, money in, debts and low stock on WhatsApp (BizBasic). Sending it by itself every evening comes with notifications. |
-| 13 | Hausa and English | To build | English only today. The app was written so text can be translated. |
+| 13 | Hausa and English | Partly done | Pick English or Hausa when signing up or under More, Language. Opening the app, Today, selling, the menus and settings are in Hausa. The other screens show English until they are translated, and a Hausa speaker should check the wording. |
 | 13 | Light, offline-first app | Partly done | Installable web app, about 123 KB to download, works offline on Android and the web. A Play Store package is to build. |
 | 13 | Naira and local formats | Done | Naira amounts in kobo, Nigerian dates and +234 phone numbers. |
 

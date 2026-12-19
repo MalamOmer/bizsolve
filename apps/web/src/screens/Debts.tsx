@@ -9,6 +9,7 @@ import { useBalances, useSupplierBalances } from '../lib/queries';
 import { liveSales } from '../lib/ledger';
 import { debtAges } from '../lib/reports';
 import { can, has, loadSession } from '../lib/session';
+import { t } from '../lib/i18n';
 
 export function Debts() {
   const customers = useLiveQuery(() => db.customers.orderBy('name').filter((c) => !c.deleted).toArray());
@@ -55,7 +56,7 @@ export function Debts() {
   }
 
   return (
-    <Page title="Debt book" wide action={<button className="btn small primary" onClick={() => setAdding(!adding)}><Icon name="plus" size={18} />Customer</button>}>
+    <Page title="Debt book" wide action={<button className="btn small primary" onClick={() => setAdding(!adding)}><Icon name="plus" size={18} />{t('Customer')}</button>}>
       <div className="stats">
         <Stat label="Total owed to you" value={naira(total)} tone={total > 0 ? 'warn' : undefined} />
         <Stat label="Customers owing" value={String(owing.filter((c) => c.balance > 0).length)} />

@@ -4,6 +4,7 @@ import { db, getMeta, setMeta } from '../lib/db';
 import { hashPin, saveSession, type Session } from '../lib/session';
 import { Choice, Field } from '../components';
 import { PrivacyNotice } from './Privacy';
+import { getLang, LANGS, setLang, t } from '../lib/i18n';
 
 const TYPES: [string, string][] = [
   ['provisions', 'Provisions'],
@@ -32,7 +33,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (mode === 'register' && !agreed) return setError('Tick the box to agree to the terms and privacy notice.');
+    if (mode === 'register' && !agreed) return setError(t('Tick the box to agree to the terms and privacy notice.'));
     setBusy(true);
     try {
       const body = mode === 'register' ? { phone, email, pin, ownerName, businessName, businessType, agreed } : { phone, pin };
@@ -45,7 +46,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
       saveSession(session);
       onReady(session);
     } catch (err) {
-      setError((err as Error).message);
+      setError(t((err as Error).message));
     } finally {
       setBusy(false);
     }
@@ -54,7 +55,12 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
   return (
     <div className="welcome">
       <img src="/logo.svg" alt="Bizsolve" className="welcome-logo" />
-      <p className="tagline">Sales, stock, debts and profit in one simple app. Works without network.</p>
+      <div className="lang-pick" role="group" aria-label={t('Language')}>
+        {LANGS.map(([l, name]) => (
+          <button type="button" key={l} className={l === getLang() ? 'on' : ''} onClick={() => l !== getLang() && setLang(l)}>{name}</button>
+        ))}
+      </div>
+      <p className="tagline">{t('Sales, stock, debts and profit in one simple app. Works without network.')}</p>
       <Choice value={mode} options={[['register', 'New account'], ['login', 'I have an account']]} onChange={setMode} />
       <form onSubmit={submit} className="card form">
         {mode === 'register' && (
@@ -69,7 +75,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
               <div className="chips">
                 {TYPES.map(([v, label]) => (
                   <button type="button" key={v} className={v === businessType ? 'chip on' : 'chip'} onClick={() => setBusinessType(v)}>
-                    {label}
+                    {t(label)}
                   </button>
                 ))}
               </div>
@@ -91,16 +97,16 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
           <>
             <label className="check">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-              <span>I agree to the Bizsolve terms and privacy notice. <button type="button" className="link" onClick={() => setShowTerms(!showTerms)}>{showTerms ? 'Hide' : 'Read them'}</button></span>
+              <span>{t('I agree to the Bizsolve terms and privacy notice.')} <button type="button" className="link" onClick={() => setShowTerms(!showTerms)}>{t(showTerms ? 'Hide' : 'Read them')}</button></span>
             </label>
             {showTerms && <PrivacyNotice />}
           </>
         )}
         {error && <p className="error">{error}</p>}
         <button className="btn primary big" disabled={busy}>
-          {busy ? 'Please wait…' : mode === 'register' ? 'Start using Bizsolve' : 'Log in'}
+          {t(busy ? 'Please wait…' : mode === 'register' ? 'Start using Bizsolve' : 'Log in')}
         </button>
-        <small className="muted">You need network once to set up. After that Bizsolve works without network.</small>
+        <small className="muted">{t('You need network once to set up. After that Bizsolve works without network.')}</small>
       </form>
     </div>
   );

@@ -498,3 +498,10 @@ h2.sub { margin-top: 0.9rem; }
 .item-hero { width: 100%; max-height: 260px; object-fit: contain; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
 .tile-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; margin-bottom: 4px; background: var(--paper); }
 .photo-pick label.btn { cursor: pointer; }
+
+/* Language */
+.row-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.row-btn svg { color: var(--green); }
+.lang-pick { display: inline-flex; align-self: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); margin-bottom: 12px; }
+.lang-pick button { border: 0; background: none; font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; color: var(--ink-2); cursor: pointer; min-height: 32px; }
+.lang-pick button.on { background: var(--mint); color: var(--green-dark); font-weight: 600; }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { hashPin, type Session } from '../lib/session';
 import { Icon } from '../components';
+import { t } from '../lib/i18n';
 
 /** PIN pad shown when the app opens. Works offline. */
 export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlock: () => void; onLogout: () => void }) {
@@ -23,27 +24,27 @@ export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlo
   return (
     <div className="lock">
       <img src="/logo.svg" alt="Bizsolve" className="welcome-logo" />
-      <h1>Welcome back{session.user.name ? `, ${session.user.name.split(' ')[0]}` : ''}</h1>
-      <p className="muted center">Enter your PIN to open {session.business.name}</p>
+      <h1>{session.user.name ? t('Welcome back, {name}', { name: session.user.name.split(' ')[0]! }) : t('Welcome back')}</h1>
+      <p className="muted center">{t('Enter your PIN to open {name}', { name: session.business.name })}</p>
       <div className={`pin-dots ${error ? 'shake' : ''}`}>
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className={i < pin.length ? 'filled' : ''} />
         ))}
       </div>
-      {error && <p className="error">Wrong PIN. Try again.</p>}
+      {error && <p className="error">{t('Wrong PIN. Try again.')}</p>}
       <div className="pinpad">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k, i) =>
           k === '' ? (
             <span key={i} />
           ) : (
-            <button key={i} className={k === '⌫' ? 'key-back' : ''} aria-label={k === '⌫' ? 'Delete' : k} onClick={() => (k === '⌫' ? setPin(pin.slice(0, -1)) : press(k))}>
+            <button key={i} className={k === '⌫' ? 'key-back' : ''} aria-label={k === '⌫' ? t('Delete') : k} onClick={() => (k === '⌫' ? setPin(pin.slice(0, -1)) : press(k))}>
               {k === '⌫' ? <Icon name="backspace" size={26} /> : k}
             </button>
           ),
         )}
       </div>
       <button className="link center" onClick={onLogout}>
-        Not you? Log out
+        {t('Not you? Log out')}
       </button>
     </div>
   );

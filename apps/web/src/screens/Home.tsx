@@ -11,16 +11,17 @@ import { can, has, loadSession } from '../lib/session';
 import { useInvoices } from './Invoices';
 import { GettingStarted } from './GettingStarted';
 import { AlertBell } from './Alerts';
+import { locale, t } from '../lib/i18n';
 
 const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', credit: 'On credit', split: 'Split' };
 
 function greeting(now = new Date()): string {
   const h = now.getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return t(h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
 }
 
 function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
+  return new Date(ms).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /** The last few sales with what was bought and who bought it, newest first. */
@@ -32,8 +33,8 @@ function useRecentSales(limit = 5) {
     const names = new Map(people.filter(Boolean).map((c) => [c!.id, c!.name]));
     return sales.map((s) => {
       const mine = lines.filter((l) => l.sale_id === s.id && !l.deleted);
-      const what = mine.length === 0 ? 'Sale' : mine.length === 1 ? `${mine[0]!.name}${mine[0]!.qty > 1 ? ` x ${mine[0]!.qty}` : ''}` : `${mine[0]!.name} and ${mine.length - 1} more`;
-      return { id: s.id, what, who: s.customer_id ? names.get(s.customer_id) ?? 'Customer' : 'Walk-in', method: METHOD[s.payment_method] ?? s.payment_method, at: s.created_at, total: s.total };
+      const what = mine.length === 0 ? t('Sale') : mine.length === 1 ? `${mine[0]!.name}${mine[0]!.qty > 1 ? ` x ${mine[0]!.qty}` : ''}` : t('{name} and {n} more', { name: mine[0]!.name, n: mine.length - 1 });
+      return { id: s.id, what, who: s.customer_id ? names.get(s.customer_id) ?? t('Customer') : t('Walk-in'), method: t(METHOD[s.payment_method] ?? s.payment_method), at: s.created_at, total: s.total };
     });
   }, [limit]);
 }
@@ -46,7 +47,7 @@ function useWeek() {
     const sales = liveSales(await db.sales.where('created_at').aboveOrEqual(from).toArray());
     const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
     const values = days.map((d, i) => sales.filter((s) => s.created_at >= d && (i === 6 || s.created_at < days[i + 1]!)).reduce((a, s) => a + s.total, 0));
-    const labels = days.map((d) => new Date(d).toLocaleDateString('en-NG', { weekday: 'short' }));
+    const labels = days.map((d) => new Date(d).toLocaleDateString(locale(), { weekday: 'short' }));
     return { values, labels };
   }, [from]);
 }
@@ -77,9 +78,9 @@ export function Home() {
   const week = useWeek();
 
   const first = session?.user.name?.split(' ')[0];
-  const date = new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' });
+  const date = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const up = today && yesterday ? change(today.sales, yesterday.sales) : null;
-  const profitLabel = can('profit') ? 'Profit' : 'Paid in cash';
+  const profitLabel = t(can('profit') ? 'Profit' : 'Paid in cash');
   const profitValue = can('profit') ? naira(today?.netProfit ?? 0) : naira(today?.byMethod.cash ?? 0);
 
   const actions: [string, IconName, string, boolean][] = [
@@ -90,9 +91,9 @@ export function Home() {
   ];
 
   const attention: { to: string; icon: IconName; tone: 'warn' | 'bad' | 'ok'; title: string; body: string }[] = [];
-  if (low.length > 0) attention.push({ to: '/stock', icon: 'box', tone: 'warn', title: low.length === 1 ? '1 product running low' : `${low.length} products running low`, body: low.slice(0, 3).map((i) => i.name).join(', ') });
-  if (can('debts') && owed > 0) attention.push({ to: '/debts', icon: 'book', tone: 'bad', title: `${naira(owed)} owed to you`, body: owing === 1 ? '1 customer still owes you' : `${owing} customers still owe you` });
-  if (can('invoices') && has('invoices') && (overdue.length > 0 || remind > 0)) attention.push({ to: '/invoices', icon: 'file', tone: 'bad', title: overdue.length ? `${overdue.length} invoice${overdue.length > 1 ? 's' : ''} overdue` : `${remind} invoice${remind > 1 ? 's' : ''} to remind today`, body: overdue.length ? `${naira(overdue.reduce((a, x) => a + x.balance, 0))} not yet paid` : 'A short WhatsApp reminder helps' });
+  if (low.length > 0) attention.push({ to: '/stock', icon: 'box', tone: 'warn', title: low.length === 1 ? t('1 product running low') : t('{n} products running low', { n: low.length }), body: low.slice(0, 3).map((i) => i.name).join(', ') });
+  if (can('debts') && owed > 0) attention.push({ to: '/debts', icon: 'book', tone: 'bad', title: t('{amount} owed to you', { amount: naira(owed) }), body: owing === 1 ? t('1 customer still owes you') : t('{n} customers still owe you', { n: owing }) });
+  if (can('invoices') && has('invoices') && (overdue.length > 0 || remind > 0)) attention.push({ to: '/invoices', icon: 'file', tone: 'bad', title: overdue.length ? t('{n} invoices overdue', { n: overdue.length }) : t('{n} invoices to remind today', { n: remind }), body: overdue.length ? t('{amount} not yet paid', { amount: naira(overdue.reduce((a, x) => a + x.balance, 0)) }) : t('A short WhatsApp reminder helps') });
 
   const max = Math.max(1, ...(week?.values ?? [0]));
 
@@ -104,8 +105,8 @@ export function Home() {
       action={
         <>
           <span className="head-actions">
-            {can('expenses') && <Link to="/expenses/new" className="btn"><Icon name="plus" size={18} />Add expense</Link>}
-            {can('sell') && <Link to="/sell" className="btn primary"><Icon name="sell" size={18} />New sale</Link>}
+            {can('expenses') && <Link to="/expenses/new" className="btn"><Icon name="plus" size={18} />{t('Add expense')}</Link>}
+            {can('sell') && <Link to="/sell" className="btn primary"><Icon name="sell" size={18} />{t('New sale')}</Link>}
           </span>
           <AlertBell />
         </>
@@ -116,11 +117,11 @@ export function Home() {
           <section className="hero" aria-label="Today's sales">
             <div className="hero-top">
               <div>
-                <span className="hero-label">Sales today</span>
+                <span className="hero-label">{t('Sales today')}</span>
                 <strong className="hero-money">{naira(today?.sales ?? 0)}</strong>
               </div>
               {up !== null && (
-                <span className="hero-chip" title="Compared with yesterday">
+                <span className="hero-chip" title={t('Compared with yesterday')}>
                   <Icon name={up >= 0 ? 'up' : 'dn'} size={14} />
                   {Math.abs(up)}%
                 </span>
@@ -128,15 +129,15 @@ export function Home() {
             </div>
             <div className="hero-grid">
               <div><span>{profitLabel}</span><strong>{profitValue}</strong></div>
-              <div><span>Sales</span><strong>{today?.count ?? 0}</strong></div>
-              <div><span>Spent</span><strong>{naira(today?.expenses ?? 0)}</strong></div>
+              <div><span>{t('Sales')}</span><strong>{today?.count ?? 0}</strong></div>
+              <div><span>{t('Spent')}</span><strong>{naira(today?.expenses ?? 0)}</strong></div>
             </div>
           </section>
         )}
 
         <section className="quick" aria-label="Quick actions">
           {actions.filter(([, , , ok]) => ok).map(([to, icon, label]) => (
-            <Link key={to} to={to}><span><Icon name={icon} size={24} /></span>{label}</Link>
+            <Link key={to} to={to}><span><Icon name={icon} size={24} /></span>{t(label)}</Link>
           ))}
         </section>
 
@@ -146,7 +147,7 @@ export function Home() {
 
             {can('sell') && week && (
               <section className="card week">
-                <div className="section-head"><h2>This week</h2><span className="muted">{naira(week.values.reduce((a, b) => a + b, 0))}</span></div>
+                <div className="section-head"><h2>{t('This week')}</h2><span className="muted">{naira(week.values.reduce((a, b) => a + b, 0))}</span></div>
                 <div className="week-bars" role="img" aria-label={`Sales for the last seven days. Today: ${naira(week.values[6] ?? 0)}.`}>
                   {week.values.map((v, i) => (
                     <div key={i} className="week-col">
@@ -160,7 +161,7 @@ export function Home() {
 
             {can('sell') && (
               <section>
-                <div className="section-head"><h2>Recent sales</h2>{can('reports') && has('reports') && <Link to="/reports">See all</Link>}</div>
+                <div className="section-head"><h2>{t('Recent sales')}</h2>{can('reports') && has('reports') && <Link to="/reports">{t('See all')}</Link>}</div>
                 {recent && recent.length > 0 ? (
                   <ul className="list card tight">
                     {recent.map((s) => (
@@ -173,7 +174,7 @@ export function Home() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="empty">Your sales today will show here. Tap New sale to record the first one.</p>
+                  <p className="empty">{t('Your sales today will show here. Tap New sale to record the first one.')}</p>
                 )}
               </section>
             )}
@@ -182,7 +183,7 @@ export function Home() {
           <div className="today-side">
             {attention.length > 0 && (
               <section>
-                <div className="section-head"><h2>Needs your attention</h2></div>
+                <div className="section-head"><h2>{t('Needs your attention')}</h2></div>
                 <ul className="list card tight attention">
                   {attention.map((a) => (
                     <li key={a.to}>
@@ -200,17 +201,17 @@ export function Home() {
             {can('money') && has('money') && (
               <Link to="/money" className="card money-now">
                 <span className="tint ok"><Icon name="bank" size={20} /></span>
-                <span className="stack grow"><small className="muted">Money you have now</small><strong className={money < 0 ? 'bad' : ''}>{naira(money)}</strong></span>
+                <span className="stack grow"><small className="muted">{t('Money you have now')}</small><strong className={money < 0 ? 'bad' : ''}>{naira(money)}</strong></span>
                 <Icon name="chev" size={18} />
               </Link>
             )}
 
             {can('sell') && today && (today.byMethod.cash || today.byMethod.transfer || today.byMethod.pos) ? (
               <section className="card">
-                <h2>How you were paid today</h2>
+                <h2>{t('How you were paid today')}</h2>
                 <ul className="list">
-                  <li><div className="line"><span>Cash</span><strong>{naira(today.byMethod.cash ?? 0)}</strong></div></li>
-                  <li><div className="line"><span>Transfer</span><strong>{naira(today.byMethod.transfer ?? 0)}</strong></div></li>
+                  <li><div className="line"><span>{t('Cash')}</span><strong>{naira(today.byMethod.cash ?? 0)}</strong></div></li>
+                  <li><div className="line"><span>{t('Transfer')}</span><strong>{naira(today.byMethod.transfer ?? 0)}</strong></div></li>
                   <li><div className="line"><span>POS</span><strong>{naira(today.byMethod.pos ?? 0)}</strong></div></li>
                 </ul>
               </section>

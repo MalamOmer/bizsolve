@@ -7,6 +7,7 @@ import { fromKobo, naira, toKobo } from '../lib/money';
 import { can, has } from '../lib/session';
 import { priceFor } from '../lib/prices';
 import { useItems, useStock } from '../lib/queries';
+import { t } from '../lib/i18n';
 
 interface Line { key: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number; manual?: boolean; wholesale?: boolean }
 
@@ -119,7 +120,7 @@ export function Sell() {
   function addQuick() {
     const amount = toKobo(quick.amount);
     if (!amount) return;
-    setLines((ls) => [...ls, { key: newId(), item_id: null, name: quick.name || 'Other item', qty: 1, unit_price: amount, unit_cost: 0 }]);
+    setLines((ls) => [...ls, { key: newId(), item_id: null, name: quick.name || t('Other item'), qty: 1, unit_price: amount, unit_cost: 0 }]);
     setQuick({ name: '', amount: '' });
   }
 
@@ -129,20 +130,20 @@ export function Sell() {
 
   async function complete() {
     setError('');
-    if (!lines.length) return setError('Add at least one item.');
-    if (off > subtotal) return setError('The discount is more than the sale.');
+    if (!lines.length) return setError(t('Add at least one item.'));
+    if (off > subtotal) return setError(t('The discount is more than the sale.'));
     let custId: string | null = customerId || null;
     let paid = total;
     let saleParts: { method: PayMethod; account_id: string | null; amount: number }[] | null = null;
     if (method === 'split') {
       saleParts = parts.map((p) => ({ method: p.method, account_id: p.account_id, amount: toKobo(p.amount) ?? 0 })).filter((p) => p.amount > 0);
-      if (saleParts.length < 2) return setError('Enter at least two amounts for a split payment.');
-      if (partsSum !== total) return setError(`The amounts add up to ${naira(partsSum)}, not ${naira(total)}.`);
+      if (saleParts.length < 2) return setError(t('Enter at least two amounts for a split payment.'));
+      if (partsSum !== total) return setError(t('The amounts add up to {sum}, not {total}.', { sum: naira(partsSum), total: naira(total) }));
     }
     if (method === 'credit') {
-      if (!custId && !newCustomer.name.trim()) return setError('Choose who is buying on credit.');
+      if (!custId && !newCustomer.name.trim()) return setError(t('Choose who is buying on credit.'));
       const p = paidNow ? toKobo(paidNow) : 0;
-      if (p === null || p > total) return setError('Amount paid now is not correct.');
+      if (p === null || p > total) return setError(t('Amount paid now is not correct.'));
       paid = p;
     }
     setBusy(true);
@@ -172,11 +173,11 @@ export function Sell() {
       <div className="sell">
       <div className="sell-pick">
       <div className="row">
-        <input className="search" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)}
+        <input className="search" placeholder={t('Search by name or code…')} value={search} onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') addByCode(search); }} />
         {has('barcode') && <ScanButton onCode={addByCode} />}
       </div>
-      {items && items.length === 0 && <Empty>No items yet. Use "Quick sale" below or add items in Stock.</Empty>}
+      {items && items.length === 0 && <Empty>{t('No items yet. Use "Quick sale" below or add items in Stock.')}</Empty>}
       <div className="tiles">
         {shown.map((i) => {
           const left = stock?.get(i.id) ?? 0;
@@ -186,7 +187,7 @@ export function Sell() {
               <span className="tile-name">{i.name}</span>
               <strong>{naira(i.sell_price)}</strong>
               <small className={left <= i.low_stock_at ? 'warn' : 'muted'}>
-                {left} {i.unit} left
+                {t('{n} {unit} left', { n: left, unit: i.unit })}
               </small>
             </button>
           );
@@ -194,11 +195,11 @@ export function Sell() {
       </div>
 
       <details className="card">
-        <summary>Quick sale (item not in stock list)</summary>
+        <summary>{t('Quick sale (item not in stock list)')}</summary>
         <div className="row">
-          <input placeholder="What was sold" value={quick.name} onChange={(e) => setQuick({ ...quick, name: e.target.value })} />
-          <input placeholder="₦ Amount" inputMode="decimal" value={quick.amount} onChange={(e) => setQuick({ ...quick, amount: e.target.value })} />
-          <button className="btn" onClick={addQuick}>Add</button>
+          <input placeholder={t('What was sold')} value={quick.name} onChange={(e) => setQuick({ ...quick, name: e.target.value })} />
+          <input placeholder={t('₦ Amount')} inputMode="decimal" value={quick.amount} onChange={(e) => setQuick({ ...quick, amount: e.target.value })} />
+          <button className="btn" onClick={addQuick}>{t('Add')}</button>
         </div>
       </details>
 
@@ -206,13 +207,13 @@ export function Sell() {
       <div className="sell-cart">
       {lines.length > 0 && (
         <section className="card">
-          <h2>Basket</h2>
+          <h2>{t('Basket')}</h2>
           <ul className="list">
             {lines.map((l) => (
               <li key={l.key} className="line">
                 <span>
                   {l.name}
-                  {l.wholesale && <small className="tag"> wholesale</small>}
+                  {l.wholesale && <small className="tag"> {t('wholesale')}</small>}
                   {editing === l.key ? (
                     <input className="price-edit" inputMode="decimal" autoFocus defaultValue={fromKobo(l.unit_price)}
                       onBlur={(e) => { setPrice(l.key, e.target.value); setEditing(null); }}
@@ -224,9 +225,9 @@ export function Sell() {
                   )}
                 </span>
                 <span className="qty">
-                  <button className="icon-btn" onClick={() => changeQty(l.key, -1)} aria-label="Less"><Icon name="minus" size={18} /></button>
+                  <button className="icon-btn" onClick={() => changeQty(l.key, -1)} aria-label={t('Less')}><Icon name="minus" size={18} /></button>
                   <strong>{l.qty}</strong>
-                  <button className="icon-btn" onClick={() => changeQty(l.key, 1)} aria-label="More"><Icon name="plus" size={18} /></button>
+                  <button className="icon-btn" onClick={() => changeQty(l.key, 1)} aria-label={t('More')}><Icon name="plus" size={18} /></button>
                   {l.item_id && (byId.get(l.item_id)?.pack_size ?? 0) > 1 && (
                     <button type="button" className="link small" onClick={() => changeQty(l.key, byId.get(l.item_id!)!.pack_size!)}>
                       + 1 {byId.get(l.item_id)!.pack_unit || 'pack'}
@@ -238,12 +239,12 @@ export function Sell() {
           </ul>
           {mayDiscount && (
             <div className="line">
-              <span>Discount</span>
+              <span>{t('Discount')}</span>
               <input className="price-edit" inputMode="decimal" placeholder="₦0" value={discount} onChange={(e) => setDiscount(e.target.value)} />
             </div>
           )}
           <div className="total">
-            <span>Total</span>
+            <span>{t('Total')}</span>
             <strong>{naira(total)}</strong>
           </div>
 
@@ -258,24 +259,24 @@ export function Sell() {
                 <div key={i}>
                   <div className="row">
                     <Choice value={p.method} onChange={(m) => setPart(i, { method: m, account_id: null })} options={PAY_OPTIONS} />
-                    <input inputMode="decimal" placeholder="₦ Amount" value={p.amount} onChange={(e) => setPart(i, { amount: e.target.value })} />
+                    <input inputMode="decimal" placeholder={t('₦ Amount')} value={p.amount} onChange={(e) => setPart(i, { amount: e.target.value })} />
                   </div>
                   <AccountPicker method={p.method} value={p.account_id} onChange={(id) => setPart(i, { account_id: id })} />
                 </div>
               ))}
               {parts.length < 4 && (
-                <button type="button" className="link small" onClick={() => setParts((ps) => [...ps, { method: 'pos', amount: '', account_id: null }])}>+ Another part</button>
+                <button type="button" className="link small" onClick={() => setParts((ps) => [...ps, { method: 'pos', amount: '', account_id: null }])}>{t('+ Another part')}</button>
               )}
-              <p className={partsSum === total ? 'muted' : 'warn'}>Adds up to {naira(partsSum)} of {naira(total)}</p>
+              <p className={partsSum === total ? 'muted' : 'warn'}>{t('Adds up to {sum} of {total}', { sum: naira(partsSum), total: naira(total) })}</p>
             </div>
           )}
 
           {method !== 'credit' && (
             <details className="inset">
-              <summary>Customer, note and where the sale came from</summary>
+              <summary>{t('Customer, note and where the sale came from')}</summary>
               <Field label="Customer (optional)">
                 <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                  <option value="">No customer, or a new one</option>
+                  <option value="">{t('No customer, or a new one')}</option>
                   {customers?.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
@@ -283,15 +284,15 @@ export function Sell() {
               </Field>
               {!customerId && (
                 <div className="row">
-                  <input placeholder="New customer name" value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
-                  <input placeholder="Phone (optional)" inputMode="tel" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
+                  <input placeholder={t('New customer name')} value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
+                  <input placeholder={t('Phone (optional)')} inputMode="tel" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
                 </div>
               )}
               <Field label="Where from?">
                 <Choice value={channel} onChange={setChannel} options={CHANNELS} />
               </Field>
               <Field label="Note">
-                <input placeholder="For example: to deliver on Monday" value={note} onChange={(e) => setNote(e.target.value)} />
+                <input placeholder={t('For example: to deliver on Monday')} value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
             </details>
           )}
@@ -300,7 +301,7 @@ export function Sell() {
             <>
               <Field label="Customer">
                 <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                  <option value="">+ New customer</option>
+                  <option value="">{t('+ New customer')}</option>
                   {customers?.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
@@ -308,8 +309,8 @@ export function Sell() {
               </Field>
               {!customerId && (
                 <div className="row">
-                  <input placeholder="Customer name" value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
-                  <input placeholder="Phone (optional)" inputMode="tel" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
+                  <input placeholder={t('Customer name')} value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
+                  <input placeholder={t('Phone (optional)')} inputMode="tel" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
                 </div>
               )}
               <Field label="Amount paid now (if any)">
@@ -319,14 +320,14 @@ export function Sell() {
                 <Choice value={channel} onChange={setChannel} options={CHANNELS} />
               </Field>
               <Field label="Note">
-                <input placeholder="For example: pays on Friday" value={note} onChange={(e) => setNote(e.target.value)} />
+                <input placeholder={t('For example: pays on Friday')} value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
             </>
           )}
 
           {error && <p className="error">{error}</p>}
           <button className="btn primary big block" onClick={complete} disabled={busy}>
-            Save sale · {naira(total)}
+            {t('Save sale · {total}', { total: naira(total) })}
           </button>
         </section>
       )}

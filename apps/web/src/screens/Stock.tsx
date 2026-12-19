@@ -11,6 +11,7 @@ import { fromKobo, naira, toKobo } from '../lib/money';
 import { PRODUCT_COLUMNS, readProducts, toCsv } from '../lib/csv';
 import { useItems, useStock } from '../lib/queries';
 import { can, has, loadSession } from '../lib/session';
+import { t } from '../lib/i18n';
 
 /** How much stock reads in packs as well as units, for example "50 pcs (2 cartons and 2 pcs)". */
 export function inPacks(qty: number, item: Pick<Item, 'unit' | 'pack_unit' | 'pack_size'>): string {
@@ -40,7 +41,7 @@ export function StockList() {
   const reorder = `Items to buy for ${session?.business.name ?? 'the shop'}:\n${low.map((i) => `- ${i.name}: ${left(i)} ${i.unit} left`).join('\n')}`;
 
   return (
-    <Page title="Products and stock" wide action={can('stock.edit') && <Link to="/stock/new" className="btn small primary"><Icon name="plus" size={18} />Product</Link>}>
+    <Page title="Products and stock" wide action={can('stock.edit') && <Link to="/stock/new" className="btn small primary"><Icon name="plus" size={18} />{t('Product')}</Link>}>
       <div className="stats">
         <Stat label="Items" value={String(items?.length ?? 0)} />
         <Stat label="Running low" value={String(low.length)} tone={low.length ? 'warn' : undefined} />
@@ -75,7 +76,7 @@ export function StockList() {
                 <small className="muted">{naira(i.sell_price)}{i.category ? `, ${i.category}` : ''}</small>
               </span>
               <span className={`level ${left(i) <= 0 ? 'bad' : left(i) <= i.low_stock_at ? 'low' : 'ok'}`}>
-                {left(i) <= 0 ? 'Sold out' : `${left(i)} ${i.unit}`}
+                {left(i) <= 0 ? t('Sold out') : `${left(i)} ${i.unit}`}
               </span>
             </Link>
           </li>
