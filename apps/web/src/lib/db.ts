@@ -27,9 +27,9 @@ export interface Supplier extends Synced { name: string; phone: string; note: st
 export interface Purchase extends Synced { supplier_id: string | null; total: number; paid: number; method: PayMethod; account_id: string | null; ref: string; note: string; bought_on: number; created_by?: string | null }
 export interface SupplierPayment extends Synced { supplier_id: string; amount: number; method: PayMethod; account_id: string | null; note: string; paid_on: number; created_by?: string | null }
 export interface Customer extends Synced { name: string; phone: string; note: string; address?: string; email?: string }
-export type SaleMethod = 'cash' | 'transfer' | 'pos' | 'credit' | 'split';
+export type SaleMethod = 'cash' | 'transfer' | 'pos' | 'ussd' | 'credit' | 'split';
 export type Channel = 'shop' | 'whatsapp' | 'instagram' | 'phone' | 'market' | 'other';
-export interface SalePart { method: 'cash' | 'transfer' | 'pos'; account_id: string | null; amount: number }
+export interface SalePart { method: 'cash' | 'transfer' | 'pos' | 'ussd'; account_id: string | null; amount: number }
 export interface Sale extends Synced {
   receipt_no: string; customer_id: string | null; total: number; paid: number; payment_method: SaleMethod; account_id?: string | null; note: string; created_by?: string | null;
   /** Taken off the whole sale; total is after it. */

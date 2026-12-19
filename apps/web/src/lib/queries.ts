@@ -67,7 +67,7 @@ export function useSummary(from: number, to = Number.MAX_SAFE_INTEGER): Summary 
     const expenses = live(await db.expenses.where('spent_on').between(from, to, true, false).toArray());
     const payments = live(await db.payments.where('created_at').between(from, to, true, false).toArray());
 
-    const byMethod: Record<string, number> = { cash: 0, transfer: 0, pos: 0, credit: 0 };
+    const byMethod: Record<string, number> = { cash: 0, transfer: 0, pos: 0, ussd: 0, credit: 0 };
     const byChannel: Record<string, number> = {};
     for (const s of sales) {
       byChannel[s.channel ?? 'shop'] = (byChannel[s.channel ?? 'shop'] ?? 0) + s.total;

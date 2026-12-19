@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Icon, Page, type IconName } from '../components';
@@ -10,6 +10,32 @@ import { planOf } from '../lib/plans';
 import { syncNow } from '../lib/sync';
 import { downloadCsv, exportRows, EXPORTS } from '../lib/export';
 import { getLang, LANGS, t } from '../lib/i18n';
+import { bioAvailable, bioEnroll, bioForget, bioOn } from '../lib/biometric';
+
+/** Turns fingerprint unlock on or off for this person on this phone. Hidden where the phone has no sensor. */
+function FingerprintCard({ userId, name }: { userId: string; name: string }) {
+  const [ok, setOk] = useState(false);
+  const [on, setOn] = useState(() => bioOn(userId));
+  const [msg, setMsg] = useState('');
+  useEffect(() => { void bioAvailable().then(setOk); }, []);
+  if (!ok) return null;
+  async function toggle() {
+    setMsg('');
+    if (on) {
+      bioForget(userId);
+      setOn(false);
+    } else if (await bioEnroll(userId, name)) setOn(true);
+    else setMsg(t('Fingerprint was not set up. You can still use your PIN.'));
+  }
+  return (
+    <section className="card">
+      <div className="section-head"><h2>{t('Unlock with fingerprint')}</h2><span className={on ? 'good' : 'muted'}>{t(on ? 'On' : 'Off')}</span></div>
+      <p className="muted">{t('Open Bizsolve with your fingerprint or face on this phone. Your PIN still works.')}</p>
+      <div className="row"><button className="btn" onClick={toggle}><Icon name="finger" size={18} />{t(on ? 'Turn off' : 'Turn on')}</button></div>
+      {msg && <p className="warn">{msg}</p>}
+    </section>
+  );
+}
 
 export function More({ onLogout }: { onLogout: () => void }) {
   const session = loadSession();
@@ -25,6 +51,7 @@ export function More({ onLogout }: { onLogout: () => void }) {
 
   async function logout() {
     if (pending && !confirm(t('{n} changes are not yet saved to the cloud and will be lost. Log out anyway?', { n: pending }))) return;
+    if (session) bioForget(session.user.id);
     await db.delete();
     onLogout();
   }
@@ -87,6 +114,8 @@ export function More({ onLogout }: { onLogout: () => void }) {
           ))}
         </ul>
       </section>
+
+      {session && <FingerprintCard userId={session.user.id} name={session.user.name || session.business.name} />}
 
       <section className="card">
         <div className="section-head"><h2>{t('Backup and sync')}</h2><span className={pending ? 'warn' : 'good'}>{pending ? t('{n} waiting', { n: pending }) : t('Synced')}</span></div>

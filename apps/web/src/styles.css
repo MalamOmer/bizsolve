@@ -505,3 +505,7 @@ h2.sub { margin-top: 0.9rem; }
 .lang-pick { display: inline-flex; align-self: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); margin-bottom: 12px; }
 .lang-pick button { border: 0; background: none; font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; color: var(--ink-2); cursor: pointer; min-height: 32px; }
 .lang-pick button.on { background: var(--mint); color: var(--green-dark); font-weight: 600; }
+
+/* Receipt sending */
+.send-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.send-row .btn { flex: 1 1 auto; }

@@ -13,7 +13,7 @@ import { GettingStarted } from './GettingStarted';
 import { AlertBell } from './Alerts';
 import { locale, t } from '../lib/i18n';
 
-const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', credit: 'On credit', split: 'Split' };
+const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', ussd: 'USSD', credit: 'On credit', split: 'Split' };
 
 function greeting(now = new Date()): string {
   const h = now.getHours();
@@ -206,13 +206,14 @@ export function Home() {
               </Link>
             )}
 
-            {can('sell') && today && (today.byMethod.cash || today.byMethod.transfer || today.byMethod.pos) ? (
+            {can('sell') && today && (today.byMethod.cash || today.byMethod.transfer || today.byMethod.pos || today.byMethod.ussd) ? (
               <section className="card">
                 <h2>{t('How you were paid today')}</h2>
                 <ul className="list">
                   <li><div className="line"><span>{t('Cash')}</span><strong>{naira(today.byMethod.cash ?? 0)}</strong></div></li>
                   <li><div className="line"><span>{t('Transfer')}</span><strong>{naira(today.byMethod.transfer ?? 0)}</strong></div></li>
                   <li><div className="line"><span>POS</span><strong>{naira(today.byMethod.pos ?? 0)}</strong></div></li>
+                  {today.byMethod.ussd ? <li><div className="line"><span>USSD</span><strong>{naira(today.byMethod.ussd)}</strong></div></li> : null}
                 </ul>
               </section>
             ) : null}

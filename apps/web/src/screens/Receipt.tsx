@@ -7,8 +7,9 @@ import { dateTime } from '../lib/dates';
 import { fromKobo, naira, toKobo } from '../lib/money';
 import { can, has, loadSession } from '../lib/session';
 import { DocHeader } from './Invoices';
+import { canBluetooth, printBluetooth } from '../lib/printer';
 
-const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', credit: 'Credit', split: 'Split' };
+const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', ussd: 'USSD', credit: 'Credit', split: 'Split' };
 const CHANNEL: Record<string, string> = { shop: 'Shop', whatsapp: 'WhatsApp', instagram: 'Instagram', phone: 'Phone call', market: 'Market', other: 'Other' };
 
 function useSale(id: string) {
@@ -30,6 +31,7 @@ export function Receipt() {
   const session = loadSession();
   const data = useSale(id);
   const [confirming, setConfirming] = useState(false);
+  const [printMsg, setPrintMsg] = useState('');
 
   if (data === undefined) return null;
   if (data === null) return <Page title="Receipt" back><p>Receipt not found.</p></Page>;
@@ -70,6 +72,35 @@ export function Receipt() {
     }
     const phone = customer?.phone.replace(/\D/g, '').replace(/^0/, '234');
     window.open(`https://wa.me/${phone ?? ''}?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  const plainText = text.replace(/\*/g, '');
+  const customerPhone = customer?.phone?.replace(/[^\d+]/g, '') ?? '';
+  const smsLink = `sms:${customerPhone}?body=${encodeURIComponent(plainText)}`;
+  const mailLink = `mailto:${encodeURIComponent(customer?.email ?? '')}?subject=${encodeURIComponent(`Receipt ${sale.receipt_no} from ${business.name}`)}&body=${encodeURIComponent(plainText)}`;
+
+  async function printBt() {
+    setPrintMsg('');
+    try {
+      await printBluetooth({
+        head: [business.name, ...(branded && business.address ? [business.address] : []), ...(branded && business.phone ? [business.phone.replace(/^\+234/, '0')] : [])],
+        meta: [`Receipt ${sale.receipt_no}`, dateTime(sale.created_at), ...(sale.cancelled_at ? ['CANCELLED'] : []), ...(customer ? [`Customer: ${customer.name}`] : [])],
+        lines: lines.map((l) => ({ left: `${l.qty} x ${l.name}`, right: naira(Math.round(l.qty * l.unit_price)) })),
+        totals: [
+          { left: 'Total', right: naira(sale.total) },
+          ...(discount ? [{ left: 'Discount', right: naira(discount) }] : []),
+          { left: `Paid (${paidHow})`, right: naira(sale.paid) },
+          ...(balance > 0 ? [{ left: 'Balance owing', right: naira(balance) }] : []),
+          ...(refunded ? [{ left: 'Returned', right: naira(refunded) }] : []),
+        ],
+        foot: [thanks],
+      });
+      setPrintMsg('Printed.');
+    } catch (e) {
+      const m = (e as Error).message;
+      // Closing the printer list is not an error worth showing.
+      if (!/cancel/i.test(m) && (e as Error).name !== 'NotFoundError') setPrintMsg(m);
+    }
   }
 
   async function cancel() {
@@ -126,6 +157,13 @@ export function Receipt() {
         <button className="btn primary" onClick={share}><Icon name="share" size={18} /> Share</button>
         <button className="btn" onClick={() => window.print()}><Icon name="print" size={18} /> Print</button>
       </div>
+      <div className="send-row no-print" aria-label="Send the receipt">
+        <a className="btn small" href={`https://wa.me/${customerPhone.replace(/^\+/, '').replace(/^0/, '234')}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />WhatsApp</a>
+        <a className="btn small" href={smsLink}><Icon name="phone" size={18} />SMS</a>
+        <a className="btn small" href={mailLink}><Icon name="file" size={18} />Email</a>
+        {canBluetooth() && <button className="btn small" onClick={printBt}><Icon name="print" size={18} />Bluetooth printer</button>}
+      </div>
+      {printMsg && <p className={printMsg === 'Printed.' ? 'muted no-print' : 'warn no-print'}>{printMsg}</p>}
       {mayChange && (
         <div className="grid2 no-print">
           <Link to={`/receipt/${sale.id}/return`} className="btn">Goods returned</Link>

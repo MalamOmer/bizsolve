@@ -357,9 +357,12 @@ export function InvoiceView() {
     setAmount('');
   }
 
-  async function remindNow() {
+  async function remindNow(how: 'whatsapp' | 'sms' | 'email' = 'whatsapp') {
     await save({ invoices: [{ ...inv, reminded_at: Date.now() }] });
-    window.open(`https://wa.me/${phoneFor(customer)}?text=${encodeURIComponent(reminderText(inv, business, name, balance))}`, '_blank');
+    const text = reminderText(inv, business, name, balance);
+    if (how === 'sms') window.location.href = `sms:${(customer?.phone ?? '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(text)}`;
+    else if (how === 'email') window.location.href = `mailto:${customer?.email ?? ''}?subject=${encodeURIComponent(`Reminder: ${word} ${inv.number} from ${business.name}`)}&body=${encodeURIComponent(text)}`;
+    else window.open(`https://wa.me/${phoneFor(customer)}?text=${encodeURIComponent(text)}`, '_blank');
   }
 
   async function makeInvoice() {
@@ -465,7 +468,13 @@ export function InvoiceView() {
         {open && (
           <section className="card form">
             <h2>Reminder</h2>
-            {customer?.phone ? <button className="btn" onClick={() => void remindNow()}>Send a reminder on WhatsApp</button> : <p className="muted">Add the customer's phone number to send reminders.</p>}
+            {customer?.phone || customer?.email ? (
+              <div className="send-row">
+                {customer?.phone && <button className="btn" onClick={() => void remindNow('whatsapp')}>WhatsApp</button>}
+                {customer?.phone && <button className="btn" onClick={() => void remindNow('sms')}>SMS</button>}
+                {customer?.email && <button className="btn" onClick={() => void remindNow('email')}>Email</button>}
+              </div>
+            ) : <p className="muted">Add the customer's phone number or email to send reminders.</p>}
             <Field label="Remind me on" hint={inv.reminded_at ? `Last reminder sent ${longDate(inv.reminded_at)}` : undefined}>
               <input type="date" value={inv.remind_on == null ? '' : toDateInput(inv.remind_on)}
                 onChange={(e) => void save({ invoices: [{ ...inv, remind_on: fromDateInput(e.target.value) }] })} />

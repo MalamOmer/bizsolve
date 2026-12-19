@@ -105,7 +105,7 @@ export function Reports() {
       count: s.count,
       profit: showProfit ? pl.netProfit : undefined,
       cash: s.byMethod.cash ?? 0,
-      transfer: s.byMethod.transfer ?? 0,
+      transfer: (s.byMethod.transfer ?? 0) + (s.byMethod.ussd ?? 0),
       pos: s.byMethod.pos ?? 0,
       credit: s.byMethod.credit ?? 0,
       expenses: pl.totalExpenses,
@@ -215,6 +215,7 @@ export function Reports() {
               <Stat label="Cash" value={naira(s.byMethod.cash ?? 0)} />
               <Stat label="Transfer" value={naira(s.byMethod.transfer ?? 0)} />
               <Stat label="POS" value={naira(s.byMethod.pos ?? 0)} />
+              {s.byMethod.ussd ? <Stat label="USSD" value={naira(s.byMethod.ussd)} /> : null}
               <Stat label="Given on credit" value={naira(s.byMethod.credit ?? 0)} tone="warn" />
             </div>
             <p className="muted">Includes {naira(s.debtPaid)} of old debts paid back.{s.returns ? ` Less ${naira(s.returns)} for goods returned.` : ''}</p>

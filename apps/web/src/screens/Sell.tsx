@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AccountPicker, Choice, Empty, Field, Icon, Page, ScanButton } from '../components';
-import { db, getMeta, newId, save, setMeta, type Channel, type Item, type PayMethod, type SaleMethod } from '../lib/db';
+import { db, getMeta, newId, save, setMeta, type Channel, type Item, type SalePart, type SaleMethod } from '../lib/db';
 import { fromKobo, naira, toKobo } from '../lib/money';
 import { can, has } from '../lib/session';
 import { priceFor } from '../lib/prices';
@@ -11,10 +11,10 @@ import { t } from '../lib/i18n';
 
 interface Line { key: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number; manual?: boolean; wholesale?: boolean }
 
-interface Part { method: PayMethod; amount: string; account_id: string | null }
+interface Part { method: SalePart['method']; amount: string; account_id: string | null }
 
 const CHANNELS: [Channel, string][] = [['shop', 'Shop'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
-const PAY_OPTIONS: [PayMethod, string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']];
+const PAY_OPTIONS: [SalePart['method'], string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['ussd', 'USSD']];
 
 async function nextReceiptNo(): Promise<string> {
   // Device code + date + counter, so two phones in one shop never clash.
@@ -134,7 +134,7 @@ export function Sell() {
     if (off > subtotal) return setError(t('The discount is more than the sale.'));
     let custId: string | null = customerId || null;
     let paid = total;
-    let saleParts: { method: PayMethod; account_id: string | null; amount: number }[] | null = null;
+    let saleParts: { method: SalePart['method']; account_id: string | null; amount: number }[] | null = null;
     if (method === 'split') {
       saleParts = parts.map((p) => ({ method: p.method, account_id: p.account_id, amount: toKobo(p.amount) ?? 0 })).filter((p) => p.amount > 0);
       if (saleParts.length < 2) return setError(t('Enter at least two amounts for a split payment.'));
@@ -249,7 +249,7 @@ export function Sell() {
           </div>
 
           <Field label="How did they pay?">
-            <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['split', 'Split'], ['credit', 'Owing']]} />
+            <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['ussd', 'USSD'], ['split', 'Split'], ['credit', 'Owing']]} />
             {method !== 'split' && <AccountPicker method={method === 'credit' ? 'cash' : method} value={accountId} onChange={setAccountId} />}
           </Field>
 

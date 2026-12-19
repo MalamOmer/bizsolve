@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **65 done** and **10 partly done**. Nothing is left to start.
+Of the 75 launch features, the code in this repository has **68 done** and **7 partly done**. Nothing is left to start.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -307,7 +307,7 @@ Of the 75 launch features, the code in this repository has **65 done** and **10 
 | 1 | Setup wizard | Done | Business name and trade type at sign up, then a getting started guide on Home that walks the owner through business details and logo, first items, stock count, first sale, money accounts, a customer and an expense, ticking each step off as it is done. |
 | 1 | Staff invites and logins | Done | The owner adds staff by phone number with a starting PIN, changes a PIN, and switches a person off. Each person logs in on their own phone. |
 | 1 | Roles and permissions | Done | Owner, manager, cashier and storekeeper. The server refuses changes a role may not make and sends each role only what it may see; cashiers never see buying prices or profit. Role changes take effect at the next sync. |
-| 1 | App lock | Partly done | PIN lock works offline. Fingerprint is to build. |
+| 1 | App lock | Done | PIN lock works offline. Fingerprint or face unlock can be turned on under More on phones that have a sensor. Nothing about the finger leaves the phone. |
 | 1 | Multi-device sync | Done | Offline outbox with push and pull; tested with two phones on one business. |
 | 1 | Cloud backup and restore | Done | Every record syncs to the server and a new phone gets it all back at login. |
 | 1 | Data export | Done | Sales, items sold, expenses, customers with what they owe, debt payments and stock moves download as CSV files that open in Excel, on every plan. The product list exports too, and every report prints or saves as PDF. |
@@ -324,7 +324,7 @@ Of the 75 launch features, the code in this repository has **65 done** and **10 
 | 2 | Part payment on a sale | Done | "Owing" sales take an amount paid now; the rest goes on the customer's account. |
 | 2 | Discounts | Done | Owner and manager can give a discount on a sale. Cashiers cannot. |
 | 2 | Custom item and price | Done | Sell an item not in the catalogue, and owner or manager can change a price at the counter. |
-| 2 | Receipts anywhere | Partly done | Share to WhatsApp and print from the phone work. SMS, email and Bluetooth printers are to build. |
+| 2 | Receipts anywhere | Done | WhatsApp, SMS and email through the phone's own apps, printing, and small 58 mm Bluetooth receipt printers from Chrome on Android. |
 | 2 | Receipt branding | Done | Logo, address, phone and the owner's own thank-you note on every receipt (BizBasic and up). |
 | 2 | Refunds and returns | Done | Goods come back into stock and the refund goes out as cash, transfer, POS or off the customer's balance. |
 | 2 | Cancel a sale | Done | Owner or manager can cancel a sale. It stays on record, marked cancelled, and its stock comes back. |
@@ -334,7 +334,7 @@ Of the 75 launch features, the code in this repository has **65 done** and **10 
 | 3 | Quotes and proforma invoices | Done | Quotes with a "good until" date, turned into an invoice in one tap. |
 | 3 | Invoice status | Partly done | Draft, sent, part paid, paid, overdue and cancelled. "Viewed" needs an online invoice link, which comes with the pay-now link in phase 2. |
 | 3 | Part payments | Done | Any number of payments against one invoice, each into its own money account. |
-| 3 | Payment reminders | Partly done | One-tap WhatsApp reminder, and the app reminds the owner on the date they set. Sending by SMS or email by itself is to build with notifications. |
+| 3 | Payment reminders | Partly done | One tap sends a reminder by WhatsApp, SMS or email through the phone's own apps, and the app reminds the owner on the date they set. Sending by itself, without a tap, needs an SMS or email service. |
 | 3 | Templates and numbering | Done | Three designs, own colour, own number prefix for invoices and quotes, default terms and days to pay. |
 | 4 | Product catalogue | Done | Name, code, category, unit, cost price, selling price and a photo. The phone shrinks the photo to under 50 KB before it syncs. |
 | 4 | Categories | Done | Each item can have a category, and the stock list filters by it. |
@@ -362,7 +362,7 @@ Of the 75 launch features, the code in this repository has **65 done** and **10 
 | 7 | Purchase history | Done | Each customer shows their sales and payments. |
 | 7 | Credit sales | Done | Sell on credit and track each customer's balance. |
 | 7 | Customer statement | Done | Statement for any period with opening balance, every sale and payment and the running balance, to print, save as PDF or send on WhatsApp (BizBasic and up). |
-| 8 | Payment method on every sale | Partly done | Cash, transfer, POS and owing. USSD is to build. |
+| 8 | Payment method on every sale | Done | Cash, transfer, POS, USSD, split and owing. USSD money counts in the bank account. |
 | 10 | TIN and CAC number | Done | Saved in Business details and printed on invoices, quotes and statements. |
 | 11 | WhatsApp catalogue link | Done | The owner turns on a public page at bizsolve.vercel.app/shop/their-name, shares it on WhatsApp, and buyers pick items and send the order on WhatsApp. Buying prices and stock counts stay private. Free on every plan. |
 | 12 | Today dashboard | Done | Today's sales, profit, cash, transfer and POS, money owed, and money in all accounts. |

@@ -31,6 +31,10 @@ test('selling: split payment, discount, channel, cancel and returns follow the r
   assert.equal(res.json().applied, 1, res.body);
   assert.equal(res.json().rejected.length, 2);
 
+  // USSD is a way to pay, alone or as part of a split.
+  res = await push(cashier, [sale({ payment_method: 'ussd' }), sale({ payment_method: 'split', parts: [{ method: 'ussd', amount: 100000 }, { method: 'cash', amount: 400000 }] })]);
+  assert.equal(res.json().applied, 2, res.body);
+
   // A split needs at least two parts; an unknown channel is refused.
   res = await push(owner, [sale({ payment_method: 'split', parts: [{ method: 'cash', amount: 500000 }] }), sale({ channel: 'radio' })]);
   assert.equal(res.json().rejected.length, 2);

@@ -84,6 +84,7 @@ const paths = {
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   backspace: 'M8 5h12v14H8l-6-7zM12 9l5 6M17 9l-5 6',
+  finger: 'M7 11a5 5 0 0 1 10 0v2M12 11v4c0 2.5-1 4.5-2.5 6M9.5 13.5c0 3-.8 5-2 6.5M14.5 13c0 3.5-.5 6-1.5 8M4.5 9a8 8 0 0 1 15 0M17 15.5c0 1.5-.2 3-.6 4.5',
   // Older names still used by some screens.
   stock: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
   debts: 'M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11M9 8h6',

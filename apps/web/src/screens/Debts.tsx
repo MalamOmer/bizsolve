@@ -190,9 +190,10 @@ export function CustomerDetail() {
             <button className="btn primary">Save payment</button>
           </form>
           {customer.phone && (
-            <a className="btn block" href={`https://wa.me/${phone}?text=${encodeURIComponent(reminder)}`} target="_blank" rel="noreferrer">
-              Send WhatsApp reminder
-            </a>
+            <div className="send-row">
+              <a className="btn" href={`https://wa.me/${phone}?text=${encodeURIComponent(reminder)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />WhatsApp reminder</a>
+              <a className="btn" href={`sms:${customer.phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(reminder)}`}><Icon name="phone" size={18} />SMS reminder</a>
+            </div>
           )}
         </>
       )}

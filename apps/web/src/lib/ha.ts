@@ -82,6 +82,14 @@ export const HA: Record<string, string> = {
   "Wrong PIN. Try again.": "PIN ba daidai ba ne. Ku sake gwadawa.",
   "Delete": "Goge",
   "Not you? Log out": "Ba ku ba ne? Fita",
+  "Use fingerprint": "Yi amfani da zanen yatsa",
+  "Unlock with fingerprint": "Buɗe da zanen yatsa",
+  "On": "A kunne",
+  "Off": "A kashe",
+  "Turn on": "Kunna",
+  "Turn off": "Kashe",
+  "Open Bizsolve with your fingerprint or face on this phone. Your PIN still works.": "Buɗe Bizsolve da zanen yatsanku ko fuskarku a wayar nan. PIN ɗinku yana aiki har yanzu.",
+  "Fingerprint was not set up. You can still use your PIN.": "Ba a saita zanen yatsa ba. Kuna iya amfani da PIN ɗinku.",
 
   // Today
   "Good morning": "Barka da safiya",

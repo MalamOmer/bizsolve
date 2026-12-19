@@ -59,7 +59,7 @@ export const liveSales = <T extends { deleted: boolean; cancelled_at?: number | 
 
 /** Which kind of account a payment method lands in. */
 export function kindsFor(method: string): AccountKind[] {
-  if (method === 'transfer') return ['bank', 'mobile'];
+  if (method === 'transfer' || method === 'ussd') return ['bank', 'mobile'];
   if (method === 'pos') return ['pos'];
   return ['cash'];
 }
