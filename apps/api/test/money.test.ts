@@ -16,6 +16,7 @@ test('money accounts: each business starts with cash, bank and POS; moves follow
     payload: { phone: '08032220000', email: 'money@example.com', pin: '1234', ownerName: 'Bala', businessName: 'Bala Phones' },
   });
   const owner = reg.json().token as string;
+  await db.query("UPDATE businesses SET plan = 'super'");
   await app.inject({ method: 'POST', url: '/staff', headers: auth(owner), payload: { name: 'Ada', phone: '08032220001', role: 'cashier', pin: '5555' } });
   const cashier = (await app.inject({ method: 'POST', url: '/auth/login', payload: { phone: '08032220001', pin: '5555' } })).json().token as string;
 

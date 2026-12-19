@@ -1,9 +1,11 @@
+import { effectivePlan, hasFeature, type Feature, type PlanId } from './plans';
+
 export type Role = 'owner' | 'manager' | 'cashier' | 'storekeeper';
 
 export interface Session {
   token: string;
   user: { id: string; name: string; phone: string; email: string | null; role: Role | 'staff' };
-  business: { id: string; name: string; business_type: string; phone: string };
+  business: { id: string; name: string; business_type: string; phone: string; plan?: string; plan_until?: number | null };
   pinCheck: string; // salted hash of the PIN, so the app can unlock offline
 }
 
@@ -39,6 +41,16 @@ export function roleOf(session: Session | null): Role {
 
 export function can(permission: Permission, session: Session | null = loadSession()): boolean {
   return PERMISSIONS[roleOf(session)].includes(permission);
+}
+
+/** The business's plan in force. The server sends it at login and on every sync; an ended paid plan reads as Free. */
+export function planId(session: Session | null = loadSession()): PlanId {
+  return effectivePlan(session?.business ?? {});
+}
+
+/** Whether the business's plan has a feature. The server checks the same, so this keeps screens tidy. */
+export function has(feature: Feature, session: Session | null = loadSession()): boolean {
+  return hasFeature(planId(session), feature);
 }
 
 const KEY = 'bizsolve.session';

@@ -4,6 +4,10 @@ import type { Db } from '../db.js';
 import { withTenant } from '../tenant.js';
 import { selectColumns, STAMPED_TABLES, syncTableNames, syncTables, type SyncTable } from '../sync-tables.js';
 import { canWrite, hidesCost, readableTables } from '../roles.js';
+import { hasFeature, nextPlanWith, planFor, planOf, upgradeNote, type Feature } from '../plans.js';
+
+/** Tables that need a plan feature to write. */
+const TABLE_FEATURE: Partial<Record<SyncTable, Feature>> = { money_accounts: 'money', money_moves: 'money' };
 
 const MAX_PUSH = 200;
 const PULL_LIMIT = 500;
@@ -38,6 +42,25 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
         if (!canWrite(role, change.table, parsed.data)) {
           rejected.push({ id: change.row.id, table: change.table, error: 'Your role cannot make this change.' });
           continue;
+        }
+        const needs = TABLE_FEATURE[change.table];
+        if (needs && !hasFeature(req.user.plan, needs)) {
+          rejected.push({ id: change.row.id, table: change.table, error: upgradeNote('money accounts and the cash book', planFor(needs)) });
+          continue;
+        }
+        if (change.table === 'items' && !parsed.data.deleted) {
+          const limit = planOf(req.user.plan).products;
+          if (Number.isFinite(limit)) {
+            const exists = await tx.query('SELECT 1 FROM items WHERE id = $1', [parsed.data.id]);
+            if (!exists.rows.length) {
+              const count = await tx.query<{ n: string | number }>('SELECT count(*) AS n FROM items WHERE NOT deleted');
+              if (Number(count.rows[0]?.n ?? 0) >= limit) {
+                const next = nextPlanWith(req.user.plan, (p) => p.products > limit);
+                rejected.push({ id: change.row.id, table: change.table, error: `Your plan holds ${limit} products. ${next ? upgradeNote('more products', next) : ''}`.trim() });
+                continue;
+              }
+            }
+          }
         }
         const row: Record<string, unknown> = { ...parsed.data, business_id: businessId };
         if (STAMPED_TABLES.has(change.table)) row.created_by = uid;

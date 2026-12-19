@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import type { Db } from '../db.js';
+import { effectivePlan } from '../plans.js';
+import { hasSeat, NO_SEAT } from '../seats.js';
 import { asRole } from '../roles.js';
 
 /** Accepts 0803..., 234803..., +234803... and returns +234803... */
@@ -35,6 +37,12 @@ const registerBody = z.object({
   businessName: z.string().trim().min(1).max(120),
   businessType: z.string().trim().max(40).default('shop'),
 });
+/** The business as the phone sees it: plan is the plan in force, so an ended paid plan reads as free. */
+function businessView(b: any) {
+  if (!b) return b;
+  return { ...b, plan: effectivePlan(b), plan_until: b.plan_until == null ? null : Number(b.plan_until) };
+}
+
 const loginBody = z.object({ phone, pin });
 
 // Simple lockout: 5 wrong PINs locks the number for 15 minutes. Use Redis when running more than one API instance.
@@ -50,7 +58,7 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
     return {
       token: app.jwt.sign({ uid: user.id, bid: user.business_id, role }, { expiresIn: '30d' }),
       user: { id: user.id, name: user.name, phone: user.phone, email: user.email, role },
-      business,
+      business: businessView(business),
     };
   };
 
@@ -106,6 +114,7 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
     failures.delete(body.phone);
     if (user.active === false) return reply.code(403).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [user.business_id])).rows[0];
+    if (!(await hasSeat(db, { ...user, plan: effectivePlan(business) }))) return reply.code(403).send({ error: NO_SEAT });
     return session(user, business);
   });
 
@@ -113,6 +122,6 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
     const { uid, bid } = req.user;
     const user = (await db.query<any>('SELECT id, name, phone, email FROM users WHERE id = $1', [uid])).rows[0];
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [bid])).rows[0];
-    return { user: { ...user, role: req.user.role }, business };
+    return { user: { ...user, role: req.user.role }, business: businessView(business) };
   });
 }

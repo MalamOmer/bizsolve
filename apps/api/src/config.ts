@@ -26,6 +26,8 @@ export const config = {
   poolMax: Number(process.env.PG_POOL_MAX ?? (onVercel ? 3 : 10)),
   jwtSecret: jwtSecret(),
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
+  // The Bizsolve team's key for setting a business's plan. Leave unset to switch the plan endpoint off.
+  adminKey: process.env.BIZSOLVE_ADMIN_KEY ?? '',
   // Adds a demo shop with sample sales, stock, debts and expenses. On by default on Vercel; set SEED_DEMO=false to turn it off.
   seedDemo: process.env.SEED_DEMO ? process.env.SEED_DEMO === 'true' : onVercel,
 };

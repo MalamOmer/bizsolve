@@ -1,13 +1,13 @@
 import { db, getMeta, setMeta, SYNC_TABLES, type SyncTable } from './db';
 import { api, ApiError } from './api';
-import { loadSession, saveSession, type Role } from './session';
+import { loadSession, saveSession, type Role, type Session } from './session';
 
 /**
  * Asks the server for this person's current role. If the owner changed it, the phone drops its
  * copy of the records and fetches them again, so a cashier never keeps a manager's view.
  */
 async function checkRole(token: string): Promise<void> {
-  const me = await api<{ user: { role: Role } }>('/me', { token });
+  const me = await api<{ user: { role: Role }; business: Session['business'] }>('/me', { token });
   const session = loadSession();
   if (!session) return;
   const synced = await getMeta<Role | null>('syncRole', null);
@@ -18,8 +18,8 @@ async function checkRole(token: string): Promise<void> {
     });
   }
   await setMeta('syncRole', me.user.role);
-  if (session.user.role !== me.user.role) {
-    saveSession({ ...session, user: { ...session.user, role: me.user.role } });
+  if (session.user.role !== me.user.role || session.business.plan !== me.business.plan) {
+    saveSession({ ...session, user: { ...session.user, role: me.user.role }, business: { ...session.business, ...me.business } });
     window.dispatchEvent(new Event('bizsolve:role-changed'));
   }
 }

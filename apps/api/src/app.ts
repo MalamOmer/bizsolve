@@ -8,12 +8,15 @@ import type { Db } from './db.js';
 import { authRoutes } from './routes/auth.js';
 import { syncRoutes } from './routes/sync.js';
 import { staffRoutes } from './routes/staff.js';
+import { effectivePlan, type PlanId } from './plans.js';
+import { hasSeat, NO_SEAT } from './seats.js';
+import { adminRoutes } from './routes/admin.js';
 import { asRole, type Role } from './roles.js';
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
     payload: { uid: string; bid: string; role: string };
-    user: { uid: string; bid: string; role: Role };
+    user: { uid: string; bid: string; role: Role; plan: PlanId };
   }
 }
 declare module 'fastify' {
@@ -23,7 +26,7 @@ declare module 'fastify' {
   }
 }
 
-export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: string; logger?: boolean }) {
+export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: string; adminKey?: string; logger?: boolean }) {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
   await app.register(cors, { origin: opts.corsOrigin ?? '*' });
   await app.register(compress, { global: true, threshold: 1024 });
@@ -36,15 +39,17 @@ export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: s
       return reply.code(401).send({ error: 'Please log in again.' });
     }
     // Role and access are read fresh on every request, so a role change or a switched-off staff member takes effect at once.
-    const { rows } = await opts.db.query<{ role: string; active: boolean; business_id: string }>(
-      'SELECT role, active, business_id FROM users WHERE id = $1',
+    const { rows } = await opts.db.query<{ role: string; active: boolean; business_id: string; created_at: string; plan: string; plan_until: string | null }>(
+      'SELECT u.role, u.active, u.business_id, u.created_at, b.plan, b.plan_until FROM users u JOIN businesses b ON b.id = u.business_id WHERE u.id = $1',
       [req.user.uid],
     );
     const user = rows[0];
     if (!user || !user.active || user.business_id !== req.user.bid) {
       return reply.code(401).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
     }
-    req.user = { uid: req.user.uid, bid: req.user.bid, role: asRole(user.role) };
+    const plan = effectivePlan(user);
+    if (!(await hasSeat(opts.db, { ...user, plan }))) return reply.code(401).send({ error: NO_SEAT });
+    req.user = { uid: req.user.uid, bid: req.user.bid, role: asRole(user.role), plan };
   });
 
   app.decorate('ownerOnly', async (req: FastifyRequest, reply: FastifyReply) => {
@@ -64,5 +69,6 @@ export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: s
   await app.register(authRoutes, { db: opts.db });
   await app.register(syncRoutes, { db: opts.db });
   await app.register(staffRoutes, { db: opts.db });
+  await app.register(adminRoutes, { db: opts.db, adminKey: opts.adminKey ?? '' });
   return app;
 }

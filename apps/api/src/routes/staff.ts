@@ -4,6 +4,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import type { Db } from '../db.js';
 import { phone, pin } from './auth.js';
+import { hasFeature, nextPlanWith, planFor, planOf, upgradeNote, type PlanId } from '../plans.js';
+import { loginsInUse } from '../seats.js';
 
 const staffRole = z.enum(['manager', 'cashier', 'storekeeper'], { message: 'Pick manager, cashier or storekeeper' });
 const addBody = z.object({ name: z.string().trim().min(1, 'Enter a name').max(100), phone, role: staffRole, pin });
@@ -12,6 +14,22 @@ const changeBody = z
   .partial();
 
 const COLUMNS = 'id, name, phone, role, active, created_at';
+
+/** Why the plan stops this staff change, or nothing when it is allowed. */
+async function planStops(db: Db, businessId: string, plan: PlanId, change: { role?: string; switchingOn: boolean }): Promise<string | null> {
+  if (change.role && change.role !== 'cashier' && !hasFeature(plan, 'staff_roles')) {
+    return upgradeNote('the manager and storekeeper roles', planFor('staff_roles'));
+  }
+  if (change.switchingOn) {
+    const limit = planOf(plan).logins;
+    if ((await loginsInUse(db, businessId)) >= limit) {
+      const next = nextPlanWith(plan, (p) => p.logins > limit);
+      const have = limit === 1 ? 'Your plan has 1 login, for the owner.' : `Your plan has ${limit} logins and they are all in use.`;
+      return next ? `${have} ${upgradeNote('more staff logins', next)}` : `${have} Switch someone off to add another.`;
+    }
+  }
+  return null;
+}
 
 /** The owner adds staff, gives each a role and a starting PIN, and can switch anyone off. */
 export async function staffRoutes(app: FastifyInstance, opts: { db: Db }) {
@@ -30,6 +48,8 @@ export async function staffRoutes(app: FastifyInstance, opts: { db: Db }) {
     const body = addBody.parse(req.body);
     const taken = await db.query('SELECT 1 FROM users WHERE phone = $1', [body.phone]);
     if (taken.rows.length) return reply.code(409).send({ error: 'This phone number already has a Bizsolve account. Use another number.' });
+    const stop = await planStops(db, req.user.bid, req.user.plan, { role: body.role, switchingOn: true });
+    if (stop) return reply.code(403).send({ error: stop });
     const now = Date.now();
     const id = randomUUID();
     await db.query(
@@ -43,12 +63,17 @@ export async function staffRoutes(app: FastifyInstance, opts: { db: Db }) {
   app.patch('/staff/:id', guard, async (req, reply) => {
     const id = z.string().uuid().parse((req.params as { id: string }).id);
     const body = changeBody.parse(req.body);
-    const found = await db.query<{ role: string }>('SELECT role FROM users WHERE id = $1 AND business_id = $2', [id, req.user.bid]);
+    const found = await db.query<{ role: string; active: boolean }>('SELECT role, active FROM users WHERE id = $1 AND business_id = $2', [id, req.user.bid]);
     const target = found.rows[0];
     if (!target) return reply.code(404).send({ error: 'Staff member not found.' });
     if (target.role === 'owner' && (body.role !== undefined || body.active !== undefined)) {
       return reply.code(400).send({ error: "The owner's role cannot be changed or switched off." });
     }
+    const stop = await planStops(db, req.user.bid, req.user.plan, {
+      role: body.role !== undefined && body.role !== target.role ? body.role : undefined,
+      switchingOn: body.active === true && !target.active,
+    });
+    if (stop) return reply.code(403).send({ error: stop });
 
     const sets: string[] = [];
     const values: unknown[] = [];

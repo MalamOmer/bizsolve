@@ -5,7 +5,8 @@ import { Page } from '../components';
 import { db } from '../lib/db';
 import { dateTime } from '../lib/dates';
 import { usePendingCount } from '../lib/queries';
-import { can, loadSession, ROLE_LABEL, roleOf } from '../lib/session';
+import { can, has, loadSession, planId, ROLE_LABEL, roleOf } from '../lib/session';
+import { planOf } from '../lib/plans';
 import { syncNow } from '../lib/sync';
 
 export function More({ onLogout }: { onLogout: () => void }) {
@@ -29,8 +30,8 @@ export function More({ onLogout }: { onLogout: () => void }) {
   return (
     <Page title="More">
       <ul className="list card">
-        {can('money') && <li><Link to="/money"><span>Money and cash book</span><span>›</span></Link></li>}
-        {can('reports') && <li><Link to="/reports"><span>Reports</span><span>›</span></Link></li>}
+        {can('money') && <li><Link to="/money"><span>Money and cash book</span><span>{has('money') ? '›' : <small className="lock">BizBasic</small>}</span></Link></li>}
+        {can('reports') && <li><Link to="/reports"><span>Reports</span><span>{has('reports') ? '›' : <small className="lock">BizBasic</small>}</span></Link></li>}
         {can('expenses') && <li><Link to="/expenses"><span>Expenses</span><span>›</span></Link></li>}
         <li><Link to="/stock"><span>Stock</span><span>›</span></Link></li>
         {can('staff') && <li><Link to="/staff"><span>Staff and roles</span><span>›</span></Link></li>}
@@ -38,6 +39,7 @@ export function More({ onLogout }: { onLogout: () => void }) {
       <section className="card">
         <h2>{session?.business.name}</h2>
         <p className="muted">{session?.user.name} · {ROLE_LABEL[roleOf(session)]} · {session?.user.phone}</p>
+        <Link to="/plan" className="line wide"><span>Plan: <strong>{planOf(planId(session)).name}</strong></span><span>See plans ›</span></Link>
       </section>
       <section className="card">
         <h2>Backup</h2>

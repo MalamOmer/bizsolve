@@ -14,6 +14,7 @@ async function setup() {
     payload: { phone: '08031110000', email: 'owner@example.com', pin: '1234', ownerName: 'Aisha', businessName: 'Aisha Provisions' },
   });
   assert.equal(reg.statusCode, 201, reg.body);
+  await db.query("UPDATE businesses SET plan = 'super'");
   return { app, db, owner: reg.json().token as string };
 }
 

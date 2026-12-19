@@ -38,6 +38,7 @@ export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
     // Shops seeded before staff logins existed get their sample staff now.
     const staff = await db.query('SELECT 1 FROM users WHERE phone = $1', ['+234' + DEMO_STAFF[0]!.phone.slice(1)]);
     if (!staff.rows.length) {
+      await db.query("UPDATE businesses SET plan = 'premium' WHERE id = (SELECT business_id FROM users WHERE phone = $1)", [phone]);
       const login = await app.inject({ method: 'POST', url: '/auth/login', payload: DEMO_LOGIN });
       if (login.statusCode === 200) await seedDemoStaff(app, login.json().token);
     }
@@ -59,6 +60,8 @@ export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
   if (reg.statusCode === 409) return; // another server added it at the same moment
   if (reg.statusCode !== 201) throw new Error(`demo sign up failed: ${reg.body}`);
   const token = reg.json().token as string;
+  // The sample shop shows everything, so it is on BizPremium.
+  await db.query("UPDATE businesses SET plan = 'premium' WHERE id = $1", [reg.json().business.id]);
   await seedDemoStaff(app, token);
 
   const now = Date.now();

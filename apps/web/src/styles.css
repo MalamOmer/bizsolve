@@ -115,3 +115,11 @@ details summary { font-weight: 600; cursor: pointer; }
 
 .daybar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .daybar strong { flex: 1; text-align: center; }
+
+/* Plans */
+.plan.on { outline: 2px solid var(--green, #1b7a4b); }
+.plan .line h2 { margin: 0; }
+.ticks { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.ticks li { padding: 0.2rem 0 0.2rem 1.4rem; position: relative; }
+.ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--green, #1b7a4b); }
+.lock { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--amber-soft); color: var(--ink); }

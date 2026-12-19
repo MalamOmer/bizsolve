@@ -4,7 +4,7 @@ import { startOf } from '../lib/dates';
 import { naira } from '../lib/money';
 import { useBalances, useItems, useJournal, useMoneyAccounts, useStock, useSummary } from '../lib/queries';
 import { balances as ledgerBalances } from '../lib/ledger';
-import { can, loadSession } from '../lib/session';
+import { can, has, loadSession } from '../lib/session';
 
 export function Home() {
   const session = loadSession();
@@ -43,7 +43,7 @@ export function Home() {
         </section>
       )}
 
-      {can('money') && (
+      {can('money') && has('money') && (
         <Link to="/money" className="card row-link">
           <span>Money you have <small className="muted">cash, bank and POS</small></span>
           <strong className={money < 0 ? 'bad' : ''}>{naira(money)}</strong>

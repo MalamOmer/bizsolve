@@ -1,12 +1,33 @@
 import { type ReactNode } from 'react';
-import { Navigate, NavLink, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { useMoneyAccounts, usePendingCount } from './lib/queries';
 import { kindsFor } from './lib/ledger';
-import { can, type Permission } from './lib/session';
+import { can, has, type Permission } from './lib/session';
+import { FEATURE_LABEL, planFor, type Feature } from './lib/plans';
+import { naira } from './lib/money';
 
-/** Shows a screen only to roles that may use it, and sends everyone else home. */
-export function Need({ permission, children }: { permission: Permission; children: ReactNode }) {
-  return can(permission) ? <>{children}</> : <Navigate to="/" replace />;
+/**
+ * Shows a screen only to roles that may use it, and sends everyone else home.
+ * With a feature, a plan without it shows which plan opens the screen.
+ */
+export function Need({ permission, feature, children }: { permission: Permission; feature?: Feature; children: ReactNode }) {
+  if (!can(permission)) return <Navigate to="/" replace />;
+  if (feature && !has(feature)) return <Locked feature={feature} />;
+  return <>{children}</>;
+}
+
+/** A screen the business's plan does not include yet. */
+export function Locked({ feature }: { feature: Feature }) {
+  const plan = planFor(feature);
+  return (
+    <Page title={FEATURE_LABEL[feature]} back>
+      <section className="card center">
+        <h2>This is part of {plan.name}</h2>
+        <p>{plan.name} is {naira(plan.price)} a month and keeps everything you have recorded.</p>
+        <Link to="/plan" className="btn primary block">See the plans</Link>
+      </section>
+    </Page>
+  );
 }
 
 const paths: Record<string, string> = {

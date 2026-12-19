@@ -1,16 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Choice, Empty, Field, Page } from '../components';
+import { naira } from '../lib/money';
+import { nextPlanWith, planFor, planOf } from '../lib/plans';
 import { api } from '../lib/api';
-import { loadSession, ROLE_HELP, ROLE_LABEL, type Role } from '../lib/session';
+import { has, loadSession, planId, ROLE_HELP, ROLE_LABEL, type Role } from '../lib/session';
 
 type StaffRole = Exclude<Role, 'owner'>;
 interface Member { id: string; name: string; phone: string; role: Role; active: boolean }
 
-const ROLE_OPTIONS: [StaffRole, string][] = [
+const ALL_ROLES: [StaffRole, string][] = [
   ['cashier', 'Cashier'],
   ['storekeeper', 'Storekeeper'],
   ['manager', 'Manager'],
 ];
+
+/** Manager and storekeeper come with BizSuper; before that every staff member is a cashier. */
+function roleOptions(): [StaffRole, string][] {
+  return has('staff_roles') ? ALL_ROLES : ALL_ROLES.slice(0, 1);
+}
 
 /** Shows 0803 123 4567 instead of +2348031234567. */
 function localPhone(p: string): string {
@@ -40,10 +48,23 @@ export function Staff() {
     setStaff((list) => (list ?? []).map((x) => (x.id === m.id ? m : x)));
   }
 
+  const plan = planOf(planId());
+  const inUse = (staff ?? []).filter((m) => m.active).length;
+  const full = staff !== null && inUse >= plan.logins;
+  const next = nextPlanWith(plan.id, (p) => p.logins > plan.logins);
+  const rolesPlan = planFor('staff_roles');
+
   return (
-    <Page title="Staff" back action={<button className="btn small primary" onClick={() => setAdding(!adding)}>+ Staff</button>}>
+    <Page title="Staff" back action={full ? undefined : <button className="btn small primary" onClick={() => setAdding(!adding)}>+ Staff</button>}>
       <p className="muted">Each person logs in on their own phone with their phone number and PIN. You can see who made each sale.</p>
-      {adding && <AddStaff token={token} onAdded={(m) => { setStaff((l) => [...(l ?? []), m]); setAdding(false); }} />}
+      {staff && (
+        <p className="role-note">
+          {inUse} of {plan.logins} {plan.logins === 1 ? 'login' : 'logins'} in use on {plan.name}.
+          {full && next && <> <Link to="/plan">Move to {next.name}</Link> ({naira(next.price)} a month) to add staff.</>}
+          {!has('staff_roles') && <> Every staff member is a cashier until {rolesPlan.name}.</>}
+        </p>
+      )}
+      {adding && !full && <AddStaff token={token} onAdded={(m) => { setStaff((l) => [...(l ?? []), m]); setAdding(false); }} />}
       {error && <p className="error">{error}</p>}
       {staff && staff.length <= 1 && !adding && <Empty>Add a cashier or storekeeper so they can work without your PIN.</Empty>}
       <ul className="list card">
@@ -96,7 +117,7 @@ function AddStaff({ token, onAdded }: { token?: string; onAdded: (m: Member) => 
         <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0803 123 4567" required />
       </Field>
       <Field label="What do they do?" hint={ROLE_HELP[role]}>
-        <Choice value={role} onChange={setRole} options={ROLE_OPTIONS} />
+        <Choice value={role} onChange={setRole} options={roleOptions()} />
       </Field>
       <Field label="Starting PIN" hint="Tell them this PIN in person. You can change it later.">
         <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="4 digits" required minLength={4} />
@@ -132,7 +153,7 @@ function EditStaff({ token, member, onSaved }: { token?: string; member: Member;
       {member.active && (
         <>
           <Field label="Role" hint={ROLE_HELP[member.role as StaffRole]}>
-            <Choice value={member.role as StaffRole} options={ROLE_OPTIONS} onChange={(role) => change({ role }, `${member.name} is now ${ROLE_LABEL[role].toLowerCase()}.`)} />
+            <Choice value={member.role as StaffRole} options={roleOptions()} onChange={(role) => change({ role }, `${member.name} is now ${ROLE_LABEL[role].toLowerCase()}.`)} />
           </Field>
           <Field label="New PIN">
             <div className="row">

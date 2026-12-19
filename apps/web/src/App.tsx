@@ -12,6 +12,7 @@ import { ItemDetail, ItemForm, StockList } from './screens/Stock';
 import { CustomerDetail, Debts } from './screens/Debts';
 import { ExpenseForm, ExpenseList } from './screens/Expenses';
 import { Reports } from './screens/Reports';
+import { Plans } from './screens/Plans';
 import { More } from './screens/More';
 import { Staff } from './screens/Staff';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
@@ -45,7 +46,7 @@ export function App() {
   if (!unlocked) return <Lock session={session} onUnlock={() => setUnlocked(true)} onLogout={logout} />;
 
   return (
-    <BrowserRouter key={session.user.role}>
+    <BrowserRouter key={`${session.user.role}-${session.business.plan ?? "free"}`}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/sell" element={<Need permission="sell"><Sell /></Need>} />
@@ -58,12 +59,13 @@ export function App() {
         <Route path="/debts/:id" element={<Need permission="debts"><CustomerDetail /></Need>} />
         <Route path="/expenses" element={<Need permission="expenses"><ExpenseList /></Need>} />
         <Route path="/expenses/new" element={<Need permission="expenses"><ExpenseForm /></Need>} />
-        <Route path="/reports" element={<Need permission="reports"><Reports /></Need>} />
-        <Route path="/money" element={<Need permission="money"><MoneyHome /></Need>} />
-        <Route path="/money/book/:id" element={<Need permission="money"><CashBookScreen /></Need>} />
-        <Route path="/money/move/:kind" element={<Need permission="money"><MoneyMoveForm /></Need>} />
-        <Route path="/money/account/new" element={<Need permission="money"><AccountForm /></Need>} />
-        <Route path="/money/account/:id" element={<Need permission="money"><AccountForm /></Need>} />
+        <Route path="/reports" element={<Need permission="reports" feature="reports"><Reports /></Need>} />
+        <Route path="/plan" element={<Plans />} />
+        <Route path="/money" element={<Need permission="money" feature="money"><MoneyHome /></Need>} />
+        <Route path="/money/book/:id" element={<Need permission="money" feature="money"><CashBookScreen /></Need>} />
+        <Route path="/money/move/:kind" element={<Need permission="money" feature="money"><MoneyMoveForm /></Need>} />
+        <Route path="/money/account/new" element={<Need permission="money" feature="money"><AccountForm /></Need>} />
+        <Route path="/money/account/:id" element={<Need permission="money" feature="money"><AccountForm /></Need>} />
         <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -16,6 +16,7 @@ test('selling: split payment, discount, channel, cancel and returns follow the r
     payload: { phone: '08033330000', email: 'sell@example.com', pin: '1234', ownerName: 'Zainab', businessName: 'Zainab Fabrics' },
   });
   const owner = reg.json().token as string;
+  await db.query("UPDATE businesses SET plan = 'super'");
   await app.inject({ method: 'POST', url: '/staff', headers: auth(owner), payload: { name: 'Sani', phone: '08033330001', role: 'cashier', pin: '5555' } });
   const cashier = (await app.inject({ method: 'POST', url: '/auth/login', payload: { phone: '08033330001', pin: '5555' } })).json().token as string;
   const push = (token: string, changes: unknown[]) => app.inject({ method: 'POST', url: '/sync/push', headers: auth(token), payload: { changes } });

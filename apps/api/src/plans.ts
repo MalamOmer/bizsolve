@@ -1,0 +1,89 @@
+/**
+ * Bizsolve plans. Each paid plan has everything in the plan before it.
+ * The web app keeps a copy of this table in apps/web/src/lib/plans.ts; a web test checks the two match.
+ */
+export const PLAN_IDS = ['free', 'basic', 'super', 'premium'] as const;
+export type PlanId = (typeof PLAN_IDS)[number];
+
+export const FEATURES = [
+  // Free: the five everyday tools.
+  'sell', 'stock', 'debts', 'expenses', 'dashboard',
+  // BizBasic
+  'money', 'reports', 'low_stock_alerts', 'customer_statements', 'whatsapp_reminders', 'receipt_branding', 'daily_summary',
+  // BizSuper
+  'staff_roles', 'invoices', 'suppliers', 'sales_by_staff', 'wholesale_prices', 'barcode', 'import_export', 'full_reports',
+  // BizPremium
+  'accountant_access', 'payroll', 'vat', 'branches', 'online_shop', 'priority_support',
+] as const;
+export type Feature = (typeof FEATURES)[number];
+
+export interface Plan {
+  id: PlanId;
+  name: string;
+  /** Monthly price in kobo. */
+  price: number;
+  /** Logins, the owner included. */
+  logins: number;
+  /** Products in the stock list. Infinity means no limit. */
+  products: number;
+  /** Features this plan adds to the plan before it. */
+  adds: readonly Feature[];
+}
+
+export const PLANS: readonly Plan[] = [
+  { id: 'free', name: 'Free', price: 0, logins: 1, products: 50, adds: ['sell', 'stock', 'debts', 'expenses', 'dashboard'] },
+  {
+    id: 'basic', name: 'BizBasic', price: 300_000, logins: 2, products: 500,
+    adds: ['money', 'reports', 'low_stock_alerts', 'customer_statements', 'whatsapp_reminders', 'receipt_branding', 'daily_summary'],
+  },
+  {
+    id: 'super', name: 'BizSuper', price: 500_000, logins: 5, products: 2000,
+    adds: ['staff_roles', 'invoices', 'suppliers', 'sales_by_staff', 'wholesale_prices', 'barcode', 'import_export', 'full_reports'],
+  },
+  {
+    id: 'premium', name: 'BizPremium', price: 1_000_000, logins: 10, products: Infinity,
+    adds: ['accountant_access', 'payroll', 'vat', 'branches', 'online_shop', 'priority_support'],
+  },
+];
+
+export function planOf(id: string): Plan {
+  return PLANS.find((p) => p.id === id) ?? PLANS[0]!;
+}
+
+/** Every feature a plan has, its own and those of the plans below it. */
+export function featuresOf(id: PlanId): Feature[] {
+  const out: Feature[] = [];
+  for (const p of PLANS) {
+    out.push(...p.adds);
+    if (p.id === id) break;
+  }
+  return out;
+}
+
+export function hasFeature(id: PlanId, feature: Feature): boolean {
+  return featuresOf(id).includes(feature);
+}
+
+/** The plan in force: a paid plan whose time has run out falls back to Free. Records are never removed. */
+export function effectivePlan(business: { plan?: string | null; plan_until?: number | string | null }, now = Date.now()): PlanId {
+  const id = planOf(business.plan ?? 'free').id;
+  if (id === 'free') return id;
+  const until = business.plan_until == null ? null : Number(business.plan_until);
+  return until !== null && until < now ? 'free' : id;
+}
+
+/** Words for the owner when the plan stops something, naming the plan that allows it. */
+export function upgradeNote(what: string, plan: Plan): string {
+  return `Move to ${plan.name} (₦${(plan.price / 100).toLocaleString('en-NG')} a month) for ${what}.`;
+}
+
+/** The cheapest plan with more of a limit than the plan given. */
+export function nextPlanWith(current: PlanId, more: (p: Plan) => boolean): Plan | undefined {
+  const i = PLANS.findIndex((p) => p.id === current);
+  return PLANS.slice(i + 1).find(more);
+}
+
+/** The cheapest plan that has a feature, to tell the owner what to move to. */
+export function planFor(feature: Feature): Plan {
+  return PLANS.find((p) => p.adds.includes(feature)) ?? PLANS[PLANS.length - 1]!;
+}

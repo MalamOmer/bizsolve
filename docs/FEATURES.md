@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **21 done**, **24 partly done** and **30 still to build**.
+Of the 75 launch features, the code in this repository has **22 done**, **24 partly done** and **29 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -314,7 +314,7 @@ Of the 75 launch features, the code in this repository has **21 done**, **24 par
 | 1 | Notifications | To build | Low stock shows in the app today; push, WhatsApp, SMS and email alerts are to build. |
 | 1 | Help and support | To build |  |
 | 1 | Privacy controls | To build | Consent at sign up, data download and account deletion are to build. |
-| 1 | Bizsolve plans and limits | To build | Plan limits are to build; paid subscription billing itself is phase 2. |
+| 1 | Bizsolve plans and limits | Done | Free, BizBasic, BizSuper and BizPremium with limits on logins, roles, products and money accounts, checked on the server. See PLANS.md. Paying in the app is phase 2. |
 | 1 | Bizsolve admin console | To build |  |
 | 2 | Quick sale screen | Done | Tap items or type an amount, see the total, choose how it was paid. |
 | 2 | Sales from any channel | To build |  |

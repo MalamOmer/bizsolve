@@ -5,7 +5,7 @@ import { seedDemo } from './demo.js';
 
 const db = await openDb(config);
 await migrate(db);
-const app = await buildApp({ db, jwtSecret: config.jwtSecret, corsOrigin: config.corsOrigin, logger: true });
+const app = await buildApp({ db, jwtSecret: config.jwtSecret, corsOrigin: config.corsOrigin, adminKey: config.adminKey, logger: true });
 if (config.seedDemo) await seedDemo(app, db);
 await app.listen({ port: config.port, host: config.host });
 
