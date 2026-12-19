@@ -63,6 +63,20 @@ Two choices keep the numbers honest:
 
 Because sales, sale items, stock moves and payments are only ever added (corrections are new records or soft deletes), real conflicts are rare and last write wins is safe for the few editable records (items, customers, expenses).
 
+## Multi-tenancy: one workspace per business
+
+Bizsolve is one system shared by many businesses. Each business that signs up is a tenant with its own workspace, dashboard and data. One database holds all tenants (shared schema), which keeps hosting cheap, and three layers keep their data apart:
+
+1. **The token decides the business.** At sign up the API creates a `businesses` row and an owner. The login token carries that `business_id`. Every read and write uses the id from the token; a `business_id` sent by the phone is ignored and overwritten.
+2. **Every query filters by business.** Every synced table has a `business_id` column and index. Pull queries filter by it, and an upsert only updates a row that already belongs to the same business.
+3. **The database enforces it.** PostgreSQL row level security (`migrations/002_tenant_isolation.sql`) is switched on and forced for every business table. The API runs each sync inside `withTenant()`, which sets `app.business_id` for that transaction and switches to the limited `bizsolve_app` role. Even a query written with no business filter, or a bug, cannot read or change another business's rows.
+
+On the phone, the app keeps one workspace at a time. Logging in as a different business clears the previous business's local records first.
+
+The automated tests check all of this: two businesses sign up, each pushes records, and the tests confirm that neither can pull, overwrite or insert into the other's data, at both the API and the database level.
+
+Later, staff join an existing business as users with the same `business_id` and a staff role, and an owner with several businesses picks one at login. Large customers that need their own database can be moved to a separate database without code changes, since every row already carries its business id.
+
 ## Auth and security
 
 - Register: phone, business name, business type, owner name, PIN. The server creates the business and owner, and returns a token.

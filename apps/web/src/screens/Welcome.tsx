@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
+import { db, getMeta, setMeta } from '../lib/db';
 import { hashPin, saveSession, type Session } from '../lib/session';
 import { Choice, Field } from '../components';
 
@@ -31,6 +32,10 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
     try {
       const body = mode === 'register' ? { phone, pin, ownerName, businessName, businessType } : { phone, pin };
       const res = await api<Omit<Session, 'pinCheck'>>(`/auth/${mode}`, { body });
+      // One phone, one workspace: if this phone held another business's records, clear them first.
+      const previous = await getMeta<string | null>('business_id', null);
+      if (previous && previous !== res.business.id) await Promise.all(db.tables.map((t) => t.clear()));
+      await setMeta('business_id', res.business.id);
       const session = { ...res, pinCheck: await hashPin(pin, res.user.id) };
       saveSession(session);
       onReady(session);

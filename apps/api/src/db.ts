@@ -5,6 +5,8 @@ import path from 'node:path';
 /** The small slice of a database client the API needs. Works with node-postgres and PGlite. */
 export interface Db {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
+  /** Runs several SQL statements with no parameters (used for migrations). */
+  exec(sql: string): Promise<void>;
   transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
@@ -15,6 +17,9 @@ export async function openDb(opts: { databaseUrl: string; pgliteDir: string }): 
     const pool = new pg.default.Pool({ connectionString: opts.databaseUrl });
     const wrap = (client: { query: Function }): Db => ({
       query: async (sql, params) => (client.query as any)(sql, params),
+      exec: async (sql) => {
+        await (client.query as any)(sql);
+      },
       transaction: async () => {
         throw new Error('nested transactions are not supported');
       },
@@ -22,6 +27,9 @@ export async function openDb(opts: { databaseUrl: string; pgliteDir: string }): 
     });
     return {
       query: async (sql, params) => pool.query(sql, params as any[]) as any,
+      exec: async (sql) => {
+        await pool.query(sql);
+      },
       transaction: async (fn) => {
         const client = await pool.connect();
         try {
@@ -45,10 +53,16 @@ export async function openDb(opts: { databaseUrl: string; pgliteDir: string }): 
   await lite.waitReady;
   return {
     query: async (sql, params) => (await lite.query(sql, params)) as any,
+    exec: async (sql) => {
+      await lite.exec(sql);
+    },
     transaction: (fn) =>
       lite.transaction(async (tx) =>
         fn({
           query: async (sql, params) => (await tx.query(sql, params)) as any,
+          exec: async (sql) => {
+            await tx.exec(sql);
+          },
           transaction: async () => {
             throw new Error('nested transactions are not supported');
           },
@@ -69,18 +83,9 @@ export async function migrate(db: Db): Promise<void> {
     if (done.has(file)) continue;
     const sql = await readFile(path.join(dir, file), 'utf8');
     await db.transaction(async (tx) => {
-      for (const statement of splitSql(sql)) await tx.query(statement);
+      await tx.exec(sql);
       await tx.query('INSERT INTO schema_migrations (name, applied_at) VALUES ($1, $2)', [file, Date.now()]);
     });
   }
 }
 
-function splitSql(sql: string): string[] {
-  return sql
-    .split('\n')
-    .filter((line) => !line.trim().startsWith('--'))
-    .join('\n')
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean);
-}

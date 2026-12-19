@@ -20,6 +20,7 @@
 | Expenses with simple categories | Done |
 | Dashboard and report for today, this week and this month (sales, cost, expenses, profit, best sellers) | Done |
 | Offline storage in the phone and two way sync with the server | Done |
+| Multi-tenant: each business gets its own workspace, enforced by the API and by PostgreSQL row level security | Done |
 | Staff accounts, invoices, suppliers, Bluetooth printing, local languages | Next (see features) |
 
 ## Project layout
@@ -52,7 +53,7 @@ To see offline mode, record a few sales, switch off the network (or set the brow
 ## Tests and build
 
 ```bash
-npm test          # API tests: phone numbers, login, sync rules, business isolation
+npm test          # API tests: phone numbers, login, sync rules, business isolation at API and database level
 npm run build     # type checks and builds both apps
 ```
 

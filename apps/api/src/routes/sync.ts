@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db.js';
+import { withTenant } from '../tenant.js';
 import { selectColumns, syncTableNames, syncTables, type SyncTable } from '../sync-tables.js';
 
 const MAX_PUSH = 200;
@@ -25,7 +26,7 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
     const rejected: { id: unknown; table: string; error: string }[] = [];
     let applied = 0;
 
-    await db.transaction(async (tx) => {
+    await withTenant(db, businessId, async (tx) => {
       for (const change of changes) {
         const parsed = syncTables[change.table].safeParse(change.row);
         if (!parsed.success) {
@@ -44,8 +45,16 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
           WHERE ${change.table}.business_id = EXCLUDED.business_id
             AND ${change.table}.updated_at <= EXCLUDED.updated_at
           RETURNING id`;
-        const res = await tx.query(sql, values);
-        if (res.rows.length) applied++;
+        // A savepoint per record, so one refused record does not undo the rest of the batch.
+        await tx.query('SAVEPOINT rec');
+        try {
+          const res = await tx.query(sql, values);
+          await tx.query('RELEASE SAVEPOINT rec');
+          if (res.rows.length) applied++;
+        } catch {
+          await tx.query('ROLLBACK TO SAVEPOINT rec');
+          rejected.push({ id: row.id, table: change.table, error: 'not allowed' });
+        }
       }
     });
 
@@ -63,7 +72,9 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
          FROM (SELECT ${selectColumns(t)} FROM ${t} WHERE business_id = $1 AND server_seq > $2) x`,
     );
     const sql = `${parts.join(' UNION ALL ')} ORDER BY server_seq LIMIT ${PULL_LIMIT}`;
-    const { rows } = await db.query<{ tbl: SyncTable; server_seq: string | number; data: any }>(sql, [businessId, since]);
+    const { rows } = await withTenant(db, businessId, (tx) =>
+      tx.query<{ tbl: SyncTable; server_seq: string | number; data: any }>(sql, [businessId, since]),
+    );
 
     const changes: Record<string, unknown[]> = {};
     let cursor = since;

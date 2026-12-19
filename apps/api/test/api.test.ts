@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { buildApp } from '../src/app.js';
 import { migrate, openDb } from '../src/db.js';
 import { normalisePhone } from '../src/routes/auth.js';
+import { withTenant } from '../src/tenant.js';
 
 async function setup() {
   const db = await openDb({ databaseUrl: '', pgliteDir: 'memory' });
@@ -61,6 +62,7 @@ test('sync push and pull, newer wins, businesses are isolated', async () => {
   // Business B cannot overwrite business A's record.
   res = await app.inject({ method: 'POST', url: '/sync/push', headers: auth(tokenB), payload: { changes: [{ table: 'items', row: { ...item, name: 'hacked', updated_at: 99 } }] } });
   assert.equal(res.json().applied, 0);
+  assert.equal(res.json().rejected.length, 1);
 
   res = await app.inject({ method: 'GET', url: '/sync/pull?since=0', headers: auth(tokenA) });
   const pulled = res.json();
@@ -78,6 +80,45 @@ test('sync push and pull, newer wins, businesses are isolated', async () => {
 
   const unauth = await app.inject({ method: 'GET', url: '/sync/pull' });
   assert.equal(unauth.statusCode, 401);
+  await app.close();
+  await db.close();
+});
+
+test('each business is its own workspace, enforced by the database too', async () => {
+  const { app, db } = await setup();
+  const tokenA = await register(app, '08031000001');
+  const tokenB = await register(app, '08031000002');
+  const bizOf = async (t: string) => (await app.inject({ method: 'GET', url: '/me', headers: { authorization: `Bearer ${t}` } })).json().business.id as string;
+  const [bizA, bizB] = [await bizOf(tokenA), await bizOf(tokenB)];
+  assert.notEqual(bizA, bizB);
+
+  // Business A records a sale; business B records an expense.
+  const saleId = randomUUID();
+  await app.inject({ method: 'POST', url: '/sync/push', headers: { authorization: `Bearer ${tokenA}` }, payload: { changes: [
+    { table: 'sales', row: { id: saleId, receipt_no: 'A-1', total: 500000, paid: 500000, payment_method: 'cash', created_at: 1, updated_at: 1 } },
+  ] } });
+  await app.inject({ method: 'POST', url: '/sync/push', headers: { authorization: `Bearer ${tokenB}` }, payload: { changes: [
+    { table: 'expenses', row: { id: randomUUID(), category: 'Rent', amount: 100000, method: 'cash', spent_on: 1, created_at: 1, updated_at: 1 } },
+  ] } });
+
+  // Even a query with no business filter only sees the current business's rows.
+  const count = (bid: string, table: string) =>
+    withTenant(db, bid, async (tx) => Number((await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n));
+  assert.equal(await count(bizA, 'sales'), 1);
+  assert.equal(await count(bizB, 'sales'), 0);
+  assert.equal(await count(bizA, 'expenses'), 0);
+  assert.equal(await count(bizB, 'expenses'), 1);
+
+  // The database refuses to write a row into another business.
+  await assert.rejects(
+    withTenant(db, bizB, (tx) =>
+      tx.query(`INSERT INTO customers (id, business_id, name, created_at, updated_at, server_seq) VALUES ($1, $2, 'x', 1, 1, nextval('sync_seq'))`, [randomUUID(), bizA]),
+    ),
+  );
+  // Business B cannot change business A's sale, even by id.
+  const changed = await withTenant(db, bizB, (tx) => tx.query(`UPDATE sales SET total = 1 WHERE id = $1 RETURNING id`, [saleId]));
+  assert.equal(changed.rows.length, 0);
+
   await app.close();
   await db.close();
 });
