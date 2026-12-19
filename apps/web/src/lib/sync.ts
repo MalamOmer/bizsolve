@@ -25,6 +25,7 @@ async function checkRole(token: string): Promise<void> {
 }
 
 const BATCH = 200;
+const PUSH_BYTES = 1_200_000;
 let running: Promise<SyncResult> | null = null;
 
 export interface SyncResult { ok: boolean; pushed: number; pulled: number; error?: string }
@@ -48,20 +49,27 @@ async function doSync(): Promise<SyncResult> {
       const entries = await db.outbox.limit(BATCH).toArray();
       if (!entries.length) break;
       const changes = [];
+      const sent: typeof entries = [];
+      let size = 0;
       for (const e of entries) {
         const row = await db[e.table].get(e.id);
+        // Keep each request well under the server's 2 MB limit; receipt photos are large.
+        const rowSize = row ? JSON.stringify(row).length : 0;
+        if (sent.length && size + rowSize > PUSH_BYTES) break;
+        size += rowSize;
+        sent.push(e);
         if (row) changes.push({ table: e.table, row });
       }
       await api('/sync/push', { body: { changes }, token });
       // Only clear entries that were not edited again while we were sending.
       await db.transaction('rw', db.outbox, async () => {
-        for (const e of entries) {
+        for (const e of sent) {
           const current = await db.outbox.get(e.key);
           if (current && current.v === e.v) await db.outbox.delete(e.key);
         }
       });
       pushed += changes.length;
-      if (entries.length < BATCH) break;
+      if (sent.length === entries.length && entries.length < BATCH) break;
     }
 
     // 2. Check the role is still the same, then pull changes since our cursor.

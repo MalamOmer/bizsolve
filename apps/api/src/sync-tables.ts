@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Receipt photos are shrunk on the phone; this is the most the server keeps for one. */
+export const MAX_PHOTO = 160_000;
+
 const kobo = z.number().int().min(0).max(1e15);
 const ms = z.number().int().min(0);
 const text = (max = 200) => z.string().max(max);
@@ -90,6 +93,13 @@ export const syncTables = {
     account_id: accountId,
     note: text(500).default(''),
     spent_on: ms,
+    /** A small photo of the receipt, as a JPEG, PNG or WebP data URL. */
+    photo: z
+      .string()
+      .max(MAX_PHOTO, 'The receipt photo is too big.')
+      .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'The receipt photo must be a picture')
+      .nullable()
+      .optional(),
   }),
   sale_returns: z.object({
     ...base,

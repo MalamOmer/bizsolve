@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **52 done**, **15 partly done** and **8 still to build**.
+Of the 75 launch features, the code in this repository has **59 done**, **10 partly done** and **6 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -310,7 +310,7 @@ Of the 75 launch features, the code in this repository has **52 done**, **15 par
 | 1 | App lock | Partly done | PIN lock works offline. Fingerprint is to build. |
 | 1 | Multi-device sync | Done | Offline outbox with push and pull; tested with two phones on one business. |
 | 1 | Cloud backup and restore | Done | Every record syncs to the server and a new phone gets it all back at login. |
-| 1 | Data export | Partly done | The product list downloads as a CSV file that opens in Excel. Other lists, reports and PDF are to build. |
+| 1 | Data export | Done | Sales, items sold, expenses, customers with what they owe, debt payments and stock moves download as CSV files that open in Excel, on every plan. The product list exports too, and every report prints or saves as PDF. |
 | 1 | Notifications | To build | Low stock shows in the app today; push, WhatsApp, SMS and email alerts are to build. |
 | 1 | Help and support | To build |  |
 | 1 | Privacy controls | To build | Consent at sign up, data download and account deletion are to build. |
@@ -351,12 +351,12 @@ Of the 75 launch features, the code in this repository has **52 done**, **15 par
 | 6 | Cash book | Done | Day by day money in and out for each account or all accounts, with opening and closing balance. |
 | 6 | Expenses | Done | Ready categories including rent, transport, fuel or generator, electricity and salary. |
 | 6 | Other income | Done | Recorded from the Money screen and counted in profit. |
-| 6 | Receipt photo | To build |  |
+| 6 | Receipt photo | Done | Take or pick a photo of the receipt when recording an expense. The phone shrinks it to about 100 KB before it syncs. |
 | 6 | Debt book | Done | Who owes the business, person by person, and what the business owes each supplier. |
 | 6 | Money accounts | Done | Cash, Bank and POS made at sign up; add more with an opening balance. Sales, debt payments and expenses can pick the account. |
 | 6 | Moves between accounts | Done |  |
 | 6 | Owner money | Done | Money put in and taken out by the owner. |
-| 6 | Profit and loss | Partly done | Profit for today, this week and this month. Any chosen day and the year are to build. |
+| 6 | Profit and loss | Done | Today, this week, this month and any single day, compared with the period before. The whole year and any dates come with BizSuper. |
 | 6 | Full ledger behind the scenes | Done | Double entry built from every record on the phone, tested to balance. |
 | 7 | Customer records | Done | Name, phone, address, email and notes. On Android, customers can be added from the phone's contacts. |
 | 7 | Purchase history | Done | Each customer shows their sales and payments. |
@@ -366,14 +366,14 @@ Of the 75 launch features, the code in this repository has **52 done**, **15 par
 | 10 | TIN and CAC number | Done | Saved in Business details and printed on invoices, quotes and statements. |
 | 11 | WhatsApp catalogue link | To build |  |
 | 12 | Today dashboard | Done | Today's sales, profit, cash, transfer and POS, money owed, and money in all accounts. |
-| 12 | Sales over time | Partly done | Today, this week and this month. Year and comparison with the last period are to build. |
-| 12 | Best and worst sellers | Partly done | Best sellers work. Worst sellers are to build. |
+| 12 | Sales over time | Done | A bar chart by hour, day or month for every period, with the change from the period before. |
+| 12 | Best and worst sellers | Done | Best sellers with the profit on each, and slow sellers: items on the shelf that sold least or nothing. |
 | 12 | Sales by payment and channel | Done | Reports show sales by payment and by where they came from. |
-| 12 | Sales by staff | Partly done | Every sale, payment, expense and stock change records who made it. The report screen is to build. |
+| 12 | Sales by staff | Done | Sales, number of sales and profit for each staff member in any period (BizSuper). |
 | 12 | Stock report | Done | Stock on hand, low items, stock value, and a list of items to buy that can be shared on WhatsApp. |
 | 12 | Expense breakdown | Done | Reports show expenses by type for the period. |
-| 12 | Debtors and creditors | Partly done | Debtors and creditors with balances work. How long each debt has been open is to build. |
-| 12 | Daily WhatsApp summary | To build |  |
+| 12 | Debtors and creditors | Done | What each customer owes and for how many days, grouped by age (up to 30, 31 to 60, 61 to 90, over 90 days), and what the business owes each supplier. |
+| 12 | Daily WhatsApp summary | Partly done | One tap on the Reports screen sends the day's sales, profit, money in, debts and low stock on WhatsApp (BizBasic). Sending it by itself every evening comes with notifications. |
 | 13 | Hausa and English | To build | English only today. The app was written so text can be translated. |
 | 13 | Light, offline-first app | Partly done | Installable web app, about 123 KB to download, works offline on Android and the web. A Play Store package is to build. |
 | 13 | Naira and local formats | Done | Naira amounts in kobo, Nigerian dates and +234 phone numbers. |

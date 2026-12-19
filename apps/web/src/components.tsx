@@ -218,3 +218,31 @@ export function ScanButton({ onCode, label = 'Scan' }: { onCode: (code: string) 
     </>
   );
 }
+
+/**
+ * A simple bar chart for money over time. Bars only, with the highest value written above the chart
+ * and a few labels along the bottom so they do not crowd on a small phone.
+ */
+export function BarChart({ values, labels, format }: { values: number[]; labels: string[]; format: (v: number) => string }) {
+  const max = Math.max(0, ...values);
+  if (values.length === 0) return null;
+  const every = Math.ceil(values.length / 8);
+  const peak = values.indexOf(max);
+  return (
+    <figure className="chart" aria-label={`Sales over time. Highest: ${format(max)} at ${labels[peak] ?? ''}.`}>
+      <div className="chart-bars">
+        {values.map((v, i) => (
+          <div key={i} className="chart-col" title={`${labels[i]}: ${format(v)}`}>
+            <span className={`chart-bar ${v < 0 ? 'neg' : ''} ${i === peak && max > 0 ? 'peak' : ''}`} style={{ height: max > 0 ? `${Math.max(v > 0 ? 3 : 0, (Math.max(v, 0) / max) * 100)}%` : '0%' }} />
+          </div>
+        ))}
+      </div>
+      <div className="chart-axis" aria-hidden>
+        {labels.map((l, i) => (
+          <span key={i}>{i % every === 0 ? l : ''}</span>
+        ))}
+      </div>
+      <figcaption className="muted">{max > 0 ? `Best: ${labels[peak]}, ${format(max)}` : 'No sales in this period yet.'}</figcaption>
+    </figure>
+  );
+}

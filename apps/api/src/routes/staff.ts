@@ -44,6 +44,13 @@ export async function staffRoutes(app: FastifyInstance, opts: { db: Db }) {
     return { staff: rows };
   });
 
+  /** Names of everyone in the business, for the sales by staff report. Owner and manager only; no phone numbers. */
+  app.get('/team', { onRequest: [app.authenticate] }, async (req, reply) => {
+    if (req.user.role !== 'owner' && req.user.role !== 'manager') return reply.code(403).send({ error: 'Only the owner or a manager can see this.' });
+    const { rows } = await db.query('SELECT id, name, role, active FROM users WHERE business_id = $1 ORDER BY name', [req.user.bid]);
+    return { team: rows };
+  });
+
   app.post('/staff', guard, async (req, reply) => {
     const body = addBody.parse(req.body);
     const taken = await db.query('SELECT 1 FROM users WHERE phone = $1', [body.phone]);

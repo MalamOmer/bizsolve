@@ -181,3 +181,25 @@ input[type='color'] { height: 3rem; padding: 0.2rem; }
   .doc a { color: inherit; }
   .style-bold .doc-title, .style-bold .doc-lines th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Reports */
+.chart { margin: 0.9rem 0 0.4rem; }
+.chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--line); }
+.chart-col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.chart-bar { display: block; width: 100%; background: var(--green-soft); border-radius: 4px 4px 0 0; }
+.chart-bar.peak { background: var(--green); }
+.chart-axis { display: flex; gap: 3px; font-size: 0.7rem; color: var(--muted); margin-top: 0.25rem; }
+.chart-axis span { flex: 1; overflow: visible; white-space: nowrap; }
+.chart figcaption { font-size: 0.85rem; margin-top: 0.3rem; }
+.right { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+h2.sub { margin-top: 0.9rem; }
+@media print { .chart-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.owed-days { display: block; font-size: 0.8rem; }
+
+/* Receipt photos */
+.photo-pick { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.photo-pick img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.thumb { border: none; background: none; padding: 0; margin-right: 0.4rem; vertical-align: middle; cursor: pointer; }
+.thumb img { width: 32px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+.viewer { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; }
+.viewer img { max-width: 100%; max-height: 80vh; border-radius: 8px; }

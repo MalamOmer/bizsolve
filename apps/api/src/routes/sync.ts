@@ -17,6 +17,7 @@ const FEATURE_WORDS: Partial<Record<Feature, string>> = { money: 'money accounts
 
 const MAX_PUSH = 200;
 const PULL_LIMIT = 500;
+const PULL_BYTES = 2_500_000;
 
 const pushBody = z.object({
   changes: z
@@ -128,11 +129,17 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
 
     const changes: Record<string, unknown[]> = {};
     let cursor = since;
+    let size = 0;
+    let cut = false;
     for (const r of rows) {
       const data = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+      // Keep each answer small enough for slow networks and the host's response limit; receipt photos are large.
+      const rowSize = JSON.stringify(data).length;
+      if (size > 0 && size + rowSize > PULL_BYTES) { cut = true; break; }
+      size += rowSize;
       (changes[r.tbl] ??= []).push(data);
       cursor = Math.max(cursor, Number(r.server_seq));
     }
-    return { changes, cursor, hasMore: rows.length === PULL_LIMIT };
+    return { changes, cursor, hasMore: cut || rows.length === PULL_LIMIT };
   });
 }

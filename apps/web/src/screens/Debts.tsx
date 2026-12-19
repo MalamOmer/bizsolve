@@ -6,6 +6,8 @@ import { db, newId, save, type PayMethod } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { naira, toKobo } from '../lib/money';
 import { useBalances, useSupplierBalances } from '../lib/queries';
+import { liveSales } from '../lib/ledger';
+import { debtAges } from '../lib/reports';
 import { can, has, loadSession } from '../lib/session';
 
 export function Debts() {
@@ -21,6 +23,13 @@ export function Debts() {
   const total = owing.filter((c) => c.balance > 0).reduce((a, c) => a + c.balance, 0);
   const supplierBalances = useSupplierBalances();
   const iOwe = [...(supplierBalances?.values() ?? [])].filter((b) => b > 0).reduce((a, b) => a + b, 0);
+  // How many days each customer has owed, from the oldest sale not yet paid.
+  const days = useLiveQuery(async () => {
+    const sales = liveSales(await db.sales.toArray());
+    const ids = new Set(sales.map((x) => x.id));
+    const returns = (await db.sale_returns.toArray()).filter((r) => !r.deleted && r.method === 'credit' && ids.has(r.sale_id));
+    return new Map(debtAges(sales, (await db.payments.toArray()).filter((p) => !p.deleted), returns).map((a) => [a.customerId, a.days]));
+  });
 
   async function addCustomer(e: FormEvent) {
     e.preventDefault();
@@ -70,7 +79,7 @@ export function Debts() {
         {owing.map((c) => (
           <li key={c.id}>
             <Link to={`/debts/${c.id}`}>
-              <span>{c.name}</span>
+              <span>{c.name}{c.balance > 0 && days?.has(c.id) && <small className={`muted owed-days ${(days.get(c.id) ?? 0) > 90 ? 'bad' : ''}`}>{days.get(c.id) === 0 ? 'since today' : `${days.get(c.id)} days`}</small>}</span>
               <strong className={c.balance > 0 ? 'warn' : 'muted'}>{c.balance > 0 ? naira(c.balance) : 'Cleared'}</strong>
             </Link>
           </li>

@@ -57,7 +57,7 @@ export interface Invoice extends Synced {
 }
 export interface InvoiceItem extends Synced { invoice_id: string; item_id: string | null; name: string; qty: number; unit_price: number }
 export interface Payment extends Synced { customer_id: string; sale_id: string | null; amount: number; method: PayMethod; account_id?: string | null; note: string }
-export interface Expense extends Synced { category: string; amount: number; method: PayMethod; account_id?: string | null; note: string; spent_on: number }
+export interface Expense extends Synced { category: string; amount: number; method: PayMethod; account_id?: string | null; note: string; spent_on: number; photo?: string | null }
 export type AccountKind = 'cash' | 'bank' | 'pos' | 'mobile';
 export interface MoneyAccount extends Synced { name: string; kind: AccountKind; opening_balance: number; archived: boolean }
 export type MoneyMoveKind = 'transfer' | 'owner_in' | 'owner_out' | 'other_income';

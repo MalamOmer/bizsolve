@@ -8,6 +8,7 @@ import { usePendingCount } from '../lib/queries';
 import { can, has, loadSession, planId, ROLE_LABEL, roleOf } from '../lib/session';
 import { planOf } from '../lib/plans';
 import { syncNow } from '../lib/sync';
+import { downloadCsv, exportRows, EXPORTS } from '../lib/export';
 
 export function More({ onLogout }: { onLogout: () => void }) {
   const session = loadSession();
@@ -51,6 +52,17 @@ export function More({ onLogout }: { onLogout: () => void }) {
         <button className="btn primary" onClick={sync}>Sync now</button>
         {msg && <p>{msg}</p>}
       </section>
+      {(can('reports') || can('settings')) && (
+        <section className="card">
+          <h2>Download your records</h2>
+          <p className="muted">Spreadsheet files (CSV) that open in Excel and Google Sheets. Your records are yours to keep.</p>
+          <div className="chips">
+            {EXPORTS.map(([kind, label]) => (
+              <button key={kind} className="chip" onClick={async () => downloadCsv(kind.replace('_', '-'), await exportRows(kind, can('cost')))}>{label}</button>
+            ))}
+          </div>
+        </section>
+      )}
       <button className="link danger" onClick={logout}>Log out</button>
       <p className="muted center">Bizsolve 0.1.0</p>
     </Page>

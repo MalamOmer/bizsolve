@@ -120,3 +120,35 @@ test('each role can only change what its job needs', async () => {
   await app.close();
   await db.close();
 });
+
+test('owner and manager can read staff names for reports; others cannot, and no phone numbers show', async () => {
+  const { app, owner } = await setup();
+  const manager = await addStaff(app, owner, '08031110011', 'manager');
+  const cashier = await addStaff(app, owner, '08031110012', 'cashier');
+  for (const token of [owner, manager.token]) {
+    const res = await app.inject({ method: 'GET', url: '/team', headers: auth(token) });
+    assert.equal(res.statusCode, 200);
+    const team = res.json().team as { id: string; name: string; phone?: string }[];
+    assert.equal(team.length, 3);
+    assert.ok(team.every((m) => m.name && !('phone' in m)));
+  }
+  const denied = await app.inject({ method: 'GET', url: '/team', headers: auth(cashier.token) });
+  assert.equal(denied.statusCode, 403);
+});
+
+test('an expense can carry a small receipt photo, and a big or wrong one is refused', async () => {
+  const { app, owner } = await setup();
+  const id = () => crypto.randomUUID();
+  const row = (photo: unknown) => ({ id: id(), category: 'Fuel / generator', amount: 500000, method: 'cash', note: '', spent_on: Date.now(), created_at: Date.now(), updated_at: Date.now(), deleted: false, photo });
+  const good = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
+  let res = await app.inject({ method: 'POST', url: '/sync/push', headers: auth(owner), payload: { changes: [{ table: 'expenses', row: row(good) }, { table: 'expenses', row: row(null) }] } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().applied, 2);
+  for (const bad of ['data:text/html;base64,AAAA', 'data:image/jpeg;base64,' + 'A'.repeat(170_000)]) {
+    res = await app.inject({ method: 'POST', url: '/sync/push', headers: auth(owner), payload: { changes: [{ table: 'expenses', row: row(bad) }] } });
+    assert.ok(res.statusCode === 400 || res.json().applied === 0, `refused: ${res.body.slice(0, 200)}`);
+  }
+  res = await app.inject({ method: 'GET', url: '/sync/pull?since=0', headers: auth(owner) });
+  const photos = (res.json().changes.expenses as { photo: string | null }[]).map((e) => e.photo);
+  assert.ok(photos.includes(good));
+});

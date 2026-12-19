@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { shrinkImage } from '../lib/images';
 import { Choice, Field, Page } from '../components';
 import { api } from '../lib/api';
 import { has, loadSession, saveSession, type Business } from '../lib/session';
@@ -6,30 +7,7 @@ import { has, loadSession, saveSession, type Business } from '../lib/session';
 const MAX_LOGO = 80_000;
 
 /** Shrinks a picture to a small square-ish logo that fits in the business record. */
-async function shrinkLogo(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('That file is not a picture.'));
-      i.src = url;
-    });
-    for (const size of [240, 180, 120]) {
-      const scale = Math.min(1, size / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      for (const out of [canvas.toDataURL('image/png'), canvas.toDataURL('image/jpeg', 0.8)]) {
-        if (out.length <= MAX_LOGO) return out;
-      }
-    }
-    throw new Error('The picture is too big. Pick a smaller one.');
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
+const shrinkLogo = (file: File) => shrinkImage(file, { sizes: [240, 180, 120], maxChars: MAX_LOGO });
 
 type Form = Required<Pick<Business,
   'name' | 'business_type' | 'address' | 'email' | 'logo' | 'receipt_note' | 'bank_name' | 'bank_account_name' | 'bank_account_no' |
