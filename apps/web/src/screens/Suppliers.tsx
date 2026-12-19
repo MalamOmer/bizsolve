@@ -6,6 +6,7 @@ import { db, newId, save, type PayMethod } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { fromKobo, naira, toKobo } from '../lib/money';
 import { useItems, useSupplierBalances, useSuppliers } from '../lib/queries';
+import { t } from '../lib/i18n';
 
 const METHODS: [PayMethod, string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']];
 const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
@@ -36,7 +37,7 @@ export function SupplierList() {
         <Stat label="You owe suppliers" value={naira(total)} tone={total > 0 ? 'warn' : undefined} />
         <Stat label="Suppliers" value={String(rows.length)} />
       </div>
-      <Link to="/purchases/new" className="btn primary block">Record goods bought</Link>
+      <Link to="/purchases/new" className="btn primary block">{t('Record goods bought')}</Link>
       {adding && (
         <form className="card form" onSubmit={add}>
           <Field label="Name"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Alhaji Bello Wholesale" required /></Field>
@@ -45,10 +46,10 @@ export function SupplierList() {
             <input inputMode="decimal" value={form.owed} onChange={(e) => setForm({ ...form, owed: e.target.value })} placeholder="0" />
           </Field>
           {error && <p className="error">{error}</p>}
-          <button className="btn primary">Save supplier</button>
+          <button className="btn primary">{t('Save supplier')}</button>
         </form>
       )}
-      {rows.length === 0 && <Empty>Add the people you buy goods from, to track what you bought and what you owe them.</Empty>}
+      {rows.length === 0 && <Empty>{t('Add the people you buy goods from, to track what you bought and what you owe them.')}</Empty>}
       {rows.length > 0 && (
         <ul className="list card">
           {rows.map((s) => (
@@ -101,8 +102,8 @@ export function SupplierDetail() {
         <Stat label="Phone" value={supplier.phone || 'none'} />
       </div>
       <div className="grid2">
-        <Link to={`/purchases/new?supplier=${id}`} className="btn primary">Goods bought</Link>
-        {supplier.phone ? <a className="btn" href={telLink(supplier.phone)}>Call</a> : <span />}
+        <Link to={`/purchases/new?supplier=${id}`} className="btn primary">{t('Goods bought')}</Link>
+        {supplier.phone ? <a className="btn" href={telLink(supplier.phone)}>{t('Call')}</a> : <span />}
       </div>
       {balance > 0 && (
         <form className="card form" onSubmit={pay}>
@@ -113,11 +114,11 @@ export function SupplierDetail() {
           <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={METHODS} />
           <AccountPicker method={method} value={accountId} onChange={setAccountId} />
           <Field label="Note"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></Field>
-          <button className="btn primary">Save payment</button>
+          <button className="btn primary">{t('Save payment')}</button>
         </form>
       )}
       <section className="card">
-        <h2>History</h2>
+        <h2>{t('History')}</h2>
         {supplier.opening_balance > 0 && (
           <p className="line"><span>{shortDate(supplier.created_at)} Already owed</span><strong className="warn">{naira(supplier.opening_balance)}</strong></p>
         )}
@@ -200,18 +201,18 @@ export function PurchaseForm() {
       <form className="card form" onSubmit={submit}>
         <Field label="Supplier">
           <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-            <option value="">No supplier (paid in full)</option>
+            <option value="">{t('No supplier (paid in full)')}</option>
             {suppliers?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </Field>
-        {suppliers?.length === 0 && <p className="muted"><Link to="/suppliers">Add a supplier</Link> to buy on credit.</p>}
-        {(items ?? []).length === 0 && <Empty>Add your items in Stock first.</Empty>}
+        {suppliers?.length === 0 && <p className="muted"><Link to="/suppliers">{t('Add a supplier')}</Link> to buy on credit.</p>}
+        {(items ?? []).length === 0 && <Empty>{t('Add your items in Stock first.')}</Empty>}
         {lines.map((l) => {
           const item = byId.get(l.itemId);
           return (
             <div key={l.key} className="inset">
               <select value={l.itemId} onChange={(e) => pickItem(l.key, e.target.value)}>
-                <option value="">Pick an item</option>
+                <option value="">{t('Pick an item')}</option>
                 {items?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
               </select>
               {item && (
@@ -228,15 +229,15 @@ export function PurchaseForm() {
                       <input inputMode="decimal" value={l.cost} onChange={(e) => setLine(l.key, { cost: e.target.value })} />
                     </Field>
                   </div>
-                  <p className="line"><span className="muted">Line total</span><strong>{naira(lineTotal(l))}</strong></p>
+                  <p className="line"><span className="muted">{t('Line total')}</span><strong>{naira(lineTotal(l))}</strong></p>
                 </>
               )}
-              {lines.length > 1 && <button type="button" className="link small danger" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>Remove</button>}
+              {lines.length > 1 && <button type="button" className="link small danger" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>{t('Remove')}</button>}
             </div>
           );
         })}
         <button type="button" className="btn" onClick={() => setLines([...lines, { key: newId(), itemId: '', qty: '', packs: false, cost: '' }])}>+ Another item</button>
-        <p className="line big"><span>Total</span><strong>{naira(total)}</strong></p>
+        <p className="line big"><span>{t('Total')}</span><strong>{naira(total)}</strong></p>
         <Field label="Paid now (₦)" hint={supplierId ? 'The rest goes on what you owe this supplier.' : undefined}>
           <input inputMode="decimal" value={paid ?? fromKobo(total)} onChange={(e) => setPaid(e.target.value)} />
         </Field>
@@ -248,7 +249,7 @@ export function PurchaseForm() {
         )}
         <Field label="Their bill or invoice number"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Optional" /></Field>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary big">Save and add to stock</button>
+        <button className="btn primary big">{t('Save and add to stock')}</button>
       </form>
     </Page>
   );
@@ -270,7 +271,7 @@ export function PurchaseDetail() {
     <Page title="Goods bought" back>
       <section className="card">
         <p className="muted">{shortDate(purchase.bought_on)}{purchase.ref ? ` · ${purchase.ref}` : ''}</p>
-        {supplier && <p>From <Link to={`/suppliers/${supplier.id}`}>{supplier.name}</Link></p>}
+        {supplier && <p>{t('From')} <Link to={`/suppliers/${supplier.id}`}>{supplier.name}</Link></p>}
         <ul className="list">
           {lines?.map((l) => (
             <li key={l.id} className="line">
@@ -279,9 +280,9 @@ export function PurchaseDetail() {
             </li>
           ))}
         </ul>
-        <p className="line big"><span>Total</span><strong>{naira(purchase.total)}</strong></p>
+        <p className="line big"><span>{t('Total')}</span><strong>{naira(purchase.total)}</strong></p>
         <p className="line"><span>Paid ({purchase.method})</span><strong>{naira(purchase.paid)}</strong></p>
-        {owed > 0 && <p className="line"><span>Owed to the supplier</span><strong className="warn">{naira(owed)}</strong></p>}
+        {owed > 0 && <p className="line"><span>{t('Owed to the supplier')}</span><strong className="warn">{naira(owed)}</strong></p>}
       </section>
     </Page>
   );

@@ -9,6 +9,7 @@ import { invoiceLink, lineTotal, nextNumber, paidOn, reminderDue, reminderText, 
 import { useItems } from '../lib/queries';
 import { loadSession, type Business } from '../lib/session';
 import { syncNow } from '../lib/sync';
+import { t } from '../lib/i18n';
 
 const METHODS: [PayMethod, string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']];
 
@@ -64,7 +65,7 @@ export function InvoiceList() {
       </div>
       {reminders.length > 0 && (
         <section className="card">
-          <h2>Reminders for today</h2>
+          <h2>{t('Reminders for today')}</h2>
           <ul className="list">
             {reminders.map((x) => (
               <li key={x.inv.id}><Link to={`/invoices/${x.inv.id}`}><span>{x.inv.number} · {x.customer?.name}</span><strong className="warn">{naira(x.balance)} ›</strong></Link></li>
@@ -147,9 +148,9 @@ export function InvoiceForm() {
     return inv ? { inv, lines } : null;
   }, [id]);
   if (customers === undefined || numbers === undefined || existing === undefined || items === undefined) return null;
-  if (id && !existing) return <Page title="Invoice" back><p>Not found.</p></Page>;
+  if (id && !existing) return <Page title="Invoice" back><p>{t('Not found.')}</p></Page>;
   if (existing && existing.inv.status !== 'draft') {
-    return <Page title={existing.inv.number} back><p>This has been sent, so it cannot be changed. Cancel it and make a new one if something is wrong.</p></Page>;
+    return <Page title={existing.inv.number} back><p>{t('This has been sent, so it cannot be changed. Cancel it and make a new one if something is wrong.')}</p></Page>;
   }
   return (
     <InvoiceEditor key={id ?? 'new'} business={business} items={items} customers={customers} numbers={numbers} existing={existing}
@@ -238,7 +239,7 @@ function InvoiceEditor(props: {
           <select value={newCustomer ? '+' : customerId} onChange={(e) => {
             if (e.target.value === '+') { setNewCustomer({ name: '', phone: '' }); setCustomerId(''); } else { setNewCustomer(null); setCustomerId(e.target.value); }
           }}>
-            <option value="">Pick a customer</option>
+            <option value="">{t('Pick a customer')}</option>
             {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             <option value="+">+ New customer</option>
           </select>
@@ -266,22 +267,22 @@ function InvoiceEditor(props: {
               <span className="muted">{l.itemId ? 'From stock' : 'Not in stock list'}</span>
               <strong>{naira(lineTotal({ qty: Number(l.qty) || 0, unit_price: toKobo(l.price || '0') ?? 0 }))}</strong>
             </p>
-            {lines.length > 1 && <button type="button" className="link small danger" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>Remove</button>}
+            {lines.length > 1 && <button type="button" className="link small danger" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>{t('Remove')}</button>}
           </div>
         ))}
         <button type="button" className="btn" onClick={() => setLines([...lines, { key: newId(), itemId: null, name: '', qty: '1', price: '' }])}>+ Another line</button>
 
         <Field label="Discount (₦)"><input inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" /></Field>
-        <p className="line big"><span>Total</span><strong>{naira(sums.total)}</strong></p>
+        <p className="line big"><span>{t('Total')}</span><strong>{naira(sums.total)}</strong></p>
         <Field label="Note to the customer"><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <Field label="Terms"><textarea rows={2} value={terms} onChange={(e) => setTerms(e.target.value)} /></Field>
         {kind === 'invoice' && (
-          <label className="check"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> Remind me on the pay-by date if it is not paid</label>
+          <label className="check"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> {t('Remind me on the pay-by date if it is not paid')}</label>
         )}
         {error && <p className="error">{error}</p>}
         <button className="btn primary big">{kind === 'quote' ? 'Save quote' : 'Save invoice'}</button>
-        <button type="button" className="btn" onClick={() => void submit(false)}>Save as draft</button>
-        {kind === 'invoice' && <p className="muted">Saving the invoice takes the goods out of stock and adds the total to what the customer owes.</p>}
+        <button type="button" className="btn" onClick={() => void submit(false)}>{t('Save as draft')}</button>
+        {kind === 'invoice' && <p className="muted">{t('Saving the invoice takes the goods out of stock and adds the total to what the customer owes.')}</p>}
       </form>
     </Page>
   );
@@ -327,7 +328,7 @@ export function InvoiceView() {
   const [copied, setCopied] = useState(false);
 
   if (data === undefined) return null;
-  if (data === null) return <Page title="Invoice" back><p>Not found.</p></Page>;
+  if (data === null) return <Page title="Invoice" back><p>{t('Not found.')}</p></Page>;
   const { inv, lines, customer, sale, payments, returns, made, from } = data;
   const paid = paidOn(sale, payments, returns);
   const { state, balance } = stateOf(inv, paid);
@@ -402,7 +403,7 @@ export function InvoiceView() {
 
   return (
     <Page title={`${word} ${inv.number}`} back>
-      <p className="no-print"><Tag state={state} />{from && <> From quote <Link to={`/invoices/${from.id}`}>{from.number}</Link></>}{made && <> Invoice <Link to={`/invoices/${made.id}`}>{made.number}</Link></>}</p>
+      <p className="no-print"><Tag state={state} />{from && <> {t('From quote')} <Link to={`/invoices/${from.id}`}>{from.number}</Link></>}{made && <> {t('Invoice')} <Link to={`/invoices/${made.id}`}>{made.number}</Link></>}</p>
       <article className={`doc card style-${style}`} style={{ ['--accent' as string]: business.invoice_color ?? '#1f7a4d' }}>
         <DocHeader business={business} />
         <div className="doc-title">
@@ -417,76 +418,76 @@ export function InvoiceView() {
           {customer?.email && <span>{customer.email}</span>}
         </div>
         <table className="doc-lines">
-          <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+          <thead><tr><th>{t('Item')}</th><th>{t('Qty')}</th><th>{t('Price')}</th><th>{t('Amount')}</th></tr></thead>
           <tbody>
             {lines.map((l) => <tr key={l.id}><td>{l.name}</td><td>{l.qty}</td><td>{naira(l.unit_price)}</td><td>{naira(lineTotal(l))}</td></tr>)}
           </tbody>
         </table>
         <div className="doc-sums">
-          {inv.discount > 0 && <><p className="line"><span>Subtotal</span><span>{naira(sums.subtotal)}</span></p><p className="line"><span>Discount</span><span>- {naira(inv.discount)}</span></p></>}
-          <p className="line total"><span>Total</span><strong>{naira(inv.total)}</strong></p>
-          {inv.kind === 'invoice' && paid > 0 && <><p className="line"><span>Paid</span><span>{naira(paid)}</span></p><p className="line"><span>Still to pay</span><strong>{naira(balance)}</strong></p></>}
+          {inv.discount > 0 && <><p className="line"><span>{t('Subtotal')}</span><span>{naira(sums.subtotal)}</span></p><p className="line"><span>{t('Discount')}</span><span>- {naira(inv.discount)}</span></p></>}
+          <p className="line total"><span>{t('Total')}</span><strong>{naira(inv.total)}</strong></p>
+          {inv.kind === 'invoice' && paid > 0 && <><p className="line"><span>{t('Paid')}</span><span>{naira(paid)}</span></p><p className="line"><span>{t('Still to pay')}</span><strong>{naira(balance)}</strong></p></>}
         </div>
         {inv.kind === 'invoice' && business.bank_account_no && (
           <div className="doc-bank">
-            <small className="muted">Pay to</small>
+            <small className="muted">{t('Pay to')}</small>
             <span>{business.bank_name} · <strong>{business.bank_account_no}</strong></span>
             <span>{business.bank_account_name || business.name}</span>
           </div>
         )}
         {inv.note && <p>{inv.note}</p>}
         {inv.terms && <p className="muted doc-terms">{inv.terms}</p>}
-        <p className="muted center">Thank you for your business.</p>
+        <p className="muted center">{t('Thank you for your business.')}</p>
       </article>
 
       <div className="no-print">
         {inv.status === 'draft' && (
           <div className="row">
-            <Link className="btn" to={`/invoices/${inv.id}/edit`}>Change</Link>
+            <Link className="btn" to={`/invoices/${inv.id}/edit`}>{t('Change')}</Link>
             <button className="btn primary" onClick={() => void issue(inv)}>{inv.kind === 'quote' ? 'Mark as sent' : 'Save and send'}</button>
           </div>
         )}
         {inv.status !== 'cancelled' && (
           <div className="row">
-            <button className="btn" onClick={() => void sendBy('whatsapp')}>WhatsApp</button>
-            <button className="btn" onClick={() => void sendBy('email')}>Email</button>
-            <button className="btn" onClick={() => void sendBy('print')}>Print or PDF</button>
+            <button className="btn" onClick={() => void sendBy('whatsapp')}>{t('WhatsApp')}</button>
+            <button className="btn" onClick={() => void sendBy('email')}>{t('Email')}</button>
+            <button className="btn" onClick={() => void sendBy('print')}>{t('Print or PDF')}</button>
           </div>
         )}
         {inv.status !== 'draft' && inv.status !== 'cancelled' && (
           <div className="row">
             <button className="btn" onClick={() => { void syncNow().catch(() => undefined); void navigator.clipboard?.writeText(link).then(() => setCopied(true)); }}>{copied ? 'Link copied' : 'Copy online link'}</button>
-            <a className="btn" href={link} target="_blank" rel="noreferrer">Open online copy</a>
+            <a className="btn" href={link} target="_blank" rel="noreferrer">{t('Open online copy')}</a>
           </div>
         )}
-        {inv.viewed_at ? <p className="good">The customer opened the online copy on {longDate(inv.viewed_at)}.</p> : inv.status === 'sent' ? <p className="muted">You will see here when the customer opens the online copy.</p> : null}
+        {inv.viewed_at ? <p className="good">The customer opened the online copy on {longDate(inv.viewed_at)}.</p> : inv.status === 'sent' ? <p className="muted">{t('You will see here when the customer opens the online copy.')}</p> : null}
         {inv.status === 'draft' && <p className="muted">Sending a draft saves it as sent first{inv.kind === 'invoice' ? ', so the goods come out of stock and the customer owes the total' : ''}.</p>}
 
         {inv.kind === 'quote' && inv.status === 'sent' && (
-          <button className="btn primary block" onClick={() => void makeInvoice()}>Make it an invoice</button>
+          <button className="btn primary block" onClick={() => void makeInvoice()}>{t('Make it an invoice')}</button>
         )}
 
         {open && (
           <form className="card form" onSubmit={pay}>
-            <h2>Record a payment</h2>
+            <h2>{t('Record a payment')}</h2>
             <Field label="Amount (₦)" hint={`Still to pay: ${naira(balance)}`}>
               <input inputMode="decimal" value={amount} placeholder={fromKobo(balance)} onChange={(e) => setAmount(e.target.value)} />
             </Field>
             <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={METHODS} />
             <AccountPicker method={method} value={accountId} onChange={setAccountId} />
-            <button className="btn primary">Save payment</button>
+            <button className="btn primary">{t('Save payment')}</button>
           </form>
         )}
         {open && (
           <section className="card form">
-            <h2>Reminder</h2>
+            <h2>{t('Reminder')}</h2>
             {customer?.phone || customer?.email ? (
               <div className="send-row">
-                {customer?.phone && <button className="btn" onClick={() => void remindNow('whatsapp')}>WhatsApp</button>}
-                {customer?.phone && <button className="btn" onClick={() => void remindNow('sms')}>SMS</button>}
-                {customer?.email && <button className="btn" onClick={() => void remindNow('email')}>Email</button>}
+                {customer?.phone && <button className="btn" onClick={() => void remindNow('whatsapp')}>{t('WhatsApp')}</button>}
+                {customer?.phone && <button className="btn" onClick={() => void remindNow('sms')}>{t('SMS')}</button>}
+                {customer?.email && <button className="btn" onClick={() => void remindNow('email')}>{t('Email')}</button>}
               </div>
-            ) : <p className="muted">Add the customer's phone number or email to send reminders.</p>}
+            ) : <p className="muted">{t('Add the customer\'s phone number or email to send reminders.')}</p>}
             <Field label="Remind me on" hint={inv.reminded_at ? `Last reminder sent ${longDate(inv.reminded_at)}` : undefined}>
               <input type="date" value={inv.remind_on == null ? '' : toDateInput(inv.remind_on)}
                 onChange={(e) => void save({ invoices: [{ ...inv, remind_on: fromDateInput(e.target.value) }] })} />
@@ -495,7 +496,7 @@ export function InvoiceView() {
         )}
         {payments.length > 0 && (
           <section className="card">
-            <h2>Payments</h2>
+            <h2>{t('Payments')}</h2>
             <ul className="list">
               {payments.map((p) => <li key={p.id} className="line"><span>{longDate(p.created_at)} · {METHODS.find((m) => m[0] === p.method)?.[1]}</span><strong className="good">{naira(p.amount)}</strong></li>)}
             </ul>
@@ -503,14 +504,14 @@ export function InvoiceView() {
         )}
         {customer && <Link className="line wide card" to={`/debts/${customer.id}`}><span>{customer.name}'s account</span><span>›</span></Link>}
 
-        {inv.status === 'draft' && <button className="link danger" onClick={() => void removeDraft()}>Delete draft</button>}
+        {inv.status === 'draft' && <button className="link danger" onClick={() => void removeDraft()}>{t('Delete draft')}</button>}
         {(inv.status === 'sent') && !confirming && <button className="link danger" onClick={() => setConfirming(true)}>Cancel this {word.toLowerCase()}</button>}
         {confirming && (
           <>
             <p className="muted">{inv.kind === 'invoice'
               ? `The goods go back into stock and ${name} no longer owes this total.${paid > 0 ? ` The ${naira(paid)} already paid stays on their account as money paid ahead.` : ''} It stays on record as cancelled.`
               : 'The quote stays on record as cancelled.'}</p>
-            <button className="btn danger" onClick={() => void cancel()}>Yes, cancel it</button>
+            <button className="btn danger" onClick={() => void cancel()}>{t('Yes, cancel it')}</button>
           </>
         )}
       </div>

@@ -4,6 +4,7 @@ import { api, ApiError } from '../lib/api';
 import { naira } from '../lib/money';
 import { loadSession, saveSession, type Business } from '../lib/session';
 import { orderText, waNumber } from '../lib/shop';
+import { t } from '../lib/i18n';
 
 interface ShopItem { id: string; name: string; unit: string; price: number; category: string; photo: string; available: boolean }
 interface ShopData { shop: { name: string; business_type: string; phone: string; address: string; logo: string }; items: ShopItem[] }
@@ -34,7 +35,7 @@ export function ShopPage({ slug }: { slug: string }) {
   const change = (id: string, d: number) => setBasket((b) => { const n = Math.max(0, (b[id] ?? 0) + d); const next = { ...b }; if (n) next[id] = n; else delete next[id]; return next; });
 
   if (error) return <div className="shop"><div className="empty"><span className="empty-icon"><Icon name="sell" size={40} /></span><p>{error}</p></div></div>;
-  if (!data) return <div className="shop"><p className="muted center">Loading…</p></div>;
+  if (!data) return <div className="shop"><p className="muted center">{t('Loading…')}</p></div>;
 
   const { shop } = data;
   const order = `https://wa.me/${waNumber(shop.phone)}?text=${encodeURIComponent(orderText(shop.name, lines))}`;
@@ -52,12 +53,12 @@ export function ShopPage({ slug }: { slug: string }) {
       <input className="search" placeholder="Search products" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
       {categories.length > 1 && (
         <div className="chips">
-          <button type="button" className={!category ? 'chip on' : 'chip'} onClick={() => setCategory('')}>All</button>
+          <button type="button" className={!category ? 'chip on' : 'chip'} onClick={() => setCategory('')}>{t('All')}</button>
           {categories.map((c) => <button type="button" key={c} className={category === c ? 'chip on' : 'chip'} onClick={() => setCategory(category === c ? '' : c)}>{c}</button>)}
         </div>
       )}
       {shown.length === 0 ? (
-        <p className="empty">No products match. Try another word.</p>
+        <p className="empty">{t('No products match. Try another word.')}</p>
       ) : (
         <ul className="list card tight">
           {shown.map((i) => (
@@ -68,7 +69,7 @@ export function ShopPage({ slug }: { slug: string }) {
                 <span><strong>{naira(i.price)}</strong> <small className="muted">a {i.unit}</small></span>
               </span>
               {!i.available ? (
-                <span className="level bad">Sold out</span>
+                <span className="level bad">{t('Sold out')}</span>
               ) : basket[i.id] ? (
                 <span className="qty">
                   <button className="icon-btn" onClick={() => change(i.id, -1)} aria-label={`One less ${i.name}`}><Icon name="minus" size={18} /></button>
@@ -76,7 +77,7 @@ export function ShopPage({ slug }: { slug: string }) {
                   <button className="icon-btn" onClick={() => change(i.id, 1)} aria-label={`One more ${i.name}`}><Icon name="plus" size={18} /></button>
                 </span>
               ) : (
-                <button className="btn small" onClick={() => change(i.id, 1)}>Add</button>
+                <button className="btn small" onClick={() => change(i.id, 1)}>{t('Add')}</button>
               )}
             </li>
           ))}
@@ -129,10 +130,10 @@ export function CatalogueCard() {
       <section className="card catalogue">
         <span className="tint ok"><Icon name="whatsapp" size={20} /></span>
         <div className="stack grow">
-          <strong>Share your products on WhatsApp</strong>
-          <small className="muted">Get a link customers can open to see your prices and order. Your business phone number shows on the page. Buying prices and stock counts stay private.</small>
+          <strong>{t('Share your products on WhatsApp')}</strong>
+          <small className="muted">{t('Get a link customers can open to see your prices and order. Your business phone number shows on the page. Buying prices and stock counts stay private.')}</small>
           {msg && <p className="error">{msg}</p>}
-          <div className="row"><button className="btn primary small" disabled={busy} onClick={() => update(true)}>Turn on the link</button></div>
+          <div className="row"><button className="btn primary small" disabled={busy} onClick={() => update(true)}>{t('Turn on the link')}</button></div>
         </div>
       </section>
     );
@@ -142,20 +143,20 @@ export function CatalogueCard() {
     <section className="card catalogue">
       <span className="tint ok"><Icon name="whatsapp" size={20} /></span>
       <div className="stack grow">
-        <strong>Your WhatsApp catalogue is on</strong>
+        <strong>{t('Your WhatsApp catalogue is on')}</strong>
         <a href={link} target="_blank" rel="noreferrer" className="shop-url">{link.replace(/^https?:\/\//, '')}</a>
         {editing ? (
           <form className="row" onSubmit={(e) => { e.preventDefault(); update(true, name); }}>
             <input value={name} onChange={(e) => setName(e.target.value.toLowerCase())} aria-label="Link name" placeholder="your-shop-name" />
-            <button className="btn small primary" disabled={busy}>Save</button>
+            <button className="btn small primary" disabled={busy}>{t('Save')}</button>
           </form>
         ) : null}
         {msg && <p className="error">{msg}</p>}
         <div className="row">
-          <a className="btn small primary" href={share} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={16} />Share</a>
+          <a className="btn small primary" href={share} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={16} />{t('Share')}</a>
           <button className="btn small" onClick={async () => { await navigator.clipboard?.writeText(link).catch(() => undefined); setCopied(true); }}>{copied ? 'Copied' : 'Copy link'}</button>
-          {!editing && <button className="btn small" onClick={() => setEditing(true)}>Change name</button>}
-          <button className="btn small" disabled={busy} onClick={() => update(false)}>Turn off</button>
+          {!editing && <button className="btn small" onClick={() => setEditing(true)}>{t('Change name')}</button>}
+          <button className="btn small" disabled={busy} onClick={() => update(false)}>{t('Turn off')}</button>
         </div>
       </div>
     </section>

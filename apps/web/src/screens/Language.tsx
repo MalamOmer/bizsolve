@@ -16,7 +16,7 @@ export function Language() {
           </li>
         ))}
       </ul>
-      <p className="muted">{t('Some screens are still in English. More Hausa comes with each update.')}</p>
+      <p className="muted">{t('Messages sent to customers and the privacy notice are still in English.')}</p>
     </Page>
   );
 }

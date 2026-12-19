@@ -8,6 +8,7 @@ import { statement } from '../lib/invoices';
 import { naira } from '../lib/money';
 import { loadSession } from '../lib/session';
 import { DocHeader } from './Invoices';
+import { t } from '../lib/i18n';
 
 /** A customer's statement of account for a period, to print, save as PDF or send on WhatsApp. */
 export function Statement() {
@@ -26,7 +27,7 @@ export function Statement() {
     return { customer, sales, payments, returns, invoiceNo: new Map(invoices.map((i) => [i.id, i.number])) };
   }, [id]);
   if (data === undefined) return null;
-  if (data === null) return <Page title="Statement" back><p>Customer not found.</p></Page>;
+  if (data === null) return <Page title="Statement" back><p>{t('Customer not found.')}</p></Page>;
 
   const start = fromDateInput(from) ?? 0;
   const end = endOfDay(fromDateInput(to) ?? Date.now());
@@ -41,25 +42,25 @@ export function Statement() {
   return (
     <Page title="Statement" back>
       <div className="grid2 no-print">
-        <label className="field"><span>From</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="field"><span>To</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="field"><span>{t('From')}</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="field"><span>{t('To')}</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
       </div>
       <article className={`doc card style-${business.invoice_style ?? 'simple'}`} style={{ ['--accent' as string]: business.invoice_color ?? '#1f7a4d' }}>
         <DocHeader business={business} />
         <div className="doc-title">
-          <h1>STATEMENT</h1>
+          <h1>{t('STATEMENT')}</h1>
           <p>{longDate(start)} to {longDate(end)}</p>
         </div>
         <div className="doc-to">
-          <small className="muted">Customer</small>
+          <small className="muted">{t('Customer')}</small>
           <strong>{c.name}</strong>
           {c.address && <span>{c.address}</span>}
           {c.phone && <span>{c.phone}</span>}
         </div>
         <table className="doc-lines">
-          <thead><tr><th>Date</th><th>Details</th><th>Bought</th><th>Paid</th><th>Balance</th></tr></thead>
+          <thead><tr><th>{t('Date')}</th><th>{t('Details')}</th><th>{t('Bought')}</th><th>{t('Paid')}</th><th>{t('Balance')}</th></tr></thead>
           <tbody>
-            <tr><td>{longDate(start)}</td><td>Owed at the start</td><td></td><td></td><td>{naira(s.opening)}</td></tr>
+            <tr><td>{longDate(start)}</td><td>{t('Owed at the start')}</td><td></td><td></td><td>{naira(s.opening)}</td></tr>
             {s.rows.map((r, i) => (
               <tr key={i}>
                 <td>{longDate(r.at)}</td>
@@ -76,15 +77,15 @@ export function Statement() {
         </div>
         {business.bank_account_no && s.closing > 0 && (
           <div className="doc-bank">
-            <small className="muted">Pay to</small>
+            <small className="muted">{t('Pay to')}</small>
             <span>{business.bank_name} · <strong>{business.bank_account_no}</strong></span>
             <span>{business.bank_account_name || business.name}</span>
           </div>
         )}
       </article>
       <div className="row no-print">
-        {c.phone && <a className="btn" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-        <button className="btn primary" onClick={() => window.print()}>Print or PDF</button>
+        {c.phone && <a className="btn" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{t('WhatsApp')}</a>}
+        <button className="btn primary" onClick={() => window.print()}>{t('Print or PDF')}</button>
       </div>
     </Page>
   );

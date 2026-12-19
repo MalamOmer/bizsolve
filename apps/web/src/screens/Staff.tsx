@@ -5,6 +5,7 @@ import { naira } from '../lib/money';
 import { nextPlanWith, planFor, planOf } from '../lib/plans';
 import { api } from '../lib/api';
 import { has, loadSession, planId, ROLE_HELP, ROLE_LABEL, type Role } from '../lib/session';
+import { t } from '../lib/i18n';
 
 type StaffRole = Exclude<Role, 'owner'>;
 interface Member { id: string; name: string; phone: string; role: Role; active: boolean }
@@ -56,7 +57,7 @@ export function Staff() {
 
   return (
     <Page title="Staff" back action={full ? undefined : <button className="btn small primary" onClick={() => setAdding(!adding)}>+ Staff</button>}>
-      <p className="muted">Each person logs in on their own phone with their phone number and PIN. You can see who made each sale.</p>
+      <p className="muted">{t('Each person logs in on their own phone with their phone number and PIN. You can see who made each sale.')}</p>
       {staff && (
         <p className="role-note">
           {inUse} of {plan.logins} {plan.logins === 1 ? 'login' : 'logins'} in use on {plan.name}.
@@ -66,7 +67,7 @@ export function Staff() {
       )}
       {adding && !full && <AddStaff token={token} onAdded={(m) => { setStaff((l) => [...(l ?? []), m]); setAdding(false); }} />}
       {error && <p className="error">{error}</p>}
-      {staff && staff.length <= 1 && !adding && <Empty>Add a cashier or storekeeper so they can work without your PIN.</Empty>}
+      {staff && staff.length <= 1 && !adding && <Empty>{t('Add a cashier or storekeeper so they can work without your PIN.')}</Empty>}
       <ul className="list card">
         {staff?.map((m) => (
           <li key={m.id}>
@@ -109,7 +110,7 @@ function AddStaff({ token, onAdded }: { token?: string; onAdded: (m: Member) => 
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h2>Add staff</h2>
+      <h2>{t('Add staff')}</h2>
       <Field label="Name">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Musa Ibrahim" required />
       </Field>
@@ -158,7 +159,7 @@ function EditStaff({ token, member, onSaved }: { token?: string; member: Member;
           <Field label="New PIN">
             <div className="row">
               <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="4 digits" />
-              <button type="button" className="btn" disabled={busy || pin.length !== 4} onClick={() => change({ pin }, 'PIN changed. Tell them the new PIN in person.')}>Save PIN</button>
+              <button type="button" className="btn" disabled={busy || pin.length !== 4} onClick={() => change({ pin }, 'PIN changed. Tell them the new PIN in person.')}>{t('Save PIN')}</button>
             </div>
           </Field>
         </>

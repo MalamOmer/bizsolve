@@ -1,4 +1,5 @@
 import { Page } from '../components';
+import { t } from '../lib/i18n';
 
 const QUESTIONS: [string, string][] = [
   ['Does Bizsolve work without network?', 'Yes. Sell, add stock and record debts with no network. Everything is kept on your phone and goes to the cloud the next time you have network. The cloud sign beside the title shows a number while changes are waiting.'],
@@ -19,7 +20,7 @@ export function Help() {
   return (
     <Page title="Help" back>
       <section className="card">
-        <h2>Common questions</h2>
+        <h2>{t('Common questions')}</h2>
         <div className="faq">
           {QUESTIONS.map(([q, a]) => (
             <details key={q}>
@@ -31,11 +32,11 @@ export function Help() {
       </section>
       {(SUPPORT_WHATSAPP || SUPPORT_EMAIL) && (
         <section className="card">
-          <h2>Talk to us</h2>
-          <p className="muted">Tell us what you were doing and what you saw. A screenshot helps.</p>
+          <h2>{t('Talk to us')}</h2>
+          <p className="muted">{t('Tell us what you were doing and what you saw. A screenshot helps.')}</p>
           <div className="row">
-            {SUPPORT_WHATSAPP && <a className="btn primary" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('Hello Bizsolve, I need help with ')}`} target="_blank" rel="noreferrer">WhatsApp us</a>}
-            {SUPPORT_EMAIL && <a className="btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Bizsolve help')}`}>Email us</a>}
+            {SUPPORT_WHATSAPP && <a className="btn primary" href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('Hello Bizsolve, I need help with ')}`} target="_blank" rel="noreferrer">{t('WhatsApp us')}</a>}
+            {SUPPORT_EMAIL && <a className="btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Bizsolve help')}`}>{t('Email us')}</a>}
           </div>
         </section>
       )}

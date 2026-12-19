@@ -10,6 +10,7 @@ import { debtAges } from '../lib/reports';
 import { useBalances, useItems, useStock, useSummary } from '../lib/queries';
 import { can, has } from '../lib/session';
 import { useInvoices } from './Invoices';
+import { t } from '../lib/i18n';
 
 const KEEP = 300;
 
@@ -80,14 +81,14 @@ export function Alerts() {
   return (
     <Page title="Alerts" back>
       {!alerts ? null : alerts.length === 0 ? (
-        <Empty>Nothing needs you right now. Low stock, unpaid invoices and old debts show here.</Empty>
+        <Empty>{t('Nothing needs you right now. Low stock, unpaid invoices and old debts show here.')}</Empty>
       ) : (
         <ul className="alerts">
           {alerts.map((a) => (
             <li key={a.id} className={`alert ${a.tone}`}>
               <Link to={a.link}>
                 <strong>{a.title}</strong>
-                {firstSeen && !firstSeen.includes(a.id) && <span className="badge">New</span>}
+                {firstSeen && !firstSeen.includes(a.id) && <span className="badge">{t('New')}</span>}
                 <span className="muted">{a.body}</span>
               </Link>
             </li>
@@ -113,27 +114,27 @@ function NotificationSettings() {
 
   return (
     <section className="card">
-      <h2>Phone notifications</h2>
+      <h2>{t('Phone notifications')}</h2>
       {!supported ? (
-        <p className="muted">This browser cannot show notifications. Add Bizsolve to your home screen and open it from there.</p>
+        <p className="muted">{t('This browser cannot show notifications. Add Bizsolve to your home screen and open it from there.')}</p>
       ) : permission === 'denied' ? (
-        <p className="muted">Notifications are blocked for Bizsolve. Allow them in your browser's site settings, then come back here.</p>
+        <p className="muted">{t('Notifications are blocked for Bizsolve. Allow them in your browser\'s site settings, then come back here.')}</p>
       ) : on && permission === 'granted' ? (
         <div className="row">
-          <p className="muted grow">On. Each alert shows once on this phone while Bizsolve is open or running in the background.</p>
-          <button className="btn" onClick={() => setMeta('notify_on', false)}>Turn off</button>
+          <p className="muted grow">{t('On. Each alert shows once on this phone while Bizsolve is open or running in the background.')}</p>
+          <button className="btn" onClick={() => setMeta('notify_on', false)}>{t('Turn off')}</button>
         </div>
       ) : (
         <>
-          <p className="muted">Get each alert on this phone, even when you are on another screen.</p>
-          <button className="btn primary" onClick={turnOn}>Turn on notifications</button>
+          <p className="muted">{t('Get each alert on this phone, even when you are on another screen.')}</p>
+          <button className="btn primary" onClick={turnOn}>{t('Turn on notifications')}</button>
         </>
       )}
       {can('reports') && has('daily_summary') && hour !== undefined && (
         <label className="field">
-          <span>Remind me to send the day's summary</span>
+          <span>{t('Remind me to send the day\'s summary')}</span>
           <select value={hour ?? 'off'} onChange={(e) => setMeta('summary_hour', e.target.value === 'off' ? null : Number(e.target.value))}>
-            <option value="off">Do not remind me</option>
+            <option value="off">{t('Do not remind me')}</option>
             {[17, 18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>From {h - 12} PM</option>)}
           </select>
         </label>

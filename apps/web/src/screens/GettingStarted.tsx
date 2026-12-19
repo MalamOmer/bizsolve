@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, setMeta } from '../lib/db';
 import { can, has, loadSession } from '../lib/session';
+import { t } from '../lib/i18n';
 
 interface Step { done: boolean; label: string; to: string; hint: string }
 
@@ -38,7 +39,7 @@ export function GettingStarted() {
   return (
     <section className="card setup">
       <div className="line">
-        <h2>Set up your shop</h2>
+        <h2>{t('Set up your shop')}</h2>
         <span className="muted">{done} of {steps.length}</span>
       </div>
       <div className="setup-bar" aria-hidden><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
@@ -56,7 +57,7 @@ export function GettingStarted() {
           </li>
         ))}
       </ol>
-      <button className="link small" onClick={() => setMeta('setup_hidden', true)}>Hide this</button>
+      <button className="link small" onClick={() => setMeta('setup_hidden', true)}>{t('Hide this')}</button>
     </section>
   );
 }

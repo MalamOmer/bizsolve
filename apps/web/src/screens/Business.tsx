@@ -3,6 +3,7 @@ import { shrinkImage } from '../lib/images';
 import { Choice, Field, Page } from '../components';
 import { api } from '../lib/api';
 import { has, loadSession, saveSession, type Business } from '../lib/session';
+import { t } from '../lib/i18n';
 
 const MAX_LOGO = 80_000;
 
@@ -62,14 +63,14 @@ export function BusinessDetails() {
     <Page title="Business details" back>
       <form className="form" onSubmit={submit}>
         <section className="card form">
-          <h2>Your business</h2>
+          <h2>{t('Your business')}</h2>
           <div className="logo-pick">
-            {form.logo ? <img src={form.logo} alt="Logo" /> : <span className="muted">No logo</span>}
+            {form.logo ? <img src={form.logo} alt="Logo" /> : <span className="muted">{t('No logo')}</span>}
             <label className="btn small">
               {form.logo ? 'Change logo' : 'Add logo'}
               <input type="file" accept="image/*" hidden onChange={(e) => pickLogo(e.target.files?.[0])} />
             </label>
-            {form.logo && <button type="button" className="link small" onClick={() => set('logo', '')}>Remove</button>}
+            {form.logo && <button type="button" className="link small" onClick={() => set('logo', '')}>{t('Remove')}</button>}
           </div>
           <Field label="Business name"><input {...text('name')} required /></Field>
           <Field label="What you sell" hint="For example provisions, pharmacy, fashion, phones"><input {...text('business_type')} /></Field>
@@ -78,25 +79,25 @@ export function BusinessDetails() {
           <Field label="Thank-you note on receipts" hint="For example: Thank you for your patronage. Goods sold are not returnable after 7 days.">
             <input {...text('receipt_note')} maxLength={200} />
           </Field>
-          {!has('receipt_branding') && <p className="muted">The logo, address and note show on receipts from BizBasic. They always show on invoices.</p>}
+          {!has('receipt_branding') && <p className="muted">{t('The logo, address and note show on receipts from BizBasic. They always show on invoices.')}</p>}
         </section>
 
         <section className="card form">
-          <h2>Bank details for customers to pay</h2>
+          <h2>{t('Bank details for customers to pay')}</h2>
           <Field label="Bank"><input {...text('bank_name')} placeholder="For example GTBank, Opay, Moniepoint" /></Field>
           <Field label="Account name"><input {...text('bank_account_name')} /></Field>
           <Field label="Account number"><input inputMode="numeric" maxLength={10} {...text('bank_account_no')} /></Field>
         </section>
 
         <section className="card form">
-          <h2>Registration and tax</h2>
+          <h2>{t('Registration and tax')}</h2>
           <Field label="CAC number" hint="Business name (BN) or company (RC) number"><input {...text('cac')} /></Field>
           <Field label="Tax ID (TIN)"><input {...text('tin')} /></Field>
-          <p className="muted">These print on invoices and statements, ready for e-invoicing from July 2027.</p>
+          <p className="muted">{t('These print on invoices and statements, ready for e-invoicing from July 2027.')}</p>
         </section>
 
         <section className="card form">
-          <h2>Invoices and quotes</h2>
+          <h2>{t('Invoices and quotes')}</h2>
           <div className="row">
             <Field label="Invoice numbers start with"><input {...text('invoice_prefix')} maxLength={10} /></Field>
             <Field label="Quote numbers start with"><input {...text('quote_prefix')} maxLength={10} /></Field>
@@ -113,7 +114,7 @@ export function BusinessDetails() {
 
         <button className="btn primary block" disabled={busy}>{busy ? 'Saving…' : 'Save details'}</button>
         {msg && <p className={msg === 'Saved.' ? 'good' : 'bad'}>{msg}</p>}
-        <p className="muted">Saving needs the network.</p>
+        <p className="muted">{t('Saving needs the network.')}</p>
       </form>
     </Page>
   );
