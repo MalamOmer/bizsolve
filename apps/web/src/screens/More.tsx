@@ -29,6 +29,7 @@ export function More({ onLogout }: { onLogout: () => void }) {
   return (
     <Page title="More">
       <ul className="list card">
+        {can('money') && <li><Link to="/money"><span>Money and cash book</span><span>›</span></Link></li>}
         {can('reports') && <li><Link to="/reports"><span>Reports</span><span>›</span></Link></li>}
         {can('expenses') && <li><Link to="/expenses"><span>Expenses</span><span>›</span></Link></li>}
         <li><Link to="/stock"><span>Stock</span><span>›</span></Link></li>

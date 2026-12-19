@@ -75,8 +75,10 @@ test('sync push and pull, newer wins, businesses are isolated', async () => {
   res = await app.inject({ method: 'GET', url: `/sync/pull?since=${pulled.cursor}`, headers: auth(tokenA) });
   assert.deepEqual(res.json().changes, {});
 
+  // Business B sees only its own three starting money accounts, none of A's records.
   res = await app.inject({ method: 'GET', url: '/sync/pull?since=0', headers: auth(tokenB) });
-  assert.deepEqual(res.json().changes, {});
+  assert.deepEqual(Object.keys(res.json().changes), ['money_accounts']);
+  assert.deepEqual(res.json().changes.money_accounts.map((a: any) => a.kind).sort(), ['bank', 'cash', 'pos']);
 
   const unauth = await app.inject({ method: 'GET', url: '/sync/pull' });
   assert.equal(unauth.statusCode, 401);

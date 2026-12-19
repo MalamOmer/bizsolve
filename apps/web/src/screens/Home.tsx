@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { Page, Stat } from '../components';
 import { startOf } from '../lib/dates';
 import { naira } from '../lib/money';
-import { useBalances, useItems, useStock, useSummary } from '../lib/queries';
+import { useBalances, useItems, useJournal, useMoneyAccounts, useStock, useSummary } from '../lib/queries';
+import { balances as ledgerBalances } from '../lib/ledger';
 import { can, loadSession } from '../lib/session';
 
 export function Home() {
@@ -12,6 +13,9 @@ export function Home() {
   const items = useItems();
   const stock = useStock();
   const owed = balances ? [...balances.values()].filter((v) => v > 0).reduce((a, b) => a + b, 0) : 0;
+  const accounts = useMoneyAccounts();
+  const journal = useJournal();
+  const money = journal && accounts ? (() => { const b = ledgerBalances(journal); return accounts.reduce((a, x) => a + (b.get(`money:${x.id}`) ?? 0), 0); })() : 0;
   const low = (items ?? []).filter((i) => (stock?.get(i.id) ?? 0) <= i.low_stock_at);
 
   return (
@@ -37,6 +41,13 @@ export function Home() {
           </div>
           {can('reports') && <Link to="/reports" className="link">See full report</Link>}
         </section>
+      )}
+
+      {can('money') && (
+        <Link to="/money" className="card row-link">
+          <span>Money you have <small className="muted">cash, bank and POS</small></span>
+          <strong className={money < 0 ? 'bad' : ''}>{naira(money)}</strong>
+        </Link>
       )}
 
       {can('debts') && (

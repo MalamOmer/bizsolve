@@ -14,6 +14,7 @@ import { ExpenseForm, ExpenseList } from './screens/Expenses';
 import { Reports } from './screens/Reports';
 import { More } from './screens/More';
 import { Staff } from './screens/Staff';
+import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
@@ -58,6 +59,11 @@ export function App() {
         <Route path="/expenses" element={<Need permission="expenses"><ExpenseList /></Need>} />
         <Route path="/expenses/new" element={<Need permission="expenses"><ExpenseForm /></Need>} />
         <Route path="/reports" element={<Need permission="reports"><Reports /></Need>} />
+        <Route path="/money" element={<Need permission="money"><MoneyHome /></Need>} />
+        <Route path="/money/book/:id" element={<Need permission="money"><CashBookScreen /></Need>} />
+        <Route path="/money/move/:kind" element={<Need permission="money"><MoneyMoveForm /></Need>} />
+        <Route path="/money/account/new" element={<Need permission="money"><AccountForm /></Need>} />
+        <Route path="/money/account/:id" element={<Need permission="money"><AccountForm /></Need>} />
         <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -11,19 +11,23 @@ export type MoveReason = 'restock' | 'sale' | 'adjust' | 'damage' | 'return';
 export interface StockMove extends Synced { item_id: string; qty_change: number; reason: MoveReason; sale_id: string | null; note: string }
 export interface Customer extends Synced { name: string; phone: string; note: string }
 export type SaleMethod = 'cash' | 'transfer' | 'pos' | 'credit';
-export interface Sale extends Synced { receipt_no: string; customer_id: string | null; total: number; paid: number; payment_method: SaleMethod; note: string }
+export interface Sale extends Synced { receipt_no: string; customer_id: string | null; total: number; paid: number; payment_method: SaleMethod; account_id?: string | null; note: string; created_by?: string | null }
 export interface SaleItem extends Synced { sale_id: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number }
 export type PayMethod = 'cash' | 'transfer' | 'pos';
-export interface Payment extends Synced { customer_id: string; sale_id: string | null; amount: number; method: PayMethod; note: string }
-export interface Expense extends Synced { category: string; amount: number; method: PayMethod; note: string; spent_on: number }
+export interface Payment extends Synced { customer_id: string; sale_id: string | null; amount: number; method: PayMethod; account_id?: string | null; note: string }
+export interface Expense extends Synced { category: string; amount: number; method: PayMethod; account_id?: string | null; note: string; spent_on: number }
+export type AccountKind = 'cash' | 'bank' | 'pos' | 'mobile';
+export interface MoneyAccount extends Synced { name: string; kind: AccountKind; opening_balance: number; archived: boolean }
+export type MoneyMoveKind = 'transfer' | 'owner_in' | 'owner_out' | 'other_income';
+export interface MoneyMove extends Synced { kind: MoneyMoveKind; account_id: string; to_account_id: string | null; amount: number; category: string; note: string; happened_on: number }
 
 export interface OutboxEntry { key: string; table: SyncTable; id: string; v: number }
 export interface Meta { key: string; value: unknown }
 
-export type SyncTable = 'items' | 'stock_moves' | 'customers' | 'sales' | 'sale_items' | 'payments' | 'expenses';
-export const SYNC_TABLES: SyncTable[] = ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses'];
+export type SyncTable = 'items' | 'stock_moves' | 'customers' | 'sales' | 'sale_items' | 'payments' | 'expenses' | 'money_accounts' | 'money_moves';
+export const SYNC_TABLES: SyncTable[] = ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves'];
 
-type RowOf = { items: Item; stock_moves: StockMove; customers: Customer; sales: Sale; sale_items: SaleItem; payments: Payment; expenses: Expense };
+type RowOf = { items: Item; stock_moves: StockMove; customers: Customer; sales: Sale; sale_items: SaleItem; payments: Payment; expenses: Expense; money_accounts: MoneyAccount; money_moves: MoneyMove };
 
 class BizDb extends Dexie {
   items!: Table<Item, string>;
@@ -33,6 +37,8 @@ class BizDb extends Dexie {
   sale_items!: Table<SaleItem, string>;
   payments!: Table<Payment, string>;
   expenses!: Table<Expense, string>;
+  money_accounts!: Table<MoneyAccount, string>;
+  money_moves!: Table<MoneyMove, string>;
   outbox!: Table<OutboxEntry, string>;
   meta!: Table<Meta, string>;
 
@@ -48,6 +54,10 @@ class BizDb extends Dexie {
       expenses: 'id, spent_on',
       outbox: 'key',
       meta: 'key',
+    });
+    this.version(2).stores({
+      money_accounts: 'id, name',
+      money_moves: 'id, happened_on',
     });
   }
 }

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Choice, Empty, Field, Page, Stat } from '../components';
+import { AccountPicker, Choice, Empty, Field, Page, Stat } from '../components';
 import { db, remove, save, type PayMethod } from '../lib/db';
 import { shortDate, startOf } from '../lib/dates';
 import { naira, toKobo } from '../lib/money';
@@ -39,6 +39,7 @@ export function ExpenseForm() {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PayMethod>('cash');
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [error, setError] = useState('');
@@ -48,7 +49,7 @@ export function ExpenseForm() {
     const k = toKobo(amount);
     if (!k) return setError('Enter the amount.');
     const [y, m, d] = date.split('-').map(Number);
-    await save({ expenses: [{ category, amount: k, method, note: note.trim(), spent_on: new Date(y, m - 1, d, 12).getTime() }] });
+    await save({ expenses: [{ category, amount: k, method, account_id: accountId, note: note.trim(), spent_on: new Date(y, m - 1, d, 12).getTime() }] });
     navigate('/expenses', { replace: true });
   }
 
@@ -63,7 +64,8 @@ export function ExpenseForm() {
           </div>
         </Field>
         <Field label="Amount (₦)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
-        <Choice value={method} onChange={setMethod} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
+        <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
+        <AccountPicker method={method} value={accountId} onChange={setAccountId} />
         <Field label="Note (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <Field label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         {error && <p className="error">{error}</p>}

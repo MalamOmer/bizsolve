@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { Navigate, NavLink, useNavigate } from 'react-router-dom';
-import { usePendingCount } from './lib/queries';
+import { useMoneyAccounts, usePendingCount } from './lib/queries';
+import { kindsFor } from './lib/ledger';
 import { can, type Permission } from './lib/session';
 
 /** Shows a screen only to roles that may use it, and sends everyone else home. */
@@ -107,4 +108,26 @@ export function Choice<T extends string>({ value, options, onChange }: { value: 
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
+}
+
+/**
+ * Asks which account money went into or out of, only when the business has more than one
+ * account for that payment method (for example two banks). Otherwise it shows nothing.
+ */
+export function AccountPicker({ method, value, onChange }: { method: string; value: string | null; onChange: (id: string | null) => void }) {
+  const accounts = useMoneyAccounts();
+  const options = (accounts ?? []).filter((a) => kindsFor(method).includes(a.kind));
+  if (options.length < 2) return null;
+  const current = value ?? options[0]!.id;
+  return (
+    <Field label={method === 'pos' ? 'Which POS?' : method === 'cash' ? 'Which cash box?' : 'Which account?'}>
+      <div className="chips">
+        {options.map((a) => (
+          <button type="button" key={a.id} className={a.id === current ? 'chip on' : 'chip'} onClick={() => onChange(a.id)}>
+            {a.name}
+          </button>
+        ))}
+      </div>
+    </Field>
+  );
 }

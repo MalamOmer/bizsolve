@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Item } from './db';
+import { db, type Item, type MoneyAccount } from './db';
+import { buildJournal, type Entry } from './ledger';
 
 const live = <T>(rows: T[]) => rows.filter((r: any) => !r.deleted);
 
@@ -85,4 +86,26 @@ export function useSummary(from: number, to = Number.MAX_SAFE_INTEGER): Summary 
 
 export function usePendingCount(): number | undefined {
   return useLiveQuery(() => db.outbox.count());
+}
+
+/** Money accounts that are still in use, oldest first. */
+export function useMoneyAccounts(): MoneyAccount[] | undefined {
+  return useLiveQuery(async () => live(await db.money_accounts.toArray()).filter((a) => !a.archived).sort((a, b) => a.created_at - b.created_at));
+}
+
+/** The full ledger, worked out from every record on the phone. */
+export function useJournal(): Entry[] | undefined {
+  return useLiveQuery(async () =>
+    buildJournal({
+      moneyAccounts: await db.money_accounts.toArray(),
+      sales: await db.sales.toArray(),
+      saleItems: await db.sale_items.toArray(),
+      payments: await db.payments.toArray(),
+      expenses: await db.expenses.toArray(),
+      stockMoves: await db.stock_moves.toArray(),
+      items: await db.items.toArray(),
+      moneyMoves: await db.money_moves.toArray(),
+      customers: await db.customers.toArray(),
+    }),
+  );
 }

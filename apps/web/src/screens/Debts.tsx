@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Choice, Empty, Field, Page, Stat } from '../components';
+import { AccountPicker, Choice, Empty, Field, Page, Stat } from '../components';
 import { db, newId, save, type PayMethod } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { naira, toKobo } from '../lib/money';
@@ -69,6 +69,7 @@ export function CustomerDetail() {
   }, [id]);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PayMethod>('cash');
+  const [accountId, setAccountId] = useState<string | null>(null);
 
   if (!customer) return null;
   const balance = balances?.get(id) ?? 0;
@@ -77,7 +78,7 @@ export function CustomerDetail() {
     e.preventDefault();
     const k = toKobo(amount);
     if (!k) return;
-    await save({ payments: [{ customer_id: id, sale_id: null, amount: k, method, note: '' }] });
+    await save({ payments: [{ customer_id: id, sale_id: null, amount: k, method, account_id: accountId, note: '' }] });
     setAmount('');
   }
 
@@ -97,7 +98,8 @@ export function CustomerDetail() {
             <Field label="Amount (₦)">
               <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
             </Field>
-            <Choice value={method} onChange={setMethod} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
+            <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
+            <AccountPicker method={method} value={accountId} onChange={setAccountId} />
             <button className="btn primary">Save payment</button>
           </form>
           {customer.phone && (

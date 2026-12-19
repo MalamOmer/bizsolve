@@ -75,6 +75,16 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
         'INSERT INTO users (id, business_id, phone, email, name, pin_hash, role, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
         [user.id, user.business_id, user.phone, user.email, user.name, pinHash, user.role, now],
       );
+      // Every business starts with a cash drawer, a bank account and a POS terminal. Row level security
+      // only lets these rows in for the business named in app.business_id.
+      await tx.query(`SELECT set_config('app.business_id', $1, true)`, [business.id]);
+      for (const [name, kind] of [['Cash', 'cash'], ['Bank', 'bank'], ['POS', 'pos']]) {
+        await tx.query(
+          `INSERT INTO money_accounts (id, business_id, name, kind, created_at, updated_at, server_seq)
+           VALUES ($1, $2, $3, $4, $5, $5, nextval('sync_seq'))`,
+          [randomUUID(), business.id, name, kind, now],
+        );
+      }
     });
     return reply.code(201).send(session(user, business));
   });

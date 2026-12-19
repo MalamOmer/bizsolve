@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Choice, Empty, Field, Icon, Page } from '../components';
+import { AccountPicker, Choice, Empty, Field, Icon, Page } from '../components';
 import { db, getMeta, newId, save, setMeta, type SaleMethod } from '../lib/db';
 import { naira, toKobo } from '../lib/money';
 import { useItems, useStock } from '../lib/queries';
@@ -31,6 +31,7 @@ export function Sell() {
   const [search, setSearch] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
   const [method, setMethod] = useState<SaleMethod>('cash');
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState('');
   const [newCustomer, setNewCustomer] = useState({ name: '', phone: '' });
   const [paidNow, setPaidNow] = useState('');
@@ -84,7 +85,7 @@ export function Sell() {
     }
     await save({
       customers: customerRows,
-      sales: [{ id: saleId, receipt_no, customer_id: custId, total, paid, payment_method: method, note: '' }],
+      sales: [{ id: saleId, receipt_no, customer_id: custId, total, paid, payment_method: method, account_id: accountId, note: '' }],
       sale_items: lines.map((l) => ({ sale_id: saleId, item_id: l.item_id, name: l.name, qty: l.qty, unit_price: l.unit_price, unit_cost: l.unit_cost })),
       stock_moves: lines
         .filter((l) => l.item_id)
@@ -145,7 +146,8 @@ export function Sell() {
           </div>
 
           <Field label="How did they pay?">
-            <Choice value={method} onChange={setMethod} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['credit', 'Owing']]} />
+            <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['credit', 'Owing']]} />
+            <AccountPicker method={method === 'credit' ? 'cash' : method} value={accountId} onChange={setAccountId} />
           </Field>
 
           {method === 'credit' && (

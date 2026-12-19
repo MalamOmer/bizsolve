@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **13 done**, **25 partly done** and **37 still to build**.
+Of the 75 launch features, the code in this repository has **21 done**, **24 partly done** and **30 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -348,16 +348,16 @@ Of the 75 launch features, the code in this repository has **13 done**, **25 par
 | 5 | Supplier records | To build |  |
 | 5 | Purchase recording | To build |  |
 | 5 | Supplier balances | To build |  |
-| 6 | Cash book | To build | Sales, payments and expenses are recorded; the day by day cash book view is to build. |
+| 6 | Cash book | Done | Day by day money in and out for each account or all accounts, with opening and closing balance. |
 | 6 | Expenses | Done | Ready categories including rent, transport, fuel or generator, electricity and salary. |
-| 6 | Other income | To build |  |
+| 6 | Other income | Done | Recorded from the Money screen and counted in profit. |
 | 6 | Receipt photo | To build |  |
 | 6 | Debt book | Partly done | Who owes the business works, person by person. What the business owes is to build with suppliers. |
-| 6 | Money accounts | To build | Totals by cash, transfer and POS exist; separate account balances are to build. |
-| 6 | Moves between accounts | To build |  |
-| 6 | Owner money | To build |  |
+| 6 | Money accounts | Done | Cash, Bank and POS made at sign up; add more with an opening balance. Sales, debt payments and expenses can pick the account. |
+| 6 | Moves between accounts | Done |  |
+| 6 | Owner money | Done | Money put in and taken out by the owner. |
 | 6 | Profit and loss | Partly done | Profit for today, this week and this month. Any chosen day and the year are to build. |
-| 6 | Full ledger behind the scenes | To build |  |
+| 6 | Full ledger behind the scenes | Done | Double entry built from every record on the phone, tested to balance. |
 | 7 | Customer records | Partly done | Name and phone. Address, notes on screen and import from contacts are to build. |
 | 7 | Purchase history | Done | Each customer shows their sales and payments. |
 | 7 | Credit sales | Done | Sell on credit and track each customer's balance. |
@@ -365,13 +365,13 @@ Of the 75 launch features, the code in this repository has **13 done**, **25 par
 | 8 | Payment method on every sale | Partly done | Cash, transfer, POS and owing. USSD is to build. |
 | 10 | TIN and CAC number | To build |  |
 | 11 | WhatsApp catalogue link | To build |  |
-| 12 | Today dashboard | Partly done | Today's sales, profit, cash, transfer and POS, and money owed. Bank balance needs money accounts. |
+| 12 | Today dashboard | Done | Today's sales, profit, cash, transfer and POS, money owed, and money in all accounts. |
 | 12 | Sales over time | Partly done | Today, this week and this month. Year and comparison with the last period are to build. |
 | 12 | Best and worst sellers | Partly done | Best sellers work. Worst sellers are to build. |
 | 12 | Sales by payment and channel | Partly done | Split by payment works. Split by channel is to build. |
 | 12 | Sales by staff | Partly done | Every sale, payment, expense and stock change records who made it. The report screen is to build. |
 | 12 | Stock report | Partly done | Stock on hand and low items. A reorder list is to build. |
-| 12 | Expense breakdown | To build | Reports show total expenses; the split by category is to build. |
+| 12 | Expense breakdown | Done | Reports show expenses by type for the period. |
 | 12 | Debtors and creditors | Partly done | Debtors with balances work. How long, and creditors, are to build. |
 | 12 | Daily WhatsApp summary | To build |  |
 | 13 | Hausa and English | To build | English only today. The app was written so text can be translated. |

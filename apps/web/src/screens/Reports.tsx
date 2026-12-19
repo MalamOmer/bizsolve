@@ -1,29 +1,45 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Choice, Page, Stat } from '../components';
 import { startOf, type Period } from '../lib/dates';
 import { naira } from '../lib/money';
-import { useSummary } from '../lib/queries';
+import { profitAndLoss } from '../lib/ledger';
+import { useJournal, useSummary } from '../lib/queries';
 
 export function Reports() {
   const [period, setPeriod] = useState<Period>('today');
-  const s = useSummary(startOf(period));
-  if (!s) return null;
+  const from = startOf(period);
+  const s = useSummary(from);
+  const journal = useJournal();
+  const pl = useMemo(() => (journal ? profitAndLoss(journal, from, Number.MAX_SAFE_INTEGER) : undefined), [journal, from]);
+  if (!s || !pl) return null;
   return (
     <Page title="Report" back>
       <Choice value={period} onChange={setPeriod} options={[['today', 'Today'], ['week', 'This week'], ['month', 'This month']]} />
       <section className="card">
         <h2>Profit</h2>
         <ul className="list">
-          <li className="line"><span>Sales ({s.count})</span><strong>{naira(s.sales)}</strong></li>
-          <li className="line"><span>Cost of goods sold</span><strong>- {naira(s.cost)}</strong></li>
-          <li className="line"><span>Gross profit</span><strong>{naira(s.grossProfit)}</strong></li>
-          <li className="line"><span>Expenses</span><strong>- {naira(s.expenses)}</strong></li>
+          <li className="line"><span>Sales ({s.count})</span><strong>{naira(pl.sales)}</strong></li>
+          <li className="line"><span>Cost of goods sold</span><strong>- {naira(pl.cogs)}</strong></li>
+          <li className="line"><span>Gross profit</span><strong>{naira(pl.grossProfit)}</strong></li>
+          {pl.otherIncome > 0 && <li className="line"><span>Other income</span><strong>+ {naira(pl.otherIncome)}</strong></li>}
+          {pl.stockLoss > 0 && <li className="line"><span>Damaged or lost stock</span><strong>- {naira(pl.stockLoss)}</strong></li>}
+          <li className="line"><span>Expenses</span><strong>- {naira(pl.totalExpenses)}</strong></li>
         </ul>
         <div className="total">
           <span>Profit</span>
-          <strong className={s.netProfit >= 0 ? 'good' : 'bad'}>{naira(s.netProfit)}</strong>
+          <strong className={pl.netProfit >= 0 ? 'good' : 'bad'}>{naira(pl.netProfit)}</strong>
         </div>
       </section>
+      {pl.expenses.length > 0 && (
+        <section className="card">
+          <h2>Expenses by type</h2>
+          <ul className="list">
+            {pl.expenses.map((x) => (
+              <li key={x.category} className="line"><span>{x.category}</span><strong>{naira(x.amount)}</strong></li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="card">
         <h2>Money received</h2>
         <div className="stats">

@@ -112,3 +112,6 @@ details summary { font-weight: 600; cursor: pointer; }
   body, html { background: #fff; }
   .receipt { box-shadow: none; max-width: 58mm; font-size: 12px; }
 }
+
+.daybar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.daybar strong { flex: 1; text-align: center; }
