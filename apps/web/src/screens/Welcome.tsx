@@ -54,7 +54,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
   return (
     <div className="welcome">
       <img src="/logo.svg" alt="Bizsolve" className="welcome-logo" />
-      <p className="tagline">Your shop, sorted.</p>
+      <p className="tagline">Sales, stock, debts and profit in one simple app. Works without network.</p>
       <Choice value={mode} options={[['register', 'New account'], ['login', 'I have an account']]} onChange={setMode} />
       <form onSubmit={submit} className="card form">
         {mode === 'register' && (

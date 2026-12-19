@@ -130,7 +130,7 @@ export function Reports() {
             <div className="chips">
               <button type="button" className={kind === 'day' ? 'chip on' : 'chip'} onClick={() => setKind('day')}>One day</button>
               <button type="button" className={kind === 'custom' ? 'chip on' : 'chip'} onClick={() => setKind('custom')}>
-                From and to {!full && <small className="lock">{planFor('full_reports').name}</small>}
+                From and to {!full && <small className="plan-pill">{planFor('full_reports').name}</small>}
               </button>
             </div>
             {kind === 'day' ? (

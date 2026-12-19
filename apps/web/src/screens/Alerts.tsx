@@ -57,8 +57,8 @@ export function AlertBell() {
   const seen = useLiveQuery(() => getMeta<string[]>('alerts_seen', []));
   const unseen = alerts && seen ? alerts.filter((a) => !seen.includes(a.id)).length : 0;
   return (
-    <Link to="/alerts" className="icon-btn bell" aria-label={unseen ? `${unseen} new alerts` : 'Alerts'}>
-      <Icon name="bell" size={22} />
+    <Link to="/alerts" className="head-btn bell" aria-label={unseen ? `${unseen} new alerts` : 'Alerts'}>
+      <Icon name="bell" size={20} />
       {unseen > 0 && <span className="bell-count">{unseen}</span>}
     </Link>
   );

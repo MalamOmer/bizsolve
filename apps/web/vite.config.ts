@@ -13,7 +13,7 @@ export default defineConfig({
         short_name: 'Bizsolve',
         description: 'Sales, stock, debts and profit for your business, even without network.',
         theme_color: '#0B6E4F',
-        background_color: '#FFF8EC',
+        background_color: '#F7F8F5',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -22,7 +22,7 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { importScripts: ['notify-sw.js'], navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//], globPatterns: ['**/*.{js,css,html,svg,png}'] },
+      workbox: { importScripts: ['notify-sw.js'], navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//], globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
     }),
   ],
   server: { port: 5173, host: true },

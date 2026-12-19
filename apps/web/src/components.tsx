@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { useMoneyAccounts, usePendingCount } from './lib/queries';
+import { syncNow } from './lib/sync';
 import { kindsFor } from './lib/ledger';
-import { can, has, type Permission } from './lib/session';
-import { FEATURE_LABEL, planFor, type Feature } from './lib/plans';
+import { can, has, loadSession, planId, ROLE_LABEL, type Permission, type Role } from './lib/session';
+import { FEATURE_LABEL, planFor, planOf, type Feature } from './lib/plans';
 import { naira } from './lib/money';
 
 /**
@@ -21,54 +22,114 @@ export function Locked({ feature }: { feature: Feature }) {
   const plan = planFor(feature);
   return (
     <Page title={FEATURE_LABEL[feature]} back>
-      <section className="card center">
-        <h2>This is part of {plan.name}</h2>
-        <p>{plan.name} is {naira(plan.price)} a month and keeps everything you have recorded.</p>
-        <Link to="/plan" className="btn primary block">See the plans</Link>
+      <section className="locked">
+        <span className="locked-icon"><Icon name="lock" size={26} /></span>
+        <h2>{FEATURE_LABEL[feature]} is on {plan.name}</h2>
+        <p className="muted">Everything you have recorded stays safe. Move up when you are ready and this opens straight away.</p>
+        <p className="locked-price"><strong>{naira(plan.price)}</strong> a month</p>
+        <Link to="/plan" className="btn primary block">See plans</Link>
       </section>
     </Page>
   );
 }
 
-const paths: Record<string, string> = {
-  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-  sell: 'M4 5h2l2 10h10l2-7H7M10 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
-  stock: 'M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10',
-  debts: 'M16 11a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0M12 7V3',
-  more: 'M5 12h.01M12 12h.01M19 12h.01',
-  back: 'M15 18l-6-6 6-6',
+/** Line icons from the Bizsolve design: 24px grid, 1.8 stroke, round ends. */
+const paths = {
+  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  sell: 'M5 7h14l-1.2 13H6.2zM9 7V6a3 3 0 0 1 6 0v1',
+  box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+  book: 'M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11M9 8h6',
+  more: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
-  share: 'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14',
-  print: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
-  cloud: 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z',
-  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
-};
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
+  wallet: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h11v3M16 14h.01',
+  cash: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9v.01M18 15v.01',
+  bank: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h3',
+  chart: 'M5 20V11M12 20V5M19 20v-6M3 20h18',
+  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M22 21a6 6 0 0 0-4-5.6',
+  truck: 'M2 6h12v10H2zM14 10h4l3 3v3h-7M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  file: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6',
+  tag: 'M3 12V3h9l9 9-9 9zM8 8h.01',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.5-2-3.5-2.4 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.6 7.6 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.4 1 2-3.5z',
+  share: 'M12 3v12M7 8l5-5 5 5M5 14v6h14v-6',
+  print: 'M7 8V3h10v5M6 17H4v-8h16v8h-2M7 14h10v7H7z',
+  whatsapp: 'M4 20l1.4-4.2A8 8 0 1 1 8.4 18.7zM9 9.5c0 3 2.5 5.5 5.5 5.5',
+  sync: 'M20 12a8 8 0 0 1-14.5 4.7M4 12a8 8 0 0 1 14.5-4.7M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3',
+  offline: 'M7 18a5 5 0 1 1 .8-9.9M11 6.2A6 6 0 0 1 19.5 10 4 4 0 0 1 20 17.6M3 3l18 18',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9',
+  alert: 'M12 4 2 20h20zM12 10v4M12 17v.01',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  x: 'M6 6l12 12M18 6 6 18',
+  back: 'M15 5l-7 7 7 7',
+  chev: 'M9 5l7 7-7 7',
+  down: 'M6 9l6 6 6-6',
+  up: 'M7 17 17 7M9 7h8v8',
+  dn: 'M17 7 7 17M15 17H7V9',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+  calendar: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z',
+  download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
+  dots: 'M5 12h.01M12 12h.01M19 12h.01',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  backspace: 'M8 5h12v14H8l-6-7zM12 9l5 6M17 9l-5 6',
+  // Older names still used by some screens.
+  stock: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+  debts: 'M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11M9 8h6',
+  cloud: 'M20 12a8 8 0 0 1-14.5 4.7M4 12a8 8 0 0 1 14.5-4.7M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3',
+} as const;
 
-export function Icon({ name, size = 24 }: { name: keyof typeof paths; size?: number }) {
+export type IconName = keyof typeof paths;
+
+export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="icon">
       <path d={paths[name]} />
     </svg>
   );
 }
 
-export function Page({ title, back, action, children }: { title: string; back?: boolean; action?: ReactNode; children: ReactNode }) {
-  const navigate = useNavigate();
+/** Shows whether every change has reached the cloud, and syncs now when tapped. */
+export function SyncButton() {
   const pending = usePendingCount();
+  const [busy, setBusy] = useState(false);
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const label = offline ? 'No network. Changes are saved on this phone.' : pending ? `${pending} changes waiting to sync. Tap to sync now.` : 'All changes saved and synced';
   return (
-    <div className="page">
-      <header className="topbar">
+    <button type="button" className={`head-btn ${pending ? 'pending' : ''} ${busy ? 'busy' : ''}`} aria-label={label} title={label}
+      onClick={async () => { setBusy(true); await syncNow().catch(() => undefined); setBusy(false); }}>
+      <Icon name={offline ? 'offline' : 'sync'} size={20} />
+      {pending ? <span className="head-count">{pending}</span> : null}
+    </button>
+  );
+}
+
+export function Page({ title, caption, back, action, children, wide }: { title: string; caption?: string; back?: boolean; action?: ReactNode; children: ReactNode; wide?: boolean }) {
+  const navigate = useNavigate();
+  return (
+    <div className={`page ${wide ? 'wide' : ''}`}>
+      <header className="pagehead">
         {back && (
-          <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Back">
-            <Icon name="back" />
+          <button className="head-btn" onClick={() => navigate(-1)} aria-label="Back">
+            <Icon name="back" size={20} />
           </button>
         )}
-        <h1>{title}</h1>
-        <span className={`sync-dot ${pending ? 'pending' : ''}`} title={pending ? `${pending} changes waiting to sync` : 'All saved to cloud'}>
-          <Icon name="cloud" size={18} />
-          {pending ? pending : ''}
-        </span>
+        {caption ? (
+          <div className="titles"><small>{caption}</small><h1>{title}</h1></div>
+        ) : (
+          <h1>{title}</h1>
+        )}
+        <SyncButton />
         {action}
       </header>
       <main className="content">{children}</main>
@@ -76,24 +137,89 @@ export function Page({ title, back, action, children }: { title: string; back?: 
   );
 }
 
+type NavItem = [to: string, icon: IconName, label: string, permission?: Permission];
+
+/** The five tabs at the bottom of the phone screen. */
 export function BottomNav() {
-  const all: [string, keyof typeof paths, string, Permission?][] = [
-    ['/', 'home', 'Home'],
+  const all: NavItem[] = [
+    ['/', 'home', 'Today'],
     ['/sell', 'sell', 'Sell', 'sell'],
-    ['/stock', 'stock', 'Stock'],
-    ['/debts', 'debts', 'Debts', 'debts'],
+    ['/stock', 'box', 'Stock'],
+    ['/debts', 'book', 'Debts', 'debts'],
     ['/more', 'more', 'More'],
   ];
   const tabs = all.filter(([, , , p]) => !p || can(p));
   return (
-    <nav className="bottomnav">
+    <nav className="bottomnav" aria-label="Main">
       {tabs.map(([to, icon, label]) => (
         <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
-          <Icon name={icon} />
+          <span className="pill"><Icon name={icon} size={22} /></span>
           <span>{label}</span>
         </NavLink>
       ))}
     </nav>
+  );
+}
+
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || 'B';
+}
+
+/** The left side menu on a computer or a wide tablet. Phones use the bottom tabs instead. */
+export function Sidebar() {
+  const session = loadSession();
+  const pending = usePendingCount();
+  const plan = planOf(planId(session));
+  const daily: NavItem[] = [
+    ['/', 'home', 'Today'],
+    ['/sell', 'sell', 'Sell', 'sell'],
+    ['/stock', 'box', 'Products and stock'],
+    ['/debts', 'book', 'Customers and debts', 'debts'],
+    ['/expenses', 'wallet', 'Expenses', 'expenses'],
+  ];
+  const business: NavItem[] = [
+    ['/money', 'bank', 'Money', 'money'],
+    ['/reports', 'chart', 'Reports', 'reports'],
+    ['/invoices', 'file', 'Invoices', 'invoices'],
+    ['/suppliers', 'truck', 'Suppliers', 'suppliers'],
+    ['/staff', 'users', 'Staff', 'staff'],
+    ['/more', 'gear', 'Settings'],
+  ];
+  const link = ([to, icon, label]: NavItem) => (
+    <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
+      <Icon name={icon} size={20} />
+      {label}
+    </NavLink>
+  );
+  const allowed = (items: NavItem[]) => items.filter(([, , , p]) => !p || can(p));
+  const role = session ? ROLE_LABEL[session.user.role as Role] ?? 'Staff' : '';
+  return (
+    <aside className="sidebar">
+      <Link to="/" className="sidebar-logo"><img src="/logo.svg" alt="Bizsolve" /></Link>
+      <Link to={can('settings') ? '/business' : '/more'} className="shopcard">
+        <span className="shop-mark">{initials(session?.business.name ?? '')}</span>
+        <span className="grow">
+          <strong>{session?.business.name}</strong>
+          <small>{[session?.user.name, role].filter(Boolean).join(', ')}</small>
+        </span>
+      </Link>
+      <nav aria-label="Main">
+        {allowed(daily).map(link)}
+        <span className="sidebar-group">Business</span>
+        {allowed(business).map(link)}
+      </nav>
+      <div className="sidebar-foot">
+        <span className={`sync-line ${pending ? 'pending' : ''}`}>
+          <span className="dot" />
+          {pending ? `${pending} changes waiting to sync` : 'All changes saved and synced'}
+        </span>
+        <Link to="/plan" className="plancard">
+          <small>Your plan</small>
+          <strong>{plan.name}</strong>
+          <small>{plan.price ? `${naira(plan.price)} a month` : 'Free for every business'}</small>
+        </Link>
+      </div>
+    </aside>
   );
 }
 
@@ -128,8 +254,13 @@ export function Choice<T extends string>({ value, options, onChange }: { value: 
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="empty">{children}</p>;
+export function Empty({ children, icon }: { children: ReactNode; icon?: IconName }) {
+  return (
+    <div className="empty">
+      {icon && <span className="empty-icon"><Icon name={icon} size={40} /></span>}
+      <p>{children}</p>
+    </div>
+  );
 }
 
 /**

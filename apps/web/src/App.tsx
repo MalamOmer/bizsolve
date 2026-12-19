@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { BottomNav, Need } from './components';
+import { BottomNav, Need, Sidebar } from './components';
 import { clearSession, loadSession, type Session } from './lib/session';
 import { startAutoSync } from './lib/sync';
 import { Welcome } from './screens/Welcome';
@@ -57,6 +57,9 @@ export function App() {
 
   return (
     <BrowserRouter key={`${session.user.role}-${session.business.plan ?? "free"}`}>
+      <div className="shell">
+      <Sidebar />
+      <div className="main">
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/sell" element={<Need permission="sell"><Sell /></Need>} />
@@ -95,6 +98,8 @@ export function App() {
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </div>
+      </div>
       <BottomNav />
       <AlertNotifier />
     </BrowserRouter>

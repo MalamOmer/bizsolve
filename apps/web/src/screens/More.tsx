@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Page } from '../components';
+import { Icon, Page, type IconName } from '../components';
 import { db } from '../lib/db';
 import { dateTime } from '../lib/dates';
 import { usePendingCount } from '../lib/queries';
@@ -28,44 +28,83 @@ export function More({ onLogout }: { onLogout: () => void }) {
     onLogout();
   }
 
+  const plan = planOf(planId(session));
+  const tools: [string, IconName, string, boolean, string | null][] = [
+    ['/expenses', 'wallet', 'Expenses', can('expenses'), null],
+    ['/money', 'bank', 'Money', can('money'), has('money') ? null : 'BizBasic'],
+    ['/reports', 'chart', 'Reports', can('reports'), has('reports') ? null : 'BizBasic'],
+    ['/invoices', 'file', 'Invoices', can('invoices'), has('invoices') ? null : 'BizSuper'],
+    ['/suppliers', 'truck', 'Suppliers', can('suppliers'), has('suppliers') ? null : 'BizSuper'],
+    ['/staff', 'users', 'Staff', can('staff'), null],
+  ];
+  const rows: [string, IconName, string, string][] = [
+    ...(can('settings') ? [['/business', 'receipt', 'Business, receipt and logo', ''] as [string, IconName, string, string]] : []),
+    ['/alerts', 'bell', 'Alerts and notifications', ''],
+    ['/plan', 'star', 'Your plan', plan.name],
+    ['/help', 'phone', 'Help', ''],
+    ['/privacy', 'shield', 'Privacy and your records', ''],
+  ];
+  const initials = (session?.business.name ?? 'B').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+
   return (
     <Page title="More">
-      <ul className="list card">
-        {can('money') && <li><Link to="/money"><span>Money and cash book</span><span>{has('money') ? '›' : <small className="lock">BizBasic</small>}</span></Link></li>}
-        {can('reports') && <li><Link to="/reports"><span>Reports</span><span>{has('reports') ? '›' : <small className="lock">BizBasic</small>}</span></Link></li>}
-        {can('expenses') && <li><Link to="/expenses"><span>Expenses</span><span>›</span></Link></li>}
-        {can('invoices') && <li><Link to="/invoices"><span>Invoices and quotes</span><span>{has('invoices') ? '›' : <small className="lock">BizSuper</small>}</span></Link></li>}
-        <li><Link to="/stock"><span>Stock</span><span>›</span></Link></li>
-        {can('suppliers') && <li><Link to="/suppliers"><span>Suppliers and goods bought</span><span>{has('suppliers') ? '›' : <small className="lock">BizSuper</small>}</span></Link></li>}
-        {can('settings') && <li><Link to="/business"><span>Business details</span><span>›</span></Link></li>}
-        {can('staff') && <li><Link to="/staff"><span>Staff and roles</span><span>›</span></Link></li>}
-        <li><Link to="/help"><span>Help</span><span>›</span></Link></li>
-        <li><Link to="/privacy"><span>Privacy and your records</span><span>›</span></Link></li>
-      </ul>
-      <section className="card">
-        <h2>{session?.business.name}</h2>
-        <p className="muted">{session?.user.name} · {ROLE_LABEL[roleOf(session)]} · {session?.user.phone}</p>
-        <Link to="/plan" className="line wide"><span>Plan: <strong>{planOf(planId(session)).name}</strong></span><span>See plans ›</span></Link>
+      <section className="card me">
+        <span className="shop-mark big">{initials}</span>
+        <span className="stack grow">
+          <strong>{session?.business.name}</strong>
+          <small className="muted">{session?.user.name}, {ROLE_LABEL[roleOf(session)].toLowerCase()}</small>
+        </span>
+        <Link to="/plan" className="plan-chip">{plan.name}</Link>
       </section>
+
+      <section>
+        <h2>Business</h2>
+        <div className="tool-grid">
+          {tools.filter(([, , , ok]) => ok).map(([to, icon, label, , lock]) => (
+            <Link key={to} to={to} className="tool">
+              <span className="tint ok"><Icon name={icon} size={20} /></span>
+              <span>{label}</span>
+              {lock && <small className="plan-pill">{lock}</small>}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2>Settings</h2>
+        <ul className="list card tight settings">
+          {rows.map(([to, icon, label, value]) => (
+            <li key={to}>
+              <Link to={to}>
+                <Icon name={icon} size={20} />
+                <span className="grow">{label}</span>
+                {value && <span className="muted">{value}</span>}
+                <Icon name="chev" size={18} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="card">
-        <h2>Backup</h2>
-        <p>{pending ? `${pending} changes waiting to sync.` : 'Everything is saved to the cloud.'}</p>
-        <p className="muted">Last sync: {lastSync ? dateTime(lastSync) : 'never'}</p>
-        <button className="btn primary" onClick={sync}>Sync now</button>
+        <div className="section-head"><h2>Backup and sync</h2><span className={pending ? 'warn' : 'good'}>{pending ? `${pending} waiting` : 'Synced'}</span></div>
+        <p className="muted">Last sync: {lastSync ? dateTime(lastSync) : 'never'}. Your records are kept on this phone and copied to the cloud when there is network.</p>
+        <div className="row"><button className="btn" onClick={sync}><Icon name="sync" size={18} />Sync now</button></div>
         {msg && <p>{msg}</p>}
       </section>
+
       {(can('reports') || can('settings')) && (
         <section className="card">
           <h2>Download your records</h2>
           <p className="muted">Spreadsheet files (CSV) that open in Excel and Google Sheets. Your records are yours to keep.</p>
-          <div className="chips">
+          <div className="chips" style={{ marginTop: 10 }}>
             {EXPORTS.map(([kind, label]) => (
               <button key={kind} className="chip" onClick={async () => downloadCsv(kind.replace('_', '-'), await exportRows(kind, can('cost')))}>{label}</button>
             ))}
           </div>
         </section>
       )}
-      <button className="link danger" onClick={logout}>Log out</button>
+      <button className="btn block logout" onClick={logout}><Icon name="logout" size={18} />Log out</button>
       <p className="muted center">Bizsolve 0.1.0</p>
     </Page>
   );

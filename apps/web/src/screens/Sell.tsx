@@ -168,7 +168,9 @@ export function Sell() {
   }
 
   return (
-    <Page title="New sale">
+    <Page title="New sale" wide>
+      <div className="sell">
+      <div className="sell-pick">
       <div className="row">
         <input className="search" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') addByCode(search); }} />
@@ -199,6 +201,8 @@ export function Sell() {
         </div>
       </details>
 
+      </div>
+      <div className="sell-cart">
       {lines.length > 0 && (
         <section className="card">
           <h2>Basket</h2>
@@ -325,6 +329,8 @@ export function Sell() {
           </button>
         </section>
       )}
+      </div>
+      </div>
     </Page>
   );
 }

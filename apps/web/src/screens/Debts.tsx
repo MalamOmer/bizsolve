@@ -167,7 +167,7 @@ export function CustomerDetail() {
           <button className="btn" onClick={() => setEditing({ name: customer.name, phone: customer.phone, address: customer.address ?? '', email: customer.email ?? '', note: customer.note })}>Change details</button>
           {has('customer_statements')
             ? <Link className="btn" to={`/customers/${id}/statement`}>Statement</Link>
-            : <Link className="btn" to="/plan">Statement <small className="lock">BizBasic</small></Link>}
+            : <Link className="btn" to="/plan">Statement <small className="plan-pill">BizBasic</small></Link>}
         </div>
       )}
       {invoicing && (
