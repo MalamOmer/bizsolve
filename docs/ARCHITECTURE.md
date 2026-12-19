@@ -109,8 +109,9 @@ bizsolve/
 
 ## What comes next
 
-1. Staff accounts and roles (table already exists).
-2. Invoices as PDF, generated on the phone.
-3. Bluetooth thermal printing through a Capacitor wrapper.
-4. Hausa and Pidgin translations.
-5. Automated tests in CI and a staging environment.
+The launch build order is in docs/FEATURES.md, with the status of each of the 75 launch features. Two items change this architecture:
+
+1. A double entry ledger behind the scenes (journal entries written in the same transaction as each sale, payment, expense and purchase), so the cash book, money accounts and reports always add up.
+2. Staff roles enforced on the server as well as in the app, alongside the tenant checks already in place.
+
+Bluetooth printing and the Play Store package come through a Capacitor wrapper around the same web app. Automated tests in CI and a staging environment come before launch.

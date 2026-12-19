@@ -1,5 +1,7 @@
 # Bizsolve feature list
 
+This list follows the "Bizsolve full feature list" document agreed on 19 December 2026: 189 features in 13 groups, gathered from 15 SME apps, with 75 marked for launch, 57 for phase 2 and 57 for later.
+
 Bizsolve is one simple app that runs the money, stock and paperwork of a small Nigerian business: a provision shop, pharmacy (patent medicine store), boutique, phone accessories shop, restaurant, salon, building materials store, farm produce trader or market stall.
 
 Every business that signs up gets its own private workspace and dashboard. Its records are never visible to any other business (see "Workspaces" below and docs/ARCHITECTURE.md).
@@ -22,183 +24,375 @@ Every business that signs up gets its own private workspace and dashboard. Its r
 6. **Forgiving.** Every entry can be corrected, and nothing is lost when the phone dies mid sale.
 7. **Switch on only what you need.** A salon does not see inventory screens it will never use. Modules are turned on per business.
 
-## How to read the release marks
+## How to read the stages
 
-| Mark | Meaning |
+| Stage | Meaning |
 |---|---|
-| **v1** | In the first release (built in this repository) |
-| **v2** | Next release, about three to six months after launch |
-| **Later** | On the roadmap once v2 has paying users |
+| **Launch** | In the first release, because a basic Nigerian shop needs it from day one (75 features) |
+| Phase 2 | In the first months after launch, once the core is stable (57 features) |
+| Later | For bigger businesses, special trades, or features that need partners or licences (57 features) |
 
-## The full list of solutions
+"Seen in" names the apps whose feature pages offer it. "Bizsolve idea" means none of them offers it, but Nigerian SMEs need it. The stages are a starting point for planning, and any feature can move up or down.
 
-### 1. Workspaces and accounts
+Three decisions shape the plan:
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Own business workspace | Sign up once and get a private workspace with its own dashboard, data and settings | **v1** |
-| Phone number and PIN sign in | Log in with phone number and a 4 digit PIN like a POS or ATM PIN; email is collected at sign up for receipts, reports and account help | **v1** |
-| Offline PIN lock | The app opens with the PIN even with no network | **v1** |
-| Business profile | Name, type, address, logo and phone shown on receipts and invoices | **v1** (name, type), **v2** (logo, address) |
-| Staff accounts and roles | Owner, manager and sales staff. Staff can sell but cannot see profit, delete sales or change prices | **v2** |
-| Activity log | See who sold, edited or deleted what, and when | **v2** |
-| One login, several businesses | An owner with two businesses switches between them without logging out | **Later** |
-| Branches | Several shops under one business, each with its own stock and sales | **Later** |
-| Phone OTP by SMS | One time code for sign up and PIN reset | **v2** |
+- **Payments.** At launch Bizsolve only records how each sale was paid. Taking or holding money comes later, because it needs a licensed payment partner such as Paystack or Flutterwave.
+- **Bizsolve's own billing.** Free and paid plans with limits are a launch feature. Charging businesses for a subscription is phase 2.
+- **E-invoicing.** The Nigeria Revenue Service plans e-invoicing for small taxpayers from 1 July 2027, so invoice records are built ready for it from the start.
 
-### 2. Selling and receipts
+## The full list
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Record a sale | Tap items or type a quick amount, choose cash, transfer, POS or owing | **v1** |
-| Receipts | Numbered receipt shared on WhatsApp or SMS, or printed | **v1** |
-| Discounts and price changes at the counter | Give a discount with a reason, logged | **v2** |
-| Returns and refunds | Take back goods, put them back in stock, refund or credit the customer | **v2** |
-| Bluetooth receipt printer | Print on the cheap 58mm thermal printers common in shops | **v2** |
-| Barcode scanning | Scan items with the phone camera to sell or restock | **v2** |
-| Wholesale and retail prices | Different prices by customer type or quantity | **v2** |
-| Sell by weight or measure | Kg, litre, yard, mudu, paint bucket | **v1** (units), **v2** (price per measure) |
-| Held sales | Park a sale while the customer goes to get money | **Later** |
+### 1. Platform and multi-tenancy (24)
 
-### 3. Payments
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Phone sign-up | Register with phone number, business name and a one-time code | Kippa | **Launch** |
+| Separate workspace per business | Each business gets its own data, dashboard and settings, fully walled off | Moniebook, Catlog, Vyapar | **Launch** |
+| Setup wizard | Business name, logo, trade type, address and opening stock in a few steps | Wave | **Launch** |
+| Staff invites and logins | Owner adds staff by phone number, each with their own login | Catlog, Moniebook, Square, Shopify POS | **Launch** |
+| Roles and permissions | Owner, manager, cashier and storekeeper see and do only what their role allows | Moniebook, Loyverse, Vyapar, Shopify POS | **Launch** |
+| App lock | PIN or fingerprint to open the app | Kippa, Khatabook, Vyapar, Catlog | **Launch** |
+| Multi-device sync | Same business on several phones and the web, always up to date | Kippa, Vyapar | **Launch** |
+| Cloud backup and restore | Records saved online, so a lost phone loses nothing | Moniebook, Vyapar, Kippa | **Launch** |
+| Data export | Download any list or report to Excel or PDF | Vyapar, Loyverse, Square | **Launch** |
+| Notifications | In-app, push, WhatsApp, SMS and email alerts in one place | Bumpa, Vyapar | **Launch** |
+| Help and support | Short guides, videos and a WhatsApp support line | Khatabook, Vyapar, Loyverse | **Launch** |
+| Privacy controls | Consent at sign-up, data download and account deletion, in line with Nigeria’s data protection law | Khatabook, Bizsolve idea | **Launch** |
+| Bizsolve plans and limits | Free and paid plans, each with limits on staff, branches, products and SMS | Vyapar, Wave, Shopify POS | **Launch** |
+| Bizsolve admin console | Bizsolve team sees all businesses, plans, usage and issues, and can suspend accounts | Bizsolve idea | **Launch** |
+| Several businesses, one login | Switch between shops owned by the same person | Kippa, Khatabook, Catlog, Vyapar | Phase 2 |
+| Branches | Several locations under one business, each with its own stock, sales and staff | Moniebook, Loyverse, Square, Shopify POS | Phase 2 |
+| Staff PIN switching | Staff switch quickly on one shared phone or tablet | Shopify POS, Square | Phase 2 |
+| Manager approval | Discounts, refunds and deletes above a limit need a manager’s PIN | Shopify POS, Vyapar | Phase 2 |
+| Activity log | Shows who did what and when, so missing money or stock can be traced | Loyverse, Zoho Books | Phase 2 |
+| Subscription billing | Businesses pay for Bizsolve monthly or yearly by card, transfer or USSD, with renewal reminders and a grace period | Shopify POS, Wave | Phase 2 |
+| Support access with consent | Bizsolve support can view a business only after the owner allows it, and every visit is logged | Bizsolve idea | Phase 2 |
+| Referral rewards | Businesses earn credit for bringing other businesses | Khatabook, Vyapar | Later |
+| Public API and webhooks | Other systems can read and send Bizsolve data | Loyverse, Bumpa | Later |
+| Integrations marketplace | Connect accounting, delivery and marketing tools | Loyverse, Square, Zoho Books | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Record payment method | Cash, transfer, POS and owing tracked separately | **v1** |
-| Cash count at close of day | Count the cash and match it to recorded sales | **v2** |
-| Payment links | Send a customer a link to pay by card or transfer (Paystack, Flutterwave or similar) | **v2** |
-| Dedicated virtual account | A bank account number for the business; incoming transfers match to sales by themselves | **Later** |
-| POS terminal link | Card payments on the shop's POS terminal flow into Bizsolve (Moniepoint, OPay and similar, where they allow it) | **Later** |
-| USSD and QR payments | For customers without smartphones or data | **Later** |
-| Transfer alert matching | Match bank alerts to sales to catch fake transfer screenshots | **Later** |
+### 2. Sales, checkout and receipts (19)
 
-### 4. Stock and purchasing
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Quick sale screen | Tap products, see the total, take payment in seconds | Loyverse, Square, Shopify POS, Moniebook | **Launch** |
+| Sales from any channel | Record sales made in the shop, on WhatsApp, Instagram or by phone, and mark the channel | Bumpa | **Launch** |
+| Camera barcode scan | Scan product barcodes with the phone camera | Loyverse, Square, Vyapar, Shopify POS | **Launch** |
+| Product search and favourites | Find items by name or from a grid of best sellers | Shopify POS | **Launch** |
+| Split payment | One sale paid partly in cash, partly by transfer or POS | Shopify POS | **Launch** |
+| Part payment on a sale | Customer pays some now and the rest goes on their account | Shopify POS, Vyapar | **Launch** |
+| Discounts | Discount on one item or the whole sale, as an amount or percent | Loyverse, Vyapar, Shopify POS | **Launch** |
+| Custom item and price | Sell something not in the catalogue, or change a price on the spot | Shopify POS | **Launch** |
+| Receipts anywhere | Send receipts by WhatsApp, SMS or email, or print on a small Bluetooth printer | Vyapar, Loyverse, Shopify POS, Bumpa | **Launch** |
+| Receipt branding | Logo, address, phone and a thank-you note on every receipt | Vyapar, Shopify POS | **Launch** |
+| Refunds and returns | Full or part refund, with returned stock added back | Loyverse, Square, Shopify POS, Vyapar | **Launch** |
+| Cancel a sale | Void a sale with a reason, kept in the record | Shopify POS | **Launch** |
+| Notes and customer on a sale | Attach a customer and a note to any sale | Shopify POS | **Launch** |
+| Offline selling | Keep selling with no network, and sync when it returns | Loyverse, Square | **Launch** |
+| Saved carts | Park an order and finish it later | Loyverse, Shopify POS | Phase 2 |
+| Shift open and close | Count cash at the start and end of a shift and show any shortage | Loyverse, Shopify POS | Phase 2 |
+| Cash in and out | Record petty cash taken from or added to the drawer | Loyverse | Phase 2 |
+| More hardware | Desk scanners, cash drawers and label printers | Loyverse, Square, Shopify POS | Phase 2 |
+| Customer display | A second screen showing the customer their items and total | Loyverse, Shopify POS | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Item list with cost and selling price | Know the profit on every item | **v1** |
-| Stock levels | Stock goes down when you sell and up when you restock | **v1** |
-| Low stock warning | See what is running low before it finishes | **v1** |
-| Damage, loss and count fix | Record spoilt, stolen or miscounted stock | **v1** |
-| Stock value | What your stock is worth at cost | **v1** |
-| Suppliers | Supplier list with phone numbers and what you bought from each | **v2** |
-| Purchases and goods received | Record what came in from which supplier at what price | **v2** |
-| What I owe suppliers | Track supplier credit and part payments | **v2** |
-| Expiry dates and batches | Warnings before drugs, food and cosmetics expire (important for pharmacies) | **v2** |
-| Item variants | Sizes and colours for fashion, models for phones | **v2** |
-| Reorder suggestions | "Order 3 cartons of Indomie, you sell 2 a week" | **Later** |
-| Stock transfer between branches | Move goods from one shop to another | **Later** |
-| Bulk import | Upload an item list from Excel or a photo of a price list | **Later** |
+### 3. Invoices, quotes and getting paid (13)
 
-### 5. Customers, debts and marketing
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Invoices | Branded invoices with bank details and a due date, shared by WhatsApp, email or PDF | Kippa, Zoho Books, Wave, Vyapar, Catlog | **Launch** |
+| Quotes and proforma invoices | Send a price offer and turn it into an invoice in one tap | Zoho Books, Vyapar, Wave | **Launch** |
+| Invoice status | See which invoices are sent, viewed, overdue or paid | Kippa | **Launch** |
+| Part payments | Record several payments against one invoice | Kippa, Vyapar | **Launch** |
+| Payment reminders | Send reminders by WhatsApp, SMS or email, by hand or on a set date | Kippa, Khatabook, Vyapar, Wave | **Launch** |
+| Templates and numbering | Choose invoice design, number format and default terms | Vyapar, Zoho Books | **Launch** |
+| Sales orders | Take an order now, deliver and invoice later | Zoho Books, Vyapar | Phase 2 |
+| Delivery notes | Waybill for goods sent, without prices if needed | Vyapar | Phase 2 |
+| Recurring invoices | Invoices that repeat every week or month by themselves | Zoho Books, Wave | Phase 2 |
+| Pay-now link | Customer pays the invoice online by card, transfer or USSD | Wave, Catlog, Bumpa | Phase 2 |
+| Credit notes | Reduce what a customer owes after a return or overcharge | Vyapar | Phase 2 |
+| Proof of payment | Customer uploads a transfer receipt for staff to confirm | Bumpa | Phase 2 |
+| Customer portal | Customers see all their invoices and pay in one place | Zoho Books | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Customer list | Names and phone numbers | **v1** |
-| Who owes me | Credit sales, part payments and balance for each customer | **v1** |
-| WhatsApp debt reminder | Polite reminder message with the balance | **v1** |
-| Credit limits | Stop selling on credit once a customer owes too much | **v2** |
-| SMS reminders | For customers without WhatsApp | **v2** |
-| Customer history | What each customer buys and how often | **v2** |
-| Broadcast messages | Tell customers about new stock or prices on WhatsApp | **Later** |
-| Loyalty points | Reward regular customers | **Later** |
-| Online catalogue | A product page to share on WhatsApp status and Instagram | **Later** |
+### 4. Inventory and products (18)
 
-### 6. Orders, bookings and delivery
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Product catalogue | Each item with photo, selling price, cost price and code | Kippa, Loyverse, Shopify POS | **Launch** |
+| Categories | Group products, such as drinks, provisions or fabrics | Vyapar, Shopify POS | **Launch** |
+| Units and conversion | Sell by piece, pack, carton, kg or litre, with 1 carton = 24 pieces worked out for you | Vyapar, Loyverse | **Launch** |
+| Retail and wholesale prices | Different prices for walk-in buyers, wholesale buyers or chosen customers | Zoho Books, Vyapar | **Launch** |
+| Automatic stock update | Stock goes down with each sale and up with each purchase or return | All apps read | **Launch** |
+| Low stock alerts | Warning when an item falls below its set level | Bumpa, Kippa, Loyverse, Square, Vyapar | **Launch** |
+| Stock adjustments | Record damage, loss, expiry, theft or gifts, with a reason | Loyverse, Zoho Books | **Launch** |
+| Stock value | What all the stock is worth at cost and at selling price | Loyverse, Vyapar | **Launch** |
+| Bulk import and export | Load or download the whole catalogue from Excel | Loyverse, Square, Vyapar | **Launch** |
+| Variants | One product in several sizes or colours, each with its own stock | Loyverse, Shopify POS, Catlog | Phase 2 |
+| Stock count | Count stock with the phone and fix differences | Loyverse, Square, Shopify POS | Phase 2 |
+| Expiry and batches | Track batch and expiry dates, with near-expiry alerts | Vyapar | Phase 2 |
+| Barcode labels | Create and print barcodes for items that have none | Loyverse, Vyapar, Shopify POS | Phase 2 |
+| Branch transfers | Move stock between branches and see what is on the way | Loyverse, Square, Shopify POS | Phase 2 |
+| Stock history | Every movement of an item, with who made it | Loyverse | Phase 2 |
+| Recipes and bundles | Build items from ingredients or sell packs of several items | Loyverse | Later |
+| Reorder suggestions | Suggests what to buy and how much, from how fast items sell | Shopify POS, Moniebook | Later |
+| Serial numbers | Track each phone or appliance by its serial number | Vyapar | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Customer orders | Take an order now, deliver and collect payment later | **v2** |
-| Delivery tracking | Who is delivering, to where, paid or not | **Later** |
-| Appointments | Bookings for salons, tailors, repair shops and clinics | **Later** |
-| Job cards | Track repairs and tailoring jobs from drop off to pick up | **Later** |
-| Restaurant orders | Tables, kitchen orders and takeaway | **Later** |
+### 5. Purchases and suppliers (10)
 
-### 7. Expenses, bookkeeping and accounts
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Supplier records | Each supplier with contact, items supplied and balance | Loyverse, Kippa, Zoho Books | **Launch** |
+| Purchase recording | Record goods bought, cost and supplier, which updates stock and cost price | Vyapar, Zoho Books | **Launch** |
+| Supplier balances | What the business owes each supplier and when it is due | Zoho Books, Wave, Vyapar | **Launch** |
+| Purchase orders | Send an order to a supplier and receive it in full or in parts | Loyverse, Square, Zoho Books, Vyapar | Phase 2 |
+| Purchase returns | Send goods back and reduce what is owed | Vyapar | Phase 2 |
+| WhatsApp reorder | Message the supplier from the app when stock runs low | Kippa | Phase 2 |
+| Extra purchase costs | Add transport and loading costs into the cost of goods | Vyapar, Bizsolve idea | Later |
+| Supplier price history | See how a supplier’s prices changed over time | Bizsolve idea | Later |
+| Pay suppliers in the app | Pay one or many suppliers by bank transfer | Prospa | Later |
+| Supplier portal | Suppliers see their orders and payments | Zoho Books | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Expenses | Rent, fuel, generator, transport, salary, levies and more | **v1** |
-| Profit report | Sales, cost of goods sold, expenses and profit for today, this week, this month | **v1** |
-| Money received by method | Cash, transfer, POS and credit given | **v1** |
-| Best sellers | Top items by sales | **v1** |
-| Custom date range and comparisons | "This month against last month" | **v2** |
-| Owner drawings | Money the owner takes out for personal use, kept apart from expenses | **v2** |
-| Bank and cash accounts | Balances for cash box, bank and mobile money | **v2** |
-| Bank reconciliation | Match bank statements to recorded sales and expenses | **Later** |
-| Profit and loss and balance sheet | Simple statements for banks, investors and tax | **Later** |
-| Export to Excel and PDF | Send records to an accountant | **v2** |
-| Accountant access | Give an accountant read only access to the workspace | **Later** |
-| Budgets | Set a monthly limit for expense categories | **Later** |
+### 6. Bookkeeping and accounting (21)
 
-### 8. Invoices and quotations
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Cash book | All money in and out, day by day | Kippa, Vyapar | **Launch** |
+| Expenses | Record spending under ready categories such as rent, fuel, diesel, electricity, transport and salaries | Kippa, Zoho Books, Vyapar | **Launch** |
+| Other income | Money in that is not a sale, such as rent received | Vyapar | **Launch** |
+| Receipt photo | Attach a photo of a receipt to any expense | Khatabook, Wave | **Launch** |
+| Debt book | Who owes the business and who the business owes, person by person | Khatabook, Kippa | **Launch** |
+| Money accounts | Separate balances for cash, each bank account, POS wallet and mobile money | Vyapar | **Launch** |
+| Moves between accounts | Record cash paid into the bank or moved between accounts | Vyapar | **Launch** |
+| Owner money | Record money the owner puts in or takes out | Bizsolve idea | **Launch** |
+| Profit and loss | Simple profit for any day, week, month or year | Kippa, Vyapar, Wave, Zoho Books | **Launch** |
+| Full ledger behind the scenes | Proper double-entry records, hidden from the owner, so every report adds up | Wave, Zoho Books | **Launch** |
+| Cash flow | Where money came from and went over a period | Vyapar, Wave | Phase 2 |
+| Loans | Record loans taken and each repayment | Vyapar | Phase 2 |
+| Accountant access | Invite an accountant with a read and adjust role | Zoho Books | Phase 2 |
+| Balance sheet | What the business owns and owes on a date | Vyapar, Wave, Zoho Books | Later |
+| Bank matching | Import bank statements and match them to records | Zoho Books, Wave | Later |
+| Receipt reading | Read the amount and seller from a receipt photo by itself | Wave | Later |
+| Manual journals | Accountant adjustments | Zoho Books | Later |
+| Fixed assets | Generators, freezers and vehicles, with value that falls over time | Zoho Books | Later |
+| Budgets | Spending plan against actual spending | Zoho Books | Later |
+| Period lock and year end | Close a month or year so old records cannot change | Vyapar, Zoho Books | Later |
+| Several currencies | Record dollar or pound deals for importers | Zoho Books, Catlog, Prospa | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Invoices | Professional invoice as PDF with the business logo, shared on WhatsApp | **v2** |
-| Quotations (proforma) | Quote that turns into an invoice when accepted | **v2** |
-| Part payments on invoices | Track deposits and balances | **v2** |
-| Recurring invoices | Monthly invoices for regular clients | **Later** |
+### 7. Customers, credit and loyalty (13)
 
-### 9. Staff and payroll
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Customer records | Name, phone, address and notes, or import from phone contacts | Khatabook, Bumpa, Loyverse | **Launch** |
+| Purchase history | Everything a customer has bought and paid | Bumpa, Loyverse, Shopify POS | **Launch** |
+| Credit sales | Sell on credit and track each customer’s balance | Khatabook, Kippa | **Launch** |
+| Customer statement | A PDF of a customer’s account, shared on WhatsApp | Khatabook | **Launch** |
+| Credit limit | Stop or warn when a customer’s debt passes a set amount | Bizsolve idea | Phase 2 |
+| Customer groups | Groups such as wholesale buyers or regulars, for prices and messages | Vyapar, Shopify POS | Phase 2 |
+| Deposits and store credit | Hold money a customer paid ahead and use it on later sales | Shopify POS | Phase 2 |
+| Bulk messages | Send offers or notices to many customers by SMS, WhatsApp or email | Bumpa, Square | Phase 2 |
+| Loyalty points | Customers earn points on purchases and spend them later | Loyverse, Square | Later |
+| Gift cards | Sell and accept gift cards | Square, Shopify POS | Later |
+| Birthday messages | Automatic greetings and offers on special days | Bizsolve idea | Later |
+| Self sign-up link | Customers add their own details through a link | Vyapar | Later |
+| Reviews | Collect customer reviews and testimonials | QuickBooks | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Staff list | Names, roles, pay and start date | **v2** |
-| Salary and advances | Record pay, advances and deductions, and see what is still owed | **v2** |
-| Attendance | Simple clock in and out on the shop phone | **Later** |
-| Payslips | Payslip on WhatsApp or PDF | **Later** |
-| Statutory deductions | PAYE, pension and NHF worked out under current Nigerian rules, for businesses that need them | **Later** |
-| Staff sales targets | Sales by staff member | **Later** |
+### 8. Payments and banking (12)
 
-### 10. Tax and compliance
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Payment method on every sale | Mark each sale as cash, transfer, POS or USSD, so each balance is right | Moniebook, Vyapar | **Launch** |
+| Payment links | Create a link a customer can pay by card, transfer or USSD | Catlog, Prospa, Wave | Phase 2 |
+| Business QR code | A QR code customers scan to pay | Khatabook, Bumpa | Phase 2 |
+| Transfer confirmation | A dedicated account number per business, so staff see a transfer has truly arrived before releasing goods | Moniebook, Bumpa | Phase 2 |
+| Payment alerts on WhatsApp | Owner and staff get a WhatsApp message for each payment received | Bumpa | Phase 2 |
+| POS terminal link | Card terminal payments appear in Bizsolve by themselves | Moniebook | Later |
+| Settlements and disputes | See payouts, refunds and disputed payments from the payment partner | Paystack | Later |
+| Bank balances | Link bank accounts and see balances in the app | Khatabook, Zoho Books | Later |
+| Bulk transfers | Pay many people at once, such as staff or suppliers | Prospa | Later |
+| Staff spending cards | Cards for staff with spending limits | Prospa | Later |
+| Savings pots | Set money aside for tax, rent or salaries | Prospa, Square | Later |
+| Cheque tracking | Record cheques given and received and when they clear | Vyapar | Later |
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| VAT on sales | Turn VAT on or off, set the rate, show it on receipts and invoices | **v2** |
-| Tax summary | VAT collected, VAT paid and a simple yearly turnover and profit summary for filing | **Later** |
-| Small business exemption check | Shows whether turnover is under the current small company threshold | **Later** |
-| TIN and tax filing reminders | Store the TIN and remind before filing dates | **Later** |
-| CAC registration guide | Step by step help to register a business name or company with the Corporate Affairs Commission | **Later** |
-| CAC annual returns reminder | Reminders before the annual return is due | **Later** |
-| Licences and permits | Track NAFDAC, PCN, state and local government permits and their renewal dates | **Later** |
-| Levies and receipts | Keep receipts for market, state and local government levies | **v1** (as expenses), **Later** (document store) |
+### 9. Staff, HR and payroll (9)
 
-Tax rules in Nigeria changed with the 2025 tax reform laws. Rates and thresholds must be checked against the current rules from the tax authority before any tax feature ships.
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Staff records | Name, phone, role, salary and start date for each worker | Odoo | Phase 2 |
+| Sales and commission | Sales per staff member and the commission earned | Loyverse, Moniebook, Shopify POS | Phase 2 |
+| Attendance | Staff clock in and out, with hours added up | Loyverse, Square | Phase 2 |
+| Simple payroll | Monthly salary with deductions and a payslip to share | QuickBooks, Wave | Phase 2 |
+| Salary advances | Record advances and take them off the next salary | Bizsolve idea | Phase 2 |
+| Shift rota | Plan who works which days and hours | Square | Later |
+| PAYE and pension | Work out income tax and pension on salaries | Bizsolve idea | Later |
+| Leave | Track days off and leave balances | Odoo | Later |
+| Staff tasks | Give staff simple to-do items and see what is done | Zoho Books | Later |
 
-### 11. Finance, loans and growth
+### 10. Tax and compliance (8)
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Business health score | Simple score from sales, profit and debt trends | **Later** |
-| Loan ready report | Clean sales and profit history to take to a bank, microfinance bank or cooperative | **Later** |
-| Lender marketplace | Apply to partner lenders using Bizsolve records, with the owner's consent | **Later** |
-| Ajo and cooperative contributions | Track contributions and payouts | **Later** |
-| Savings goals | Put aside money for rent or new stock | **Later** |
-| Insurance | Simple stock and shop insurance from partners | **Later** |
-| Plain advice | "Your profit dropped because transport costs doubled this month" | **Later** |
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| TIN and CAC number | Show the business TIN and CAC number on invoices and receipts | Bizsolve idea | **Launch** |
+| VAT settings | Turn VAT on or off, set prices with or without VAT | Zoho Books, Vyapar, Shopify POS | Phase 2 |
+| VAT summary | VAT collected on sales and paid on purchases for any period | Loyverse, Vyapar | Phase 2 |
+| Document vault | Store CAC papers, TIN, permits and levy receipts, with renewal reminders | Zoho Books, Bizsolve idea | Phase 2 |
+| NRS e-invoicing | Send invoices to the NRS system through an accredited provider | Bizsolve idea | Later |
+| Withholding tax | Track tax deducted by big customers on invoices | Bizsolve idea | Later |
+| Levies and permits | Track state and local government levies and when they fall due | Bizsolve idea | Later |
+| Year-end pack | One download of the year’s records for the accountant or tax office | QuickBooks | Later |
 
-### 12. Platform, safety and support
+### 11. Online selling and marketing (13)
 
-| Solution | What the owner gets | Release |
-|---|---|---|
-| Works offline | Sell, restock and record with no network | **v1** |
-| Cloud backup and sync | A lost phone does not mean lost records; several phones share one workspace | **v1** |
-| Data kept apart per business | Every record belongs to one business; no business can see another's data | **v1** |
-| Installs from a link | Progressive Web App, no Play Store needed | **v1** |
-| Play Store app | Same app wrapped for the Play Store | **v2** |
-| Local languages | Hausa, Pidgin, Yoruba and Igbo, with voice prompts on key screens | **v2** |
-| In app help and WhatsApp support | Short videos and a support line | **v2** |
-| Data export and delete | The owner can download or delete all their data (NDPA 2023) | **v2** |
-| Desktop view | Bigger reports on a laptop for owners who have one | **Later** |
-| Open API | For accountants, banks and partners, with the owner's consent | **Later** |
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| WhatsApp catalogue link | Share a link to products with photos and prices on WhatsApp status and chats | Vyapar, Catlog | **Launch** |
+| Online shop page | A simple shop page with its own Bizsolve link | Bumpa, Catlog, Vyapar, Square | Phase 2 |
+| Online orders | Orders from the shop page land in sales, with status updates sent to the buyer | Bumpa, Vyapar, Catlog | Phase 2 |
+| Online checkout | Buyers pay on the shop page by card, transfer or USSD | Bumpa, Catlog | Phase 2 |
+| Discount codes and sales | Codes and time-limited sales that end by themselves | Bumpa, Catlog | Phase 2 |
+| Business card and flyers | Make a digital business card or product flyer to share | Khatabook | Phase 2 |
+| Own domain | Use the business’s own web address for the shop | Bumpa, Catlog | Later |
+| Instagram import | Turn Instagram posts into products | Catlog, Bumpa | Later |
+| Delivery booking | Book and compare couriers from inside an order | Catlog, Bumpa | Later |
+| Abandoned carts | See buyers who did not finish checkout and remind them | Catlog | Later |
+| Ads tracking and Google listing | Facebook Pixel and product listings on Google | Catlog, Square, Shopify POS | Later |
+| Affiliate links | Track sales that partners send | Catlog | Later |
+| Marketplace stock sync | Keep stock the same across the shop, branches and marketplaces | Bumpa, Zoho Books | Later |
 
-## Version 1 at a glance
+### 12. Dashboard and reports (16)
 
-Sign up and PIN, record a sale, receipts, stock, low stock warnings, expenses, customers and debts, WhatsApp reminders, dashboard, profit reports, offline use and sync, each business in its own workspace.
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Today dashboard | Today’s sales, cash in hand, bank balance, profit, and money owed | Vyapar, Moniebook | **Launch** |
+| Sales over time | Sales by day, week, month or year, compared with the last period | Bumpa, Loyverse | **Launch** |
+| Best and worst sellers | Which items sell most and least | Bumpa, Kippa, Loyverse | **Launch** |
+| Sales by payment and channel | Split of cash, transfer and POS, and of shop, WhatsApp and online | Bumpa, Moniebook | **Launch** |
+| Sales by staff | What each staff member sold | Loyverse, Moniebook, Shopify POS | **Launch** |
+| Stock report | Stock on hand, low items and a list to reorder | Vyapar, Shopify POS | **Launch** |
+| Expense breakdown | Spending by category | Vyapar | **Launch** |
+| Debtors and creditors | Who owes and is owed, and for how long | Vyapar, Wave | **Launch** |
+| Daily WhatsApp summary | A short message to the owner each night with the day’s figures | Bumpa, Bizsolve idea | **Launch** |
+| Peak hours | Busiest hours and days | Moniebook, Loyverse | Phase 2 |
+| Profit per product | Margin on each item and category | Vyapar, Square | Phase 2 |
+| Branch comparison | Sales, stock and staff side by side for each branch | Moniebook, Shopify POS | Phase 2 |
+| Top customers | Customers ranked by spending and visits | Loyverse, Shopify POS | Phase 2 |
+| Scheduled reports | Download reports or have them sent on a set day | Zoho Books, Loyverse | Phase 2 |
+| Custom reports | Build a report from chosen fields | Zoho Books | Later |
+| Ask your business | Ask questions in plain Hausa or English and get answers from the records | Zoho Books, QuickBooks | Later |
 
-## What we leave out on purpose
+### 13. Nigerian context, special trades and finance (13)
 
-- Full double entry accounting with charts of accounts and journals until an owner or accountant needs it. The owner sees money in, money out and profit.
-- Anything that needs the network to record a sale.
-- Features that need a bank or regulator partnership (virtual accounts, lending, insurance) until those partners are signed.
+| Feature | What it does | Seen in | Stage |
+|---|---|---|---|
+| Hausa and English | The whole app, receipts and messages in Hausa or English | Khatabook, Zoho Books | **Launch** |
+| Light, offline-first app | Android app that runs on low-cost phones and small data, plus a web version | Loyverse, Square, Zoho Books | **Launch** |
+| Naira and local formats | Naira amounts, Nigerian dates and phone numbers by default | Vyapar | **Launch** |
+| Loan-ready record | A clean summary of sales and profit that supports a loan application | Square, Prospa, Bizsolve idea | Phase 2 |
+| Learning and grant updates | Short business lessons and news of grants and programmes | Bumpa | Phase 2 |
+| More languages | Yoruba, Igbo and Pidgin | Khatabook, Zoho Books | Later |
+| Voice input | Record a sale or expense by speaking, for owners who read little | Bizsolve idea | Later |
+| USSD or SMS fallback | Basic records from a feature phone | Bizsolve idea | Later |
+| Restaurant mode | Tables, kitchen tickets, dine-in and takeaway | Loyverse | Later |
+| Appointments | Bookings for salons, clinics and other services | Odoo, Loyverse | Later |
+| Job costing | Cost and profit per job for tailors, printers and contractors | Zoho Books | Later |
+| Partner loan offers | Loans from partner lenders based on Bizsolve records | Square, Prospa | Later |
+| Business community | Owners share tips and ask questions | Bumpa | Later |
+
+## Launch features: what the code covers today
+
+Of the 75 launch features, the code in this repository has **11 done**, **24 partly done** and **40 still to build**.
+
+| Group | Launch feature | Built now | What is there, what is left |
+|---|---|---|---|
+| 1 | Phone sign-up | Partly done | Phone, email and 4 digit PIN at sign up work. The one-time SMS code is to build. |
+| 1 | Separate workspace per business | Done | Enforced in the API and by database row level security, with tests. |
+| 1 | Setup wizard | Partly done | Business name and trade type at sign up; opening stock per item. Logo, address and a guided wizard are to build. |
+| 1 | Staff invites and logins | To build | Users carry a role already; invites and staff logins are to build. |
+| 1 | Roles and permissions | To build | Only owner exists today. Manager, cashier and storekeeper rules are to build. |
+| 1 | App lock | Partly done | PIN lock works offline. Fingerprint is to build. |
+| 1 | Multi-device sync | Done | Offline outbox with push and pull; tested with two phones on one business. |
+| 1 | Cloud backup and restore | Done | Every record syncs to the server and a new phone gets it all back at login. |
+| 1 | Data export | To build |  |
+| 1 | Notifications | To build | Low stock shows in the app today; push, WhatsApp, SMS and email alerts are to build. |
+| 1 | Help and support | To build |  |
+| 1 | Privacy controls | To build | Consent at sign up, data download and account deletion are to build. |
+| 1 | Bizsolve plans and limits | To build | Plan limits are to build; paid subscription billing itself is phase 2. |
+| 1 | Bizsolve admin console | To build |  |
+| 2 | Quick sale screen | Done | Tap items or type an amount, see the total, choose how it was paid. |
+| 2 | Sales from any channel | To build |  |
+| 2 | Camera barcode scan | To build |  |
+| 2 | Product search and favourites | Partly done | Search by name works. A best sellers grid is to build. |
+| 2 | Split payment | To build | Each sale takes one payment method today. |
+| 2 | Part payment on a sale | Done | "Owing" sales take an amount paid now; the rest goes on the customer's account. |
+| 2 | Discounts | To build |  |
+| 2 | Custom item and price | Partly done | Selling an item not in the catalogue works. Changing a catalogue price at the counter is to build. |
+| 2 | Receipts anywhere | Partly done | Share to WhatsApp and print from the phone work. SMS, email and Bluetooth printers are to build. |
+| 2 | Receipt branding | Partly done | Business name and receipt number show. Logo, address, phone and thank-you note are to build. |
+| 2 | Refunds and returns | To build |  |
+| 2 | Cancel a sale | To build |  |
+| 2 | Notes and customer on a sale | Partly done | A customer is attached to credit sales. A customer on cash sales and a sale note are to build (the note field exists in the data). |
+| 2 | Offline selling | Done | All selling works with no network and syncs later. |
+| 3 | Invoices | To build |  |
+| 3 | Quotes and proforma invoices | To build |  |
+| 3 | Invoice status | To build |  |
+| 3 | Part payments | To build |  |
+| 3 | Payment reminders | To build | A WhatsApp reminder for a customer's debt exists; invoice reminders are to build. |
+| 3 | Templates and numbering | To build |  |
+| 4 | Product catalogue | Partly done | Name, unit, cost price and selling price. Photo and product code are to build. |
+| 4 | Categories | To build |  |
+| 4 | Units and conversion | Partly done | One unit per item (pcs, carton, kg). Carton to piece conversion is to build. |
+| 4 | Retail and wholesale prices | To build |  |
+| 4 | Automatic stock update | Partly done | Stock goes down with each sale and up with restocks. Purchases and returns are to build. |
+| 4 | Low stock alerts | Done | Each item has its own level; low items show on Home and Stock. |
+| 4 | Stock adjustments | Partly done | Restock, damaged or lost, and count fix work. Expiry, theft, gift and a free reason are to build. |
+| 4 | Stock value | Partly done | Value at cost works. Value at selling price is to build. |
+| 4 | Bulk import and export | To build |  |
+| 5 | Supplier records | To build |  |
+| 5 | Purchase recording | To build |  |
+| 5 | Supplier balances | To build |  |
+| 6 | Cash book | To build | Sales, payments and expenses are recorded; the day by day cash book view is to build. |
+| 6 | Expenses | Done | Ready categories including rent, transport, fuel or generator, electricity and salary. |
+| 6 | Other income | To build |  |
+| 6 | Receipt photo | To build |  |
+| 6 | Debt book | Partly done | Who owes the business works, person by person. What the business owes is to build with suppliers. |
+| 6 | Money accounts | To build | Totals by cash, transfer and POS exist; separate account balances are to build. |
+| 6 | Moves between accounts | To build |  |
+| 6 | Owner money | To build |  |
+| 6 | Profit and loss | Partly done | Profit for today, this week and this month. Any chosen day and the year are to build. |
+| 6 | Full ledger behind the scenes | To build |  |
+| 7 | Customer records | Partly done | Name and phone. Address, notes on screen and import from contacts are to build. |
+| 7 | Purchase history | Done | Each customer shows their sales and payments. |
+| 7 | Credit sales | Done | Sell on credit and track each customer's balance. |
+| 7 | Customer statement | To build | A WhatsApp balance reminder exists; the PDF statement is to build. |
+| 8 | Payment method on every sale | Partly done | Cash, transfer, POS and owing. USSD is to build. |
+| 10 | TIN and CAC number | To build |  |
+| 11 | WhatsApp catalogue link | To build |  |
+| 12 | Today dashboard | Partly done | Today's sales, profit, cash, transfer and POS, and money owed. Bank balance needs money accounts. |
+| 12 | Sales over time | Partly done | Today, this week and this month. Year and comparison with the last period are to build. |
+| 12 | Best and worst sellers | Partly done | Best sellers work. Worst sellers are to build. |
+| 12 | Sales by payment and channel | Partly done | Split by payment works. Split by channel is to build. |
+| 12 | Sales by staff | To build | Needs staff logins. |
+| 12 | Stock report | Partly done | Stock on hand and low items. A reorder list is to build. |
+| 12 | Expense breakdown | To build | Reports show total expenses; the split by category is to build. |
+| 12 | Debtors and creditors | Partly done | Debtors with balances work. How long, and creditors, are to build. |
+| 12 | Daily WhatsApp summary | To build |  |
+| 13 | Hausa and English | To build | English only today. The app was written so text can be translated. |
+| 13 | Light, offline-first app | Partly done | Installable web app, about 123 KB to download, works offline on Android and the web. A Play Store package is to build. |
+| 13 | Naira and local formats | Done | Naira amounts in kobo, Nigerian dates and +234 phone numbers. |
+
+Sign up note: the list asks for a one-time SMS code at sign up. Phone number, email and a 4 digit PIN already work, so the code will be added at sign up and for PIN reset, and the PIN stays the daily login.
+
+## Launch build order
+
+Each step builds on the one before. The first build (version 0.1) is the base for all of them.
+
+1. **Accounts and staff:** one-time SMS code, setup wizard with logo and address, staff invites, roles and permissions (owner, manager, cashier, storekeeper), fingerprint lock, privacy controls.
+2. **Ledger first:** the double entry ledger behind the scenes, so cash book, money accounts and every report add up from day one.
+3. **Selling:** split payment, discounts, price change at the counter, refunds and returns, cancel a sale, sale channel, customer and note on any sale, best sellers grid, camera barcode scan, USSD as a payment method.
+4. **Stock and suppliers:** categories, photo and product code, carton to piece units, wholesale prices, more adjustment reasons, stock value at selling price, suppliers, purchases, supplier balances, Excel import and export.
+5. **Money:** money accounts, moves between accounts, owner money, other income, cash book, receipt photo on expenses.
+6. **Invoices and customers:** invoices, quotes, invoice status, part payments, reminders, templates and numbering, TIN and CAC on documents, receipt branding, customer address and notes, contacts import, customer statement PDF.
+7. **Reports and alerts:** year view and comparison, worst sellers, sales by channel and staff, reorder list, expense breakdown, creditors and how long debts are, daily WhatsApp summary, notifications, data export.
+8. **Bizsolve platform:** plans and limits, admin console, help and support, Hausa, Play Store package.
+
+## Sources
+
+Feature pages and app listings read on 19 December 2026: Bumpa, Kippa, Catlog, Moniebook by Moniepoint, Prospa, Paystack, Zoho Books, Loyverse, Vyapar, Khatabook, Square for Retail, Shopify POS, QuickBooks Online, Wave, Odoo, and the NRS e-invoicing rollout.

@@ -21,7 +21,7 @@
 | Dashboard and report for today, this week and this month (sales, cost, expenses, profit, best sellers) | Done |
 | Offline storage in the phone and two way sync with the server | Done |
 | Multi-tenant: each business gets its own workspace, enforced by the API and by PostgreSQL row level security | Done |
-| Staff accounts, invoices, suppliers, Bluetooth printing, local languages | Next (see features) |
+| The rest of the 75 launch features (11 done, 24 partly done, 40 to build) | Next, see the launch build order in docs/FEATURES.md |
 
 ## Project layout
 
