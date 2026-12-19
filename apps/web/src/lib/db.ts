@@ -9,6 +9,8 @@ interface Synced {
 export interface Item extends Synced {
   name: string; unit: string; cost_price: number; sell_price: number; low_stock_at: number; archived: boolean;
   code?: string; category?: string;
+  /** A small product photo as a data URL, shown at the counter and on the WhatsApp catalogue. */
+  photo?: string | null;
   /** A bigger pack, such as a carton of 24. Stock is always counted in the item's own unit. */
   pack_unit?: string; pack_size?: number;
   /** A lower price when a customer buys at least wholesale_min. 0 means no wholesale price. */

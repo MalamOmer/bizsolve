@@ -9,6 +9,8 @@ export interface Business {
   bank_name?: string; bank_account_name?: string; bank_account_no?: string; tin?: string; cac?: string;
   invoice_prefix?: string; quote_prefix?: string; invoice_terms?: string; invoice_due_days?: number;
   invoice_style?: 'simple' | 'bold' | 'classic'; invoice_color?: string;
+  /** The WhatsApp catalogue link: its short name and whether it is open. */
+  shop_slug?: string | null; shop_on?: boolean;
 }
 
 export interface Session {

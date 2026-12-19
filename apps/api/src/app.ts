@@ -12,6 +12,7 @@ import { businessRoutes } from './routes/business.js';
 import { effectivePlan, type PlanId } from './plans.js';
 import { hasSeat, NO_SEAT } from './seats.js';
 import { adminRoutes } from './routes/admin.js';
+import { shopRoutes } from './routes/shop.js';
 import { asRole, type Role } from './roles.js';
 
 declare module '@fastify/jwt' {
@@ -72,6 +73,7 @@ export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: s
   await app.register(syncRoutes, { db: opts.db });
   await app.register(staffRoutes, { db: opts.db });
   await app.register(businessRoutes, { db: opts.db });
+  await app.register(shopRoutes, { db: opts.db });
   await app.register(adminRoutes, { db: opts.db, adminKey: opts.adminKey ?? '' });
   return app;
 }

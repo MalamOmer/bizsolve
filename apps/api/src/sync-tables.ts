@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 /** Receipt photos are shrunk on the phone; this is the most the server keeps for one. */
 export const MAX_PHOTO = 160_000;
+/** Product photos are smaller still, because the whole product list syncs to every phone. */
+export const MAX_ITEM_PHOTO = 50_000;
 
 const kobo = z.number().int().min(0).max(1e15);
 const ms = z.number().int().min(0);
@@ -32,6 +34,13 @@ export const syncTables = {
     pack_size: z.number().min(0).max(1e6).finite().default(0),
     wholesale_price: kobo.default(0),
     wholesale_min: z.number().min(0).max(1e9).finite().default(0),
+    /** A small product photo, shrunk on the phone, as a JPEG, PNG or WebP data URL. */
+    photo: z
+      .string()
+      .max(MAX_ITEM_PHOTO, 'The product photo is too big.')
+      .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'The product photo must be a picture')
+      .nullable()
+      .default(null),
   }),
   stock_moves: z.object({
     ...base,

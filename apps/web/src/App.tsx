@@ -22,6 +22,7 @@ import { BusinessDetails } from './screens/Business';
 import { Help } from './screens/Help';
 import { Privacy } from './screens/Privacy';
 import { Admin } from './screens/Admin';
+import { ShopPage } from './screens/Shop';
 import { AlertNotifier, Alerts } from './screens/Alerts';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 
@@ -52,6 +53,9 @@ export function App() {
 
   // The Bizsolve team's console sits outside any business login.
   if (window.location.pathname.startsWith('/admin')) return <Admin />;
+  // A business's public WhatsApp catalogue, for its customers. No login.
+  const shop = window.location.pathname.match(/^\/shop\/([A-Za-z0-9-]{1,40})\/?$/);
+  if (shop) return <ShopPage slug={shop[1]!} />;
   if (!session) return <Welcome onReady={(s) => { setSession(s); setUnlocked(true); }} />;
   if (!unlocked) return <Lock session={session} onUnlock={() => setUnlocked(true)} onLogout={logout} />;
 

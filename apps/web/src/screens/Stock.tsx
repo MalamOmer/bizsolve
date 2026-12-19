@@ -2,6 +2,8 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Choice, Empty, Field, Icon, Page, ScanButton, Stat } from '../components';
+import { CatalogueCard } from './Shop';
+import { MAX_ITEM_PHOTO, shrinkImage } from '../lib/images';
 import { db, newId, save, type Item, type MoveReason } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { MOVE_LABEL } from '../lib/ledger';
@@ -45,6 +47,7 @@ export function StockList() {
         {can('cost') && <Stat label="Stock value (cost)" value={naira(atCost)} />}
         <Stat label="Stock value (selling)" value={naira(atPrice)} />
       </div>
+      {can('settings') && (items?.length ?? 0) > 0 && <CatalogueCard />}
       <div className="row">
         <input className="search" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)} />
         {has('barcode') && <ScanButton onCode={setSearch} />}
@@ -66,6 +69,7 @@ export function StockList() {
         {shown.map((i) => (
           <li key={i.id}>
             <Link to={`/stock/${i.id}`}>
+              {i.photo ? <img src={i.photo} alt="" className="thumb-sm" /> : <span className="thumb-sm"><Icon name="box" size={18} /></span>}
               <span className="stack grow">
                 <span>{i.name}</span>
                 <small className="muted">{naira(i.sell_price)}{i.category ? `, ${i.category}` : ''}</small>
@@ -96,7 +100,10 @@ export function ItemForm() {
   const editing = Boolean(id);
   const [form, setForm] = useState<ItemFields | null>(null);
   const [error, setError] = useState('');
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const wholesale = has('wholesale_prices');
+  const shownPhoto = photo === undefined ? existing?.photo ?? null : photo;
 
   const f: ItemFields = form ?? (existing
     ? {
@@ -132,7 +139,7 @@ export function ItemForm() {
       items: [{
         ...(existing ?? {}), id: itemId, name: f.name.trim(), unit: f.unit || 'pcs', cost_price: cost, sell_price: price, low_stock_at: Number(f.low) || 0, archived: false,
         code, category: f.category.trim(), pack_unit: f.packUnit.trim(), pack_size: f.packUnit.trim() ? packSize : 0,
-        wholesale_price: whole, wholesale_min: whole ? wholesaleMin : 0,
+        wholesale_price: whole, wholesale_min: whole ? wholesaleMin : 0, photo: shownPhoto,
       }],
       stock_moves: qty > 0 ? [{ item_id: itemId, qty_change: qty, reason: 'restock', sale_id: null, note: editing ? 'Restock' : 'Opening stock' }] : [],
     });
@@ -143,6 +150,21 @@ export function ItemForm() {
   return (
     <Page title={editing ? 'Edit item' : 'New item'} back>
       <form className="card form" onSubmit={submit}>
+        <div className="photo-pick">
+          {shownPhoto ? <img src={shownPhoto} alt="" className="item-photo" /> : <span className="item-photo empty-photo"><Icon name="box" size={28} /></span>}
+          <label className="btn small">
+            {photoBusy ? 'Getting the photo…' : shownPhoto ? 'Change photo' : 'Add a photo'}
+            <input type="file" accept="image/*" capture="environment" hidden onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setPhotoBusy(true);
+              try { setPhoto(await shrinkImage(file, { sizes: [480, 360, 240], maxChars: MAX_ITEM_PHOTO, photo: true })); }
+              catch (err) { setError((err as Error).message); }
+              setPhotoBusy(false);
+            }} />
+          </label>
+          {shownPhoto && <button type="button" className="link small danger" onClick={() => setPhoto(null)}>Remove</button>}
+        </div>
         <Field label="Item name">
           <input value={f.name} onChange={set('name')} placeholder="Peak Milk (tin)" required />
         </Field>
@@ -252,6 +274,7 @@ export function ItemDetail() {
   const packText = inPacks(left, item);
   return (
     <Page title={item.name} back action={can('stock.edit') && <Link to={`/stock/${id}/edit`} className="btn small">Edit</Link>}>
+      {item.photo && <img src={item.photo} alt={item.name} className="item-hero" />}
       <div className="stats">
         <Stat label="In stock" value={`${left} ${item.unit}`} tone={left <= item.low_stock_at ? 'warn' : undefined} />
         <Stat label="Sells for" value={naira(item.sell_price)} />

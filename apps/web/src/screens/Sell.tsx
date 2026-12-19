@@ -182,6 +182,7 @@ export function Sell() {
           const left = stock?.get(i.id) ?? 0;
           return (
             <button key={i.id} className="tile" onClick={() => add(i)}>
+              {i.photo && <img src={i.photo} alt="" className="tile-photo" />}
               <span className="tile-name">{i.name}</span>
               <strong>{naira(i.sell_price)}</strong>
               <small className={left <= i.low_stock_at ? 'warn' : 'muted'}>

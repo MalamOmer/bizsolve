@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **63 done**, **10 partly done** and **2 still to build**.
+Of the 75 launch features, the code in this repository has **65 done**, **9 partly done** and **1 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -336,7 +336,7 @@ Of the 75 launch features, the code in this repository has **63 done**, **10 par
 | 3 | Part payments | Done | Any number of payments against one invoice, each into its own money account. |
 | 3 | Payment reminders | Partly done | One-tap WhatsApp reminder, and the app reminds the owner on the date they set. Sending by SMS or email by itself is to build with notifications. |
 | 3 | Templates and numbering | Done | Three designs, own colour, own number prefix for invoices and quotes, default terms and days to pay. |
-| 4 | Product catalogue | Partly done | Name, code, category, unit, cost price and selling price. Photo is to build. |
+| 4 | Product catalogue | Done | Name, code, category, unit, cost price, selling price and a photo. The phone shrinks the photo to under 50 KB before it syncs. |
 | 4 | Categories | Done | Each item can have a category, and the stock list filters by it. |
 | 4 | Units and conversion | Done | An item can have a pack, such as 1 carton = 24 pieces. Buying, stock changes and selling can use whole packs, and stock shows in packs and pieces. |
 | 4 | Retail and wholesale prices | Done | A wholesale price from a set quantity, used on the sale screen by itself (BizSuper and up). Prices for chosen customers are phase 2. |
@@ -364,7 +364,7 @@ Of the 75 launch features, the code in this repository has **63 done**, **10 par
 | 7 | Customer statement | Done | Statement for any period with opening balance, every sale and payment and the running balance, to print, save as PDF or send on WhatsApp (BizBasic and up). |
 | 8 | Payment method on every sale | Partly done | Cash, transfer, POS and owing. USSD is to build. |
 | 10 | TIN and CAC number | Done | Saved in Business details and printed on invoices, quotes and statements. |
-| 11 | WhatsApp catalogue link | To build |  |
+| 11 | WhatsApp catalogue link | Done | The owner turns on a public page at bizsolve.vercel.app/shop/their-name, shares it on WhatsApp, and buyers pick items and send the order on WhatsApp. Buying prices and stock counts stay private. Free on every plan. |
 | 12 | Today dashboard | Done | Today's sales, profit, cash, transfer and POS, money owed, and money in all accounts. |
 | 12 | Sales over time | Done | A bar chart by hour, day or month for every period, with the change from the period before. |
 | 12 | Best and worst sellers | Done | Best sellers with the profit on each, and slow sellers: items on the shelf that sold least or nothing. |

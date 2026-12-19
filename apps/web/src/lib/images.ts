@@ -37,3 +37,6 @@ export async function shrinkImage(file: File, opts: { sizes: number[]; maxChars:
 
 /** The most a receipt photo may be, in characters of its data URL. The server allows a little more. */
 export const MAX_RECEIPT_PHOTO = 150_000;
+
+/** The most a product photo may be. Kept small because every product syncs to every phone. */
+export const MAX_ITEM_PHOTO = 45_000;
