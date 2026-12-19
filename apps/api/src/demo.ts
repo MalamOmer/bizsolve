@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from './db.js';
 
@@ -11,15 +12,46 @@ export const DEMO_STAFF = [
   { phone: '08000000003', name: 'Hauwa Sani', role: 'storekeeper' },
 ] as const;
 
-async function seedDemoStaff(app: FastifyInstance, ownerToken: string): Promise<void> {
+async function seedDemoStaff(call: Call, ownerToken: string): Promise<void> {
   for (const s of DEMO_STAFF) {
-    const res = await app.inject({
+    const res = await call({
       method: 'POST',
       url: '/staff',
       headers: { authorization: `Bearer ${ownerToken}` },
       payload: { ...s, pin: DEMO_LOGIN.pin },
     });
     if (res.statusCode !== 201 && res.statusCode !== 409) throw new Error(`demo staff failed: ${res.body}`);
+  }
+}
+
+interface CallOptions { method: string; url: string; payload?: unknown; headers?: Record<string, string> }
+interface CallResult { statusCode: number; body: string; json: () => any }
+type Call = (opts: CallOptions) => Promise<CallResult>;
+
+/**
+ * Sends requests to the app over a real local connection, the same way a phone does.
+ * Fastify's built-in inject() is not used here: on Vercel it fails to load one of its packages,
+ * which stopped the sample shop from being added.
+ */
+async function withLocalServer<T>(app: FastifyInstance, fn: (call: Call) => Promise<T>): Promise<T> {
+  await app.ready();
+  const server = app.server;
+  const opened = !server.listening;
+  if (opened) await new Promise<void>((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  const call: Call = async ({ method, url, payload, headers }) => {
+    const res = await fetch(`http://127.0.0.1:${port}${url}`, {
+      method,
+      headers: { ...(payload === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    });
+    const body = await res.text();
+    return { statusCode: res.status, body, json: () => JSON.parse(body) };
+  };
+  try {
+    return await fn(call);
+  } finally {
+    if (opened) await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 }
 
@@ -32,6 +64,10 @@ const naira = (n: number) => Math.round(n * 100);
  * so the data follows the same rules as data from a phone. Runs once: it does nothing if the demo login exists.
  */
 export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
+  await withLocalServer(app, (call) => seed(call, db));
+}
+
+async function seed(call: Call, db: Db): Promise<void> {
   const phone = '+234' + DEMO_LOGIN.phone.slice(1);
   const exists = await db.query('SELECT 1 FROM users WHERE phone = $1', [phone]);
   if (exists.rows.length) {
@@ -39,13 +75,13 @@ export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
     const staff = await db.query('SELECT 1 FROM users WHERE phone = $1', ['+234' + DEMO_STAFF[0]!.phone.slice(1)]);
     if (!staff.rows.length) {
       await db.query("UPDATE businesses SET plan = 'premium' WHERE id = (SELECT business_id FROM users WHERE phone = $1)", [phone]);
-      const login = await app.inject({ method: 'POST', url: '/auth/login', payload: DEMO_LOGIN });
-      if (login.statusCode === 200) await seedDemoStaff(app, login.json().token);
+      const login = await call({ method: 'POST', url: '/auth/login', payload: DEMO_LOGIN });
+      if (login.statusCode === 200) await seedDemoStaff(call, login.json().token);
     }
     return;
   }
 
-  const reg = await app.inject({
+  const reg = await call({
     method: 'POST',
     url: '/auth/register',
     payload: {
@@ -62,7 +98,7 @@ export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
   const token = reg.json().token as string;
   // The sample shop shows everything, so it is on BizPremium.
   await db.query("UPDATE businesses SET plan = 'premium' WHERE id = $1", [reg.json().business.id]);
-  await seedDemoStaff(app, token);
+  await seedDemoStaff(call, token);
 
   const now = Date.now();
   const changes: { table: string; row: Record<string, unknown> }[] = [];
@@ -160,7 +196,7 @@ export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
   opening();
 
   for (let i = 0; i < changes.length; i += 200) {
-    const res = await app.inject({
+    const res = await call({
       method: 'POST',
       url: '/sync/push',
       headers: { authorization: `Bearer ${token}` },
