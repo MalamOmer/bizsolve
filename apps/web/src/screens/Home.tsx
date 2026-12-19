@@ -7,6 +7,7 @@ import { balances as ledgerBalances } from '../lib/ledger';
 import { can, has, loadSession } from '../lib/session';
 import { useInvoices } from './Invoices';
 import { GettingStarted } from './GettingStarted';
+import { AlertBell } from './Alerts';
 
 export function Home() {
   const session = loadSession();
@@ -24,7 +25,7 @@ export function Home() {
   const low = (items ?? []).filter((i) => (stock?.get(i.id) ?? 0) <= i.low_stock_at);
 
   return (
-    <Page title={session?.business.name ?? 'Bizsolve'}>
+    <Page title={session?.business.name ?? 'Bizsolve'} action={<AlertBell />}>
       {can('sell') && (
         <Link to="/sell" className="btn primary big block">
           + New sale

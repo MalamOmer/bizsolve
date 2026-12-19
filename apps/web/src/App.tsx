@@ -22,6 +22,7 @@ import { BusinessDetails } from './screens/Business';
 import { Help } from './screens/Help';
 import { Privacy } from './screens/Privacy';
 import { Admin } from './screens/Admin';
+import { AlertNotifier, Alerts } from './screens/Alerts';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 
 export function App() {
@@ -88,12 +89,14 @@ export function App() {
         <Route path="/customers/:id/statement" element={<Need permission="debts" feature="customer_statements"><Statement /></Need>} />
         <Route path="/business" element={<Need permission="settings"><BusinessDetails /></Need>} />
         <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
+        <Route path="/alerts" element={<Alerts />} />
         <Route path="/help" element={<Help />} />
         <Route path="/privacy" element={<Privacy onDeleted={logout} />} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <BottomNav />
+      <AlertNotifier />
     </BrowserRouter>
   );
 }

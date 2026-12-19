@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **63 done**, **9 partly done** and **3 still to build**.
+Of the 75 launch features, the code in this repository has **63 done**, **10 partly done** and **2 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -311,7 +311,7 @@ Of the 75 launch features, the code in this repository has **63 done**, **9 part
 | 1 | Multi-device sync | Done | Offline outbox with push and pull; tested with two phones on one business. |
 | 1 | Cloud backup and restore | Done | Every record syncs to the server and a new phone gets it all back at login. |
 | 1 | Data export | Done | Sales, items sold, expenses, customers with what they owe, debt payments and stock moves download as CSV files that open in Excel, on every plan. The product list exports too, and every report prints or saves as PDF. |
-| 1 | Notifications | To build | Low stock shows in the app today; push, WhatsApp, SMS and email alerts are to build. |
+| 1 | Notifications | Partly done | Alerts screen with a bell on Home: finished and low stock, invoices past due or due a reminder, customers owing over 30, 60 and 90 days, changes not yet synced, and an evening reminder to send the day's summary. Phone notifications show each alert once while Bizsolve is open or in the background. Push when the app is fully closed, SMS and email need a sending service and come next. |
 | 1 | Help and support | Done | Help screen with common questions in plain words, and WhatsApp and email buttons for Bizsolve support once the support number and address are set (VITE_SUPPORT_WHATSAPP, VITE_SUPPORT_EMAIL). Short videos come later. |
 | 1 | Privacy controls | Done | Consent box and plain privacy notice at sign up (the time of consent is kept), download of every record as one file, and owner deletion of the whole business with business name and PIN. The notice should be checked by a lawyer against the Nigeria Data Protection Act 2023 before launch. |
 | 1 | Bizsolve plans and limits | Done | Free, BizBasic, BizSuper and BizPremium with limits on logins, roles, products and money accounts, checked on the server. See PLANS.md. Paying in the app is phase 2. |
