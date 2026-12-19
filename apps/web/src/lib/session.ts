@@ -26,10 +26,10 @@ export const ROLE_HELP: Record<Exclude<Role, 'owner'>, string> = {
  * What each role can see and do on the phone. The server enforces the same rules,
  * so hiding a button here is for a clean screen, not for safety.
  */
-export type Permission = 'sell' | 'stock.edit' | 'cost' | 'profit' | 'debts' | 'expenses' | 'money' | 'reports' | 'staff';
+export type Permission = 'sell' | 'discount' | 'stock.edit' | 'cost' | 'profit' | 'debts' | 'expenses' | 'money' | 'reports' | 'staff';
 const PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: ['sell', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'staff'],
-  manager: ['sell', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports'],
+  owner: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'staff'],
+  manager: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports'],
   cashier: ['sell', 'debts'],
   storekeeper: ['stock.edit', 'cost'],
 };

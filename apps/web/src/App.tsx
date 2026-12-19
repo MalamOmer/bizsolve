@@ -7,7 +7,7 @@ import { Welcome } from './screens/Welcome';
 import { Lock } from './screens/Lock';
 import { Home } from './screens/Home';
 import { Sell } from './screens/Sell';
-import { Receipt } from './screens/Receipt';
+import { Receipt, ReturnForm } from './screens/Receipt';
 import { ItemDetail, ItemForm, StockList } from './screens/Stock';
 import { CustomerDetail, Debts } from './screens/Debts';
 import { ExpenseForm, ExpenseList } from './screens/Expenses';
@@ -51,6 +51,7 @@ export function App() {
         <Route path="/" element={<Home />} />
         <Route path="/sell" element={<Need permission="sell"><Sell /></Need>} />
         <Route path="/receipt/:id" element={<Receipt />} />
+        <Route path="/receipt/:id/return" element={<Need permission="discount"><ReturnForm /></Need>} />
         <Route path="/stock" element={<StockList />} />
         <Route path="/stock/new" element={<Need permission="stock.edit"><ItemForm /></Need>} />
         <Route path="/stock/:id" element={<ItemDetail />} />

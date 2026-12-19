@@ -62,8 +62,15 @@ export function CustomerDetail() {
   const history = useLiveQuery(async () => {
     const sales = (await db.sales.where('customer_id').equals(id).toArray()).filter((s) => !s.deleted);
     const payments = (await db.payments.where('customer_id').equals(id).toArray()).filter((p) => !p.deleted);
+    const credited = sales.length
+      ? (await db.sale_returns.where('sale_id').anyOf(sales.map((s) => s.id)).toArray()).filter((r) => !r.deleted && r.method === 'credit')
+      : [];
+    const receiptOf = new Map(sales.map((s) => [s.id, s.receipt_no]));
     return [
-      ...sales.map((s) => ({ id: s.id, at: s.created_at, label: `Bought (receipt ${s.receipt_no})`, amount: s.total - s.paid, link: `/receipt/${s.id}` })),
+      ...sales.map((s) => s.cancelled_at
+        ? { id: s.id, at: s.created_at, label: `Cancelled sale (receipt ${s.receipt_no})`, amount: 0, link: `/receipt/${s.id}` }
+        : { id: s.id, at: s.created_at, label: `Bought (receipt ${s.receipt_no})`, amount: s.total - s.paid, link: `/receipt/${s.id}` }),
+      ...credited.map((r) => ({ id: r.id, at: r.returned_on, label: `Goods returned (receipt ${receiptOf.get(r.sale_id)})`, amount: -r.refund, link: `/receipt/${r.sale_id}` })),
       ...payments.map((p) => ({ id: p.id, at: p.created_at, label: `Paid by ${p.method}`, amount: -p.amount, link: '' })),
     ].sort((a, b) => b.at - a.at);
   }, [id]);

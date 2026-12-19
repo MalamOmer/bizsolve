@@ -1,39 +1,58 @@
-import { useParams, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Icon, Page } from '../components';
-import { db } from '../lib/db';
+import { AccountPicker, Choice, Field, Icon, Page } from '../components';
+import { db, newId, save, type ReturnMethod } from '../lib/db';
 import { dateTime } from '../lib/dates';
-import { naira } from '../lib/money';
-import { loadSession } from '../lib/session';
+import { fromKobo, naira, toKobo } from '../lib/money';
+import { can, loadSession } from '../lib/session';
 
-const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', credit: 'Credit' };
+const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS', credit: 'Credit', split: 'Split' };
+const CHANNEL: Record<string, string> = { shop: 'Shop', whatsapp: 'WhatsApp', instagram: 'Instagram', phone: 'Phone call', market: 'Market', other: 'Other' };
 
-export function Receipt() {
-  const { id = '' } = useParams();
-  const session = loadSession();
-  const data = useLiveQuery(async () => {
+function useSale(id: string) {
+  return useLiveQuery(async () => {
     const sale = await db.sales.get(id);
     if (!sale) return null;
     const lines = await db.sale_items.where('sale_id').equals(id).filter((l) => !l.deleted).toArray();
     const customer = sale.customer_id ? await db.customers.get(sale.customer_id) : undefined;
-    return { sale, lines, customer };
+    const returns = await db.sale_returns.where('sale_id').equals(id).filter((r) => !r.deleted).toArray();
+    const backMoves = await db.stock_moves.where('sale_id').equals(id).filter((m) => !m.deleted && m.reason === 'return').toArray();
+    const returned = new Map<string, number>();
+    for (const m of backMoves) returned.set(m.item_id, (returned.get(m.item_id) ?? 0) + m.qty_change);
+    return { sale, lines, customer, returns, returned };
   }, [id]);
+}
+
+export function Receipt() {
+  const { id = '' } = useParams();
+  const session = loadSession();
+  const data = useSale(id);
+  const [confirming, setConfirming] = useState(false);
 
   if (data === undefined) return null;
   if (data === null) return <Page title="Receipt" back><p>Receipt not found.</p></Page>;
-  const { sale, lines, customer } = data;
+  const { sale, lines, customer, returns } = data;
   const balance = sale.total - sale.paid;
+  const discount = sale.discount ?? 0;
+  const refunded = returns.reduce((a, r) => a + r.refund, 0);
+  const paidHow = sale.payment_method === 'split' && sale.parts?.length
+    ? sale.parts.map((p) => `${METHOD[p.method]} ${naira(p.amount)}`).join(' + ')
+    : METHOD[sale.payment_method];
 
   const text = [
     `*${session?.business.name ?? 'Receipt'}*`,
     `Receipt ${sale.receipt_no}`,
     dateTime(sale.created_at),
+    ...(sale.cancelled_at ? ['CANCELLED'] : []),
     '',
     ...lines.map((l) => `${l.qty} × ${l.name}  ${naira(Math.round(l.qty * l.unit_price))}`),
     '',
+    ...(discount ? [`Discount: ${naira(discount)}`] : []),
     `Total: ${naira(sale.total)}`,
-    `Paid: ${naira(sale.paid)} (${METHOD[sale.payment_method]})`,
+    `Paid: ${naira(sale.paid)} (${paidHow})`,
     ...(balance > 0 ? [`Balance owing: ${naira(balance)}`] : []),
+    ...(refunded ? [`Returned: ${naira(refunded)}`] : []),
     '',
     'Thank you for your patronage.',
   ].join('\n');
@@ -47,13 +66,22 @@ export function Receipt() {
     window.open(`https://wa.me/${phone ?? ''}?text=${encodeURIComponent(text)}`, '_blank');
   }
 
+  async function cancel() {
+    await save({ sales: [{ ...sale, cancelled_at: Date.now() }] });
+    setConfirming(false);
+  }
+
+  const mayChange = can('discount') && !sale.cancelled_at;
+
   return (
     <Page title="Receipt" back>
       <article className="receipt card">
         <h2>{session?.business.name}</h2>
         <p className="muted">
           No. {sale.receipt_no} · {dateTime(sale.created_at)}
+          {sale.channel && sale.channel !== 'shop' ? ` · ${CHANNEL[sale.channel]}` : ''}
         </p>
+        {sale.cancelled_at && <p><span className="tag-cancelled">Cancelled {dateTime(sale.cancelled_at)}</span></p>}
         {customer && <p>Customer: {customer.name}</p>}
         <ul className="list">
           {lines.map((l) => (
@@ -65,21 +93,117 @@ export function Receipt() {
             </li>
           ))}
         </ul>
+        {discount > 0 && (
+          <div className="line">
+            <span>Discount</span>
+            <span>- {naira(discount)}</span>
+          </div>
+        )}
         <div className="total">
           <span>Total</span>
           <strong>{naira(sale.total)}</strong>
         </div>
         <p>
-          Paid {naira(sale.paid)} by {METHOD[sale.payment_method]}
+          Paid {naira(sale.paid)} by {paidHow}
         </p>
         {balance > 0 && <p className="warn">Balance owing: {naira(balance)}</p>}
+        {returns.map((r) => (
+          <p key={r.id} className="muted">
+            Goods returned {dateTime(r.returned_on)}: {naira(r.refund)} {r.method === 'credit' ? 'taken off what they owe' : `paid back by ${METHOD[r.method]}`}
+          </p>
+        ))}
+        {sale.note && <p className="muted">Note: {sale.note}</p>}
         <p className="muted center">Thank you for your patronage.</p>
       </article>
       <div className="grid2 no-print">
         <button className="btn primary" onClick={share}><Icon name="share" size={18} /> Share</button>
         <button className="btn" onClick={() => window.print()}><Icon name="print" size={18} /> Print</button>
       </div>
+      {mayChange && (
+        <div className="grid2 no-print">
+          <Link to={`/receipt/${sale.id}/return`} className="btn">Goods returned</Link>
+          {returns.length === 0 && !confirming && <button className="btn" onClick={() => setConfirming(true)}>Cancel sale</button>}
+          {confirming && <button className="btn danger" onClick={cancel}>Yes, cancel it</button>}
+        </div>
+      )}
+      {confirming && <p className="muted no-print">The goods go back into stock and the sale stops counting in sales, money and debts. It stays on record as cancelled.</p>}
       <Link to="/sell" className="btn big block no-print">New sale</Link>
+    </Page>
+  );
+}
+
+/** Records goods brought back from a sale: what comes back into stock, and the money paid back. */
+export function ReturnForm() {
+  const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const data = useSale(id);
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [refund, setRefund] = useState<string | null>(null);
+  const [method, setMethod] = useState<ReturnMethod>('cash');
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+
+  if (!data) return null;
+  const { sale, lines, customer, returned } = data;
+  // Share any discount across the goods, so the refund matches what was paid for them.
+  const subtotal = lines.reduce((a, l) => a + Math.round(l.qty * l.unit_price), 0);
+  const ratio = subtotal ? sale.total / subtotal : 1;
+  const left = (l: (typeof lines)[number]) => (l.item_id ? l.qty - (returned.get(l.item_id) ?? 0) : l.qty);
+  const worth = Math.round(lines.reduce((a, l) => a + (qty[l.id] ?? 0) * l.unit_price, 0) * ratio);
+  const refundText = refund ?? (worth ? fromKobo(worth) : '');
+  const methods: [ReturnMethod, string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']];
+  if (customer) methods.push(['credit', 'Off their debt']);
+
+  async function submit() {
+    setError('');
+    const chosen = lines.filter((l) => (qty[l.id] ?? 0) > 0);
+    if (!chosen.length) return setError('Choose what was brought back.');
+    const k = toKobo(refundText || '0');
+    if (k === null) return setError('The amount paid back is not correct.');
+    const returnId = newId();
+    await save({
+      sale_returns: [{ id: returnId, sale_id: sale.id, refund: k, method, account_id: method === 'credit' ? null : accountId, note: note.trim(), returned_on: Date.now() }],
+      stock_moves: chosen
+        .filter((l) => l.item_id)
+        .map((l) => ({ item_id: l.item_id!, qty_change: qty[l.id]!, reason: 'return' as const, sale_id: sale.id, return_id: returnId, note: '' })),
+    });
+    navigate(`/receipt/${sale.id}`, { replace: true });
+  }
+
+  return (
+    <Page title="Goods returned" back>
+      <p className="muted">Receipt {sale.receipt_no}. Choose what the customer brought back.</p>
+      <ul className="list card">
+        {lines.map((l) => {
+          const max = left(l);
+          const n = qty[l.id] ?? 0;
+          return (
+            <li key={l.id} className="line">
+              <span>{l.name} <small className="muted">{max} of {l.qty} can come back</small></span>
+              <span className="qty">
+                <button className="icon-btn" disabled={n <= 0} onClick={() => setQty({ ...qty, [l.id]: n - 1 })} aria-label="Less"><Icon name="minus" size={18} /></button>
+                <strong>{n}</strong>
+                <button className="icon-btn" disabled={n >= max} onClick={() => setQty({ ...qty, [l.id]: n + 1 })} aria-label="More"><Icon name="plus" size={18} /></button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <section className="card">
+        <Field label="Money paid back" hint={worth ? `The goods were sold for ${naira(worth)}.` : undefined}>
+          <input inputMode="decimal" placeholder="₦0" value={refundText} onChange={(e) => setRefund(e.target.value)} />
+        </Field>
+        <Field label="How?">
+          <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={methods} />
+          {method !== 'credit' && <AccountPicker method={method} value={accountId} onChange={setAccountId} />}
+        </Field>
+        <Field label="Reason (optional)">
+          <input placeholder="For example: wrong size" value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        {error && <p className="error">{error}</p>}
+        <button className="btn primary big block" onClick={submit}>Save return</button>
+      </section>
     </Page>
   );
 }

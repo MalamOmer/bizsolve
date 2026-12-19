@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **22 done**, **24 partly done** and **29 still to build**.
+Of the 75 launch features, the code in this repository has **30 done**, **21 partly done** and **24 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -317,18 +317,18 @@ Of the 75 launch features, the code in this repository has **22 done**, **24 par
 | 1 | Bizsolve plans and limits | Done | Free, BizBasic, BizSuper and BizPremium with limits on logins, roles, products and money accounts, checked on the server. See PLANS.md. Paying in the app is phase 2. |
 | 1 | Bizsolve admin console | To build |  |
 | 2 | Quick sale screen | Done | Tap items or type an amount, see the total, choose how it was paid. |
-| 2 | Sales from any channel | To build |  |
+| 2 | Sales from any channel | Done | Each sale records where it came from: shop, WhatsApp, Instagram, phone, market or other. |
 | 2 | Camera barcode scan | To build |  |
 | 2 | Product search and favourites | Partly done | Search by name works. A best sellers grid is to build. |
-| 2 | Split payment | To build | Each sale takes one payment method today. |
+| 2 | Split payment | Done | A sale can be paid in up to 4 parts (cash, transfer, POS), each into its own money account. |
 | 2 | Part payment on a sale | Done | "Owing" sales take an amount paid now; the rest goes on the customer's account. |
-| 2 | Discounts | To build |  |
-| 2 | Custom item and price | Partly done | Selling an item not in the catalogue works. Changing a catalogue price at the counter is to build. |
+| 2 | Discounts | Done | Owner and manager can give a discount on a sale. Cashiers cannot. |
+| 2 | Custom item and price | Done | Sell an item not in the catalogue, and owner or manager can change a price at the counter. |
 | 2 | Receipts anywhere | Partly done | Share to WhatsApp and print from the phone work. SMS, email and Bluetooth printers are to build. |
 | 2 | Receipt branding | Partly done | Business name and receipt number show. Logo, address, phone and thank-you note are to build. |
-| 2 | Refunds and returns | To build |  |
-| 2 | Cancel a sale | To build |  |
-| 2 | Notes and customer on a sale | Partly done | A customer is attached to credit sales. A customer on cash sales and a sale note are to build (the note field exists in the data). |
+| 2 | Refunds and returns | Done | Goods come back into stock and the refund goes out as cash, transfer, POS or off the customer's balance. |
+| 2 | Cancel a sale | Done | Owner or manager can cancel a sale. It stays on record, marked cancelled, and its stock comes back. |
+| 2 | Notes and customer on a sale | Done | Any sale can carry a customer and a note. |
 | 2 | Offline selling | Done | All selling works with no network and syncs later. |
 | 3 | Invoices | To build |  |
 | 3 | Quotes and proforma invoices | To build |  |
@@ -368,7 +368,7 @@ Of the 75 launch features, the code in this repository has **22 done**, **24 par
 | 12 | Today dashboard | Done | Today's sales, profit, cash, transfer and POS, money owed, and money in all accounts. |
 | 12 | Sales over time | Partly done | Today, this week and this month. Year and comparison with the last period are to build. |
 | 12 | Best and worst sellers | Partly done | Best sellers work. Worst sellers are to build. |
-| 12 | Sales by payment and channel | Partly done | Split by payment works. Split by channel is to build. |
+| 12 | Sales by payment and channel | Done | Reports show sales by payment and by where they came from. |
 | 12 | Sales by staff | Partly done | Every sale, payment, expense and stock change records who made it. The report screen is to build. |
 | 12 | Stock report | Partly done | Stock on hand and low items. A reorder list is to build. |
 | 12 | Expense breakdown | Done | Reports show expenses by type for the period. |

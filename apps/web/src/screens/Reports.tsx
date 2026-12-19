@@ -5,6 +5,8 @@ import { naira } from '../lib/money';
 import { profitAndLoss } from '../lib/ledger';
 import { useJournal, useSummary } from '../lib/queries';
 
+const CHANNEL: Record<string, string> = { shop: 'Shop', whatsapp: 'WhatsApp', instagram: 'Instagram', phone: 'Phone call', market: 'Market', other: 'Other' };
+
 export function Reports() {
   const [period, setPeriod] = useState<Period>('today');
   const from = startOf(period);
@@ -48,8 +50,18 @@ export function Reports() {
           <Stat label="POS" value={naira(s.byMethod.pos)} />
           <Stat label="Given on credit" value={naira(s.byMethod.credit)} tone="warn" />
         </div>
-        <p className="muted">Includes {naira(s.debtPaid)} of old debts paid back.</p>
+        <p className="muted">Includes {naira(s.debtPaid)} of old debts paid back.{s.returns ? ` Less ${naira(s.returns)} for goods returned.` : ''}</p>
       </section>
+      {Object.keys(s.byChannel).length > 1 && (
+        <section className="card">
+          <h2>Where sales came from</h2>
+          <ul className="list">
+            {Object.entries(s.byChannel).sort((a, b) => b[1] - a[1]).map(([c, v]) => (
+              <li key={c} className="line"><span>{CHANNEL[c] ?? c}</span><strong>{naira(v)}</strong></li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="card">
         <h2>Best sellers</h2>
         <ol className="list">

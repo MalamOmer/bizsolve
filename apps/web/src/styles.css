@@ -123,3 +123,10 @@ details summary { font-weight: 600; cursor: pointer; }
 .ticks li { padding: 0.2rem 0 0.2rem 1.4rem; position: relative; }
 .ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--green, #1b7a4b); }
 .lock { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--amber-soft); color: var(--ink); }
+
+/* Selling */
+.price-edit { width: 7rem; margin-left: 0.4rem; padding: 0.3rem 0.5rem; }
+.link.small { font-size: 0.85rem; }
+details.inset > summary { cursor: pointer; padding: 0.4rem 0; color: var(--green); }
+.warn { color: var(--amber); }
+.tag-cancelled { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--red); color: var(--white); font-size: 0.8rem; }

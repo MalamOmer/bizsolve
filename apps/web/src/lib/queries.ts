@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item, type MoneyAccount } from './db';
-import { buildJournal, type Entry } from './ledger';
+import { buildJournal, liveSales, type Entry } from './ledger';
 
 const live = <T>(rows: T[]) => rows.filter((r: any) => !r.deleted);
 
@@ -8,7 +8,12 @@ const live = <T>(rows: T[]) => rows.filter((r: any) => !r.deleted);
 export function useStock(): Map<string, number> | undefined {
   return useLiveQuery(async () => {
     const map = new Map<string, number>();
-    for (const m of live(await db.stock_moves.toArray())) map.set(m.item_id, (map.get(m.item_id) ?? 0) + m.qty_change);
+    // Goods from a cancelled sale are back on the shelf.
+    const cancelled = new Set((await db.sales.toArray()).filter((s) => s.cancelled_at).map((s) => s.id));
+    for (const m of live(await db.stock_moves.toArray())) {
+      if (m.sale_id && cancelled.has(m.sale_id)) continue;
+      map.set(m.item_id, (map.get(m.item_id) ?? 0) + m.qty_change);
+    }
     return map;
   });
 }
@@ -21,10 +26,17 @@ export function useItems(): Item[] | undefined {
 export function useBalances(): Map<string, number> | undefined {
   return useLiveQuery(async () => {
     const map = new Map<string, number>();
-    for (const s of live(await db.sales.toArray())) {
+    const sales = liveSales(await db.sales.toArray());
+    const byId = new Map(sales.map((s) => [s.id, s]));
+    for (const s of sales) {
       if (s.customer_id) map.set(s.customer_id, (map.get(s.customer_id) ?? 0) + (s.total - s.paid));
     }
     for (const p of live(await db.payments.toArray())) map.set(p.customer_id, (map.get(p.customer_id) ?? 0) - p.amount);
+    // Goods returned against a debt come off what the customer owes.
+    for (const r of live(await db.sale_returns.toArray())) {
+      const s = byId.get(r.sale_id);
+      if (r.method === 'credit' && s?.customer_id) map.set(s.customer_id, (map.get(s.customer_id) ?? 0) - r.refund);
+    }
     return map;
   });
 }
@@ -36,27 +48,44 @@ export interface Summary {
   grossProfit: number;
   netProfit: number;
   count: number;
+  /** Money paid back or taken off debts for goods returned. Already taken off sales. */
+  returns: number;
   byMethod: Record<string, number>;
+  byChannel: Record<string, number>;
   debtPaid: number;
   topItems: { name: string; qty: number; amount: number }[];
 }
 
 export function useSummary(from: number, to = Number.MAX_SAFE_INTEGER): Summary | undefined {
   return useLiveQuery(async () => {
-    const sales = live(await db.sales.where('created_at').between(from, to, true, false).toArray());
+    const sales = liveSales(await db.sales.where('created_at').between(from, to, true, false).toArray());
     const saleIds = new Set(sales.map((s) => s.id));
+    const returns = live(await db.sale_returns.where('returned_on').between(from, to, true, false).toArray());
+    const returnMoves = live(await db.stock_moves.where('created_at').between(from, to, true, false).toArray()).filter((m) => m.reason === 'return' && m.sale_id);
+    const returnLines = returnMoves.length ? live(await db.sale_items.where('sale_id').anyOf([...new Set(returnMoves.map((m) => m.sale_id!))]).toArray()) : [];
     const lines = live(await db.sale_items.where('created_at').between(from, to, true, false).toArray()).filter((l) => saleIds.has(l.sale_id));
     const expenses = live(await db.expenses.where('spent_on').between(from, to, true, false).toArray());
     const payments = live(await db.payments.where('created_at').between(from, to, true, false).toArray());
 
     const byMethod: Record<string, number> = { cash: 0, transfer: 0, pos: 0, credit: 0 };
+    const byChannel: Record<string, number> = {};
     for (const s of sales) {
-      if (s.payment_method === 'credit') {
+      byChannel[s.channel ?? 'shop'] = (byChannel[s.channel ?? 'shop'] ?? 0) + s.total;
+      if (s.payment_method === 'split' && s.parts?.length) {
+        for (const p of s.parts) byMethod[p.method] += p.amount;
+      } else if (s.payment_method === 'credit' || s.payment_method === 'split') {
         byMethod.cash += s.paid; // part paid at the counter
         byMethod.credit += s.total - s.paid;
       } else byMethod[s.payment_method] += s.paid;
     }
     for (const p of payments) byMethod[p.method] += p.amount;
+    for (const r of returns) byMethod[r.method] -= r.refund;
+    const refunded = returns.reduce((a, r) => a + r.refund, 0);
+    // Goods back on the shelf at what they cost when sold.
+    const costBack = returnMoves.reduce((a, m) => {
+      const line = returnLines.find((l) => l.sale_id === m.sale_id && l.item_id === m.item_id);
+      return a + Math.round(m.qty_change * (line?.unit_cost ?? 0));
+    }, 0);
 
     const top = new Map<string, { name: string; qty: number; amount: number }>();
     for (const l of lines) {
@@ -67,8 +96,8 @@ export function useSummary(from: number, to = Number.MAX_SAFE_INTEGER): Summary 
       top.set(key, t);
     }
 
-    const total = sales.reduce((a, s) => a + s.total, 0);
-    const cost = lines.reduce((a, l) => a + Math.round(l.qty * l.unit_cost), 0);
+    const total = sales.reduce((a, s) => a + s.total, 0) - refunded;
+    const cost = lines.reduce((a, l) => a + Math.round(l.qty * l.unit_cost), 0) - costBack;
     const spent = expenses.reduce((a, e) => a + e.amount, 0);
     return {
       sales: total,
@@ -77,7 +106,9 @@ export function useSummary(from: number, to = Number.MAX_SAFE_INTEGER): Summary 
       grossProfit: total - cost,
       netProfit: total - cost - spent,
       count: sales.length,
+      returns: refunded,
       byMethod,
+      byChannel,
       debtPaid: payments.reduce((a, p) => a + p.amount, 0),
       topItems: [...top.values()].sort((a, b) => b.amount - a.amount).slice(0, 5),
     };
@@ -105,6 +136,7 @@ export function useJournal(): Entry[] | undefined {
       stockMoves: await db.stock_moves.toArray(),
       items: await db.items.toArray(),
       moneyMoves: await db.money_moves.toArray(),
+      saleReturns: await db.sale_returns.toArray(),
       customers: await db.customers.toArray(),
     }),
   );

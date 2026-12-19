@@ -108,3 +108,35 @@ test('the cash book carries the balance from one day to the next', () => {
   const both = cashBook(journal, all, dayStart(d2), dayStart(d2) + DAY);
   assert.ok(!both.rows.some((r) => r.entryId === 'money:mv1'));
 });
+
+test('split payment, cancelled sale and a return all keep the books balanced', () => {
+  const input = shop();
+  const d3 = d2 + DAY;
+  input.sales.push(
+    // 30,000 split: 10,000 cash and 20,000 into OPay.
+    { ...base('s6', d3), receipt_no: 'A6', customer_id: null, total: 30_000_00, paid: 30_000_00, payment_method: 'split', discount: 5_000_00, note: '',
+      parts: [{ method: 'cash', account_id: null, amount: 10_000_00 }, { method: 'transfer', account_id: 'opay', amount: 20_000_00 }] },
+    // A cancelled sale of one bag of rice counts for nothing.
+    { ...base('s7', d3), receipt_no: 'A7', customer_id: null, total: 70_000_00, paid: 70_000_00, payment_method: 'cash', note: '', cancelled_at: d3 + 5 },
+  );
+  input.saleItems.push({ ...base('l7', d3), sale_id: 's7', item_id: 'rice', name: 'Rice 50kg', qty: 1, unit_price: 70_000_00, unit_cost: 60_000_00 });
+  input.stockMoves.push(
+    { ...base('m7', d3), item_id: 'rice', qty_change: -1, reason: 'sale', sale_id: 's7', note: '' },
+    // The bag from sale s1 comes back; 70,000 refunded in cash.
+    { ...base('m8', d3 + 10), item_id: 'rice', qty_change: 1, reason: 'return', sale_id: 's1', return_id: 'r1', note: '' },
+  );
+  input.saleReturns = [{ ...base('r1', d3 + 10), sale_id: 's1', refund: 70_000_00, method: 'cash', account_id: null, note: '', returned_on: d3 + 10 }];
+
+  const j = buildJournal(input);
+  assert.equal(trialBalance(j), 0);
+  const b = balances(j);
+  assert.equal(b.get('money:opay'), 2_000_00 + 20_000_00);
+  assert.equal(j.some((e) => e.sourceId === 's7'), false);
+  // Sales: 70,000 + 20,000 + 3,000 + 2,000 + 30,000, less the 70,000 returned.
+  const pl = profitAndLoss(j, 0, Number.MAX_SAFE_INTEGER);
+  assert.equal(pl.sales, 55_000_00);
+  // Cost: 60,000 + 16,000, less the 60,000 bag back on the shelf.
+  assert.equal(pl.cogs, 16_000_00);
+  // Stock: 5 bags in, 1 sold and back, 1 damaged: 4 bags at 60,000, less the 16,000 cost of the oil sold off the list.
+  assert.equal(b.get('stock'), 4 * 60_000_00 - 16_000_00);
+});

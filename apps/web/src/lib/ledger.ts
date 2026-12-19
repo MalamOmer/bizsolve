@@ -8,10 +8,10 @@
  * The ledger is worked out from the records each time, never stored, so it can never drift from them
  * and there is nothing extra to sync. Amounts are kobo. A positive line is a debit, a negative line a credit.
  */
-import type { AccountKind, Customer, Expense, Item, MoneyAccount, MoneyMove, Payment, Sale, SaleItem, StockMove } from './db';
+import type { AccountKind, Customer, Expense, Item, MoneyAccount, MoneyMove, Payment, Sale, SaleItem, SaleReturn, StockMove } from './db';
 
 export interface Line { account: string; amount: number }
-export type Source = 'opening' | 'sale' | 'payment' | 'expense' | 'stock' | 'money';
+export type Source = 'opening' | 'sale' | 'return' | 'payment' | 'expense' | 'stock' | 'money';
 export interface Entry { id: string; at: number; source: Source; sourceId: string; memo: string; lines: Line[]; link?: string }
 
 export interface LedgerInput {
@@ -24,6 +24,7 @@ export interface LedgerInput {
   items: Item[];
   moneyMoves: MoneyMove[];
   customers?: Customer[];
+  saleReturns?: SaleReturn[];
 }
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
@@ -49,6 +50,8 @@ export function accountType(key: string): AccountType {
 }
 
 const live = <T extends { deleted: boolean }>(rows: T[]) => rows.filter((r) => !r.deleted);
+/** Sales that count: not deleted and not cancelled. */
+export const liveSales = <T extends { deleted: boolean; cancelled_at?: number | null }>(rows: T[]) => rows.filter((r) => !r.deleted && !r.cancelled_at);
 
 /** Which kind of account a payment method lands in. */
 export function kindsFor(method: string): AccountKind[] {
@@ -90,25 +93,46 @@ export function buildJournal(input: LedgerInput): Entry[] {
     }
   }
 
-  const sales = live(input.sales);
+  // A cancelled sale stays on record but posts nothing.
+  const sales = liveSales(input.sales);
   const saleIds = new Set(sales.map((s) => s.id));
   const costBySale = new Map<string, number>();
+  const unitCost = new Map<string, number>(); // sale id + item id -> cost of one unit at the time of the sale
   for (const l of live(input.saleItems)) {
-    if (saleIds.has(l.sale_id)) costBySale.set(l.sale_id, (costBySale.get(l.sale_id) ?? 0) + Math.round(l.qty * l.unit_cost));
+    if (!saleIds.has(l.sale_id)) continue;
+    costBySale.set(l.sale_id, (costBySale.get(l.sale_id) ?? 0) + Math.round(l.qty * l.unit_cost));
+    if (l.item_id) unitCost.set(`${l.sale_id}:${l.item_id}`, l.unit_cost);
   }
   for (const s of sales) {
-    const method = s.payment_method === 'credit' ? 'cash' : s.payment_method;
     const cost = costBySale.get(s.id) ?? 0;
     const who = s.customer_id ? customers.get(s.customer_id)?.name : undefined;
+    const money: Line[] = s.payment_method === 'split' && s.parts?.length
+      ? s.parts.map((p) => ({ account: accountFor(p.method, p.account_id, accounts), amount: p.amount }))
+      : [{ account: accountFor(s.payment_method === 'credit' || s.payment_method === 'split' ? 'cash' : s.payment_method, s.account_id, accounts), amount: s.paid }];
+    const paid = money.reduce((a, l) => a + l.amount, 0);
     push({
       id: `sale:${s.id}`, at: s.created_at, source: 'sale', sourceId: s.id, link: `/receipt/${s.id}`,
       memo: `Sale ${s.receipt_no}${who ? `, ${who}` : ''}`,
       lines: [
-        { account: accountFor(method, s.account_id, accounts), amount: s.paid },
-        { account: 'receivable', amount: s.total - s.paid },
+        ...money,
+        { account: 'receivable', amount: s.total - paid },
         { account: 'sales', amount: -s.total },
         { account: 'cogs', amount: cost },
         { account: 'stock', amount: -cost },
+      ],
+    });
+  }
+
+  const saleById = new Map(sales.map((s) => [s.id, s]));
+  for (const r of live(input.saleReturns ?? [])) {
+    const sale = saleById.get(r.sale_id);
+    if (!sale) continue;
+    push({
+      id: `return:${r.id}`, at: r.returned_on, source: 'return', sourceId: r.id, link: `/receipt/${r.sale_id}`,
+      memo: `Goods returned from sale ${sale.receipt_no}`,
+      lines: [
+        { account: 'sales', amount: r.refund },
+        { account: r.method === 'credit' ? 'receivable' : accountFor(r.method, r.account_id, accounts), amount: -r.refund },
       ],
     });
   }
@@ -132,8 +156,11 @@ export function buildJournal(input: LedgerInput): Entry[] {
 
   for (const m of live(input.stockMoves)) {
     if (m.reason === 'sale') continue; // the sale itself posts its cost
+    if (m.sale_id && !saleIds.has(m.sale_id)) continue; // goods back from a cancelled sale
     const item = items.get(m.item_id);
-    const value = Math.round(m.qty_change * (item?.cost_price ?? 0));
+    // Goods returned from a sale go back at what they cost when they were sold.
+    const each = m.reason === 'return' && m.sale_id ? unitCost.get(`${m.sale_id}:${m.item_id}`) ?? item?.cost_price ?? 0 : item?.cost_price ?? 0;
+    const value = Math.round(m.qty_change * each);
     const other = m.reason === 'restock' ? 'stock_in' : m.reason === 'return' ? 'cogs' : 'stock_loss';
     const what = { restock: 'Restock', adjust: 'Stock count fix', damage: 'Damaged or lost', return: 'Returned' }[m.reason];
     push({

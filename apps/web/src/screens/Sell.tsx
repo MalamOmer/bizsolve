@@ -2,11 +2,16 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AccountPicker, Choice, Empty, Field, Icon, Page } from '../components';
-import { db, getMeta, newId, save, setMeta, type SaleMethod } from '../lib/db';
-import { naira, toKobo } from '../lib/money';
+import { db, getMeta, newId, save, setMeta, type Channel, type PayMethod, type SaleMethod } from '../lib/db';
+import { fromKobo, naira, toKobo } from '../lib/money';
+import { can } from '../lib/session';
 import { useItems, useStock } from '../lib/queries';
 
 interface Line { key: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number }
+interface Part { method: PayMethod; amount: string; account_id: string | null }
+
+const CHANNELS: [Channel, string][] = [['shop', 'Shop'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
+const PAY_OPTIONS: [PayMethod, string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']];
 
 async function nextReceiptNo(): Promise<string> {
   // Device code + date + counter, so two phones in one shop never clash.
@@ -38,8 +43,35 @@ export function Sell() {
   const [quick, setQuick] = useState({ name: '', amount: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [discount, setDiscount] = useState('');
+  const [channel, setChannel] = useState<Channel>('shop');
+  const [note, setNote] = useState('');
+  const [parts, setParts] = useState<Part[]>([{ method: 'cash', amount: '', account_id: null }, { method: 'transfer', amount: '', account_id: null }]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const mayDiscount = can('discount');
 
-  const total = lines.reduce((a, l) => a + Math.round(l.qty * l.unit_price), 0);
+  const subtotal = lines.reduce((a, l) => a + Math.round(l.qty * l.unit_price), 0);
+  const off = mayDiscount && discount ? toKobo(discount) ?? 0 : 0;
+  const total = Math.max(0, subtotal - off);
+  const partsSum = parts.reduce((a, p) => a + (toKobo(p.amount) ?? 0), 0);
+
+  function setPart(i: number, change: Partial<Part>) {
+    setParts((ps) => {
+      const next = ps.map((p, j) => (j === i ? { ...p, ...change } : p));
+      // Fill the last part with what is left, so the parts always add up to the total.
+      if (change.amount !== undefined && next.length === 2 && i === 0) {
+        const left = total - (toKobo(next[0]!.amount) ?? 0);
+        next[1] = { ...next[1]!, amount: left > 0 ? fromKobo(left) : '' };
+      }
+      return next;
+    });
+  }
+
+  function setPrice(key: string, value: string) {
+    const k = toKobo(value);
+    if (k === null) return;
+    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, unit_price: k } : l)));
+  }
   const shown = useMemo(
     () => (items ?? []).filter((i) => i.name.toLowerCase().includes(search.toLowerCase())),
     [items, search],
@@ -67,8 +99,15 @@ export function Sell() {
   async function complete() {
     setError('');
     if (!lines.length) return setError('Add at least one item.');
+    if (off > subtotal) return setError('The discount is more than the sale.');
     let custId: string | null = customerId || null;
     let paid = total;
+    let saleParts: { method: PayMethod; account_id: string | null; amount: number }[] | null = null;
+    if (method === 'split') {
+      saleParts = parts.map((p) => ({ method: p.method, account_id: p.account_id, amount: toKobo(p.amount) ?? 0 })).filter((p) => p.amount > 0);
+      if (saleParts.length < 2) return setError('Enter at least two amounts for a split payment.');
+      if (partsSum !== total) return setError(`The amounts add up to ${naira(partsSum)}, not ${naira(total)}.`);
+    }
     if (method === 'credit') {
       if (!custId && !newCustomer.name.trim()) return setError('Choose who is buying on credit.');
       const p = paidNow ? toKobo(paidNow) : 0;
@@ -79,13 +118,16 @@ export function Sell() {
     const saleId = newId();
     const receipt_no = await nextReceiptNo();
     const customerRows = [];
-    if (method === 'credit' && !custId) {
+    if (!custId && newCustomer.name.trim()) {
       custId = newId();
       customerRows.push({ id: custId, name: newCustomer.name.trim(), phone: newCustomer.phone.trim(), note: '' });
     }
     await save({
       customers: customerRows,
-      sales: [{ id: saleId, receipt_no, customer_id: custId, total, paid, payment_method: method, account_id: accountId, note: '' }],
+      sales: [{
+        id: saleId, receipt_no, customer_id: custId, total, paid, payment_method: method, account_id: method === 'split' ? null : accountId,
+        note: note.trim(), discount: off, channel, parts: saleParts, cancelled_at: null,
+      }],
       sale_items: lines.map((l) => ({ sale_id: saleId, item_id: l.item_id, name: l.name, qty: l.qty, unit_price: l.unit_price, unit_cost: l.unit_cost })),
       stock_moves: lines
         .filter((l) => l.item_id)
@@ -130,7 +172,15 @@ export function Sell() {
               <li key={l.key} className="line">
                 <span>
                   {l.name}
-                  <small className="muted"> × {naira(l.unit_price)}</small>
+                  {editing === l.key ? (
+                    <input className="price-edit" inputMode="decimal" autoFocus defaultValue={fromKobo(l.unit_price)}
+                      onBlur={(e) => { setPrice(l.key, e.target.value); setEditing(null); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+                  ) : mayDiscount ? (
+                    <button type="button" className="link small" onClick={() => setEditing(l.key)}> × {naira(l.unit_price)} ✎</button>
+                  ) : (
+                    <small className="muted"> × {naira(l.unit_price)}</small>
+                  )}
                 </span>
                 <span className="qty">
                   <button className="icon-btn" onClick={() => changeQty(l.key, -1)} aria-label="Less"><Icon name="minus" size={18} /></button>
@@ -140,15 +190,65 @@ export function Sell() {
               </li>
             ))}
           </ul>
+          {mayDiscount && (
+            <div className="line">
+              <span>Discount</span>
+              <input className="price-edit" inputMode="decimal" placeholder="₦0" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+            </div>
+          )}
           <div className="total">
             <span>Total</span>
             <strong>{naira(total)}</strong>
           </div>
 
           <Field label="How did they pay?">
-            <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['credit', 'Owing']]} />
-            <AccountPicker method={method === 'credit' ? 'cash' : method} value={accountId} onChange={setAccountId} />
+            <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['split', 'Split'], ['credit', 'Owing']]} />
+            {method !== 'split' && <AccountPicker method={method === 'credit' ? 'cash' : method} value={accountId} onChange={setAccountId} />}
           </Field>
+
+          {method === 'split' && (
+            <div className="inset">
+              {parts.map((p, i) => (
+                <div key={i}>
+                  <div className="row">
+                    <Choice value={p.method} onChange={(m) => setPart(i, { method: m, account_id: null })} options={PAY_OPTIONS} />
+                    <input inputMode="decimal" placeholder="₦ Amount" value={p.amount} onChange={(e) => setPart(i, { amount: e.target.value })} />
+                  </div>
+                  <AccountPicker method={p.method} value={p.account_id} onChange={(id) => setPart(i, { account_id: id })} />
+                </div>
+              ))}
+              {parts.length < 4 && (
+                <button type="button" className="link small" onClick={() => setParts((ps) => [...ps, { method: 'pos', amount: '', account_id: null }])}>+ Another part</button>
+              )}
+              <p className={partsSum === total ? 'muted' : 'warn'}>Adds up to {naira(partsSum)} of {naira(total)}</p>
+            </div>
+          )}
+
+          {method !== 'credit' && (
+            <details className="inset">
+              <summary>Customer, note and where the sale came from</summary>
+              <Field label="Customer (optional)">
+                <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+                  <option value="">No customer, or a new one</option>
+                  {customers?.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </Field>
+              {!customerId && (
+                <div className="row">
+                  <input placeholder="New customer name" value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
+                  <input placeholder="Phone (optional)" inputMode="tel" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
+                </div>
+              )}
+              <Field label="Where from?">
+                <Choice value={channel} onChange={setChannel} options={CHANNELS} />
+              </Field>
+              <Field label="Note">
+                <input placeholder="For example: to deliver on Monday" value={note} onChange={(e) => setNote(e.target.value)} />
+              </Field>
+            </details>
+          )}
 
           {method === 'credit' && (
             <>
@@ -168,6 +268,12 @@ export function Sell() {
               )}
               <Field label="Amount paid now (if any)">
                 <input inputMode="decimal" placeholder="₦0" value={paidNow} onChange={(e) => setPaidNow(e.target.value)} />
+              </Field>
+              <Field label="Where from?">
+                <Choice value={channel} onChange={setChannel} options={CHANNELS} />
+              </Field>
+              <Field label="Note">
+                <input placeholder="For example: pays on Friday" value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
             </>
           )}
