@@ -11,10 +11,10 @@ export interface Db {
   close(): Promise<void>;
 }
 
-export async function openDb(opts: { databaseUrl: string; pgliteDir: string }): Promise<Db> {
+export async function openDb(opts: { databaseUrl: string; pgliteDir: string; poolMax?: number }): Promise<Db> {
   if (opts.databaseUrl) {
     const pg = await import('pg');
-    const pool = new pg.default.Pool({ connectionString: opts.databaseUrl });
+    const pool = new pg.default.Pool({ connectionString: opts.databaseUrl, max: opts.poolMax ?? 10 });
     const wrap = (client: { query: Function }): Db => ({
       query: async (sql, params) => (client.query as any)(sql, params),
       exec: async (sql) => {
@@ -73,19 +73,23 @@ export async function openDb(opts: { databaseUrl: string; pgliteDir: string }): 
   };
 }
 
-/** Runs every .sql file in migrations/ once, in name order. */
+/**
+ * Runs every .sql file in migrations/ once, in name order.
+ * All of it happens in one transaction holding an advisory lock, so two servers
+ * starting at the same moment (for example two Vercel functions) never run a migration twice.
+ */
 export async function migrate(db: Db): Promise<void> {
   const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../migrations');
-  await db.query('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at BIGINT NOT NULL)');
-  const done = new Set((await db.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
   const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
-  for (const file of files) {
-    if (done.has(file)) continue;
-    const sql = await readFile(path.join(dir, file), 'utf8');
-    await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(4207316)');
+    await tx.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at BIGINT NOT NULL)');
+    const done = new Set((await tx.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
+    for (const file of files) {
+      if (done.has(file)) continue;
+      const sql = await readFile(path.join(dir, file), 'utf8');
       await tx.exec(sql);
       await tx.query('INSERT INTO schema_migrations (name, applied_at) VALUES ($1, $2)', [file, Date.now()]);
-    });
-  }
+    }
+  });
 }
-

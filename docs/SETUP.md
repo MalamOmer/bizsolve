@@ -52,7 +52,28 @@ App (`apps/web/.env`): `VITE_API_URL`, the API address.
 | POST | `/sync/push` | Up to 200 changed records. Newer `updated_at` wins |
 | GET | `/sync/pull?since=<cursor>` | Records changed since the cursor, 500 at a time |
 
-## Deploying
+## Deploying on Vercel
+
+The repo deploys to Vercel as one project: the app is the website, and the API runs as a Vercel function under `/api`. Every push to `main` deploys again by itself.
+
+1. In Vercel, choose **Add New**, then **Project**, and import `MalamOmer/bizsolve`. Leave the root directory as the repo root. `vercel.json` already sets the install command, the build command (`npm run build:vercel`) and the output folder (`apps/web/dist`), so leave those settings as they are.
+2. Deploy once. The website loads, but the API needs a database.
+3. Open the project's **Storage** tab, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL` (and `POSTGRES_URL`) to the project's environment variables.
+4. Optional but best: add an environment variable `JWT_SECRET` with a long random value. Without it, the preview uses a secret worked out from the database address.
+5. Redeploy (Deployments, the latest one, Redeploy).
+
+On the first API request the database tables are created and a demo shop is added. Log in with phone **08000000001** and PIN **1234** to see a week of sample sales, stock, debts and expenses. The demo login is public on purpose and holds only sample data.
+
+| Variable | Needed | Meaning |
+|---|---|---|
+| `DATABASE_URL` | Yes | Added by the Neon integration. `POSTGRES_URL` also works. |
+| `JWT_SECRET` | Recommended | Signs login tokens. Changing it logs everyone out once. |
+| `SEED_DEMO` | No | Set to `false` to stop adding the demo shop, for example before real launch. |
+| `PG_POOL_MAX` | No | Database connections per function. Defaults to 3 on Vercel. |
+
+The website calls the API at `/api` on the same address, so it needs no API setting.
+
+## Deploying on your own server
 
 1. Create a PostgreSQL database (Neon, Supabase or your own server).
 2. Deploy `apps/api` with `npm run build` then `npm start`, setting `DATABASE_URL`, `JWT_SECRET` and `CORS_ORIGIN`. Migrations run on start.

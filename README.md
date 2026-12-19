@@ -50,4 +50,4 @@ npm run dev:api   # the API on http://localhost:4000
 npm run dev:web   # the app on http://localhost:5173 (in a second terminal)
 ```
 
-The full steps, tests, configuration, the API and deployment are in [docs/SETUP.md](docs/SETUP.md).
+The full steps, tests, configuration, the API and deployment (including Vercel) are in [docs/SETUP.md](docs/SETUP.md).

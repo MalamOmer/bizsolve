@@ -148,3 +148,27 @@ test('email is collected at sign up, checked and kept unique', async () => {
   await app.close();
   await db.close();
 });
+
+test('Vercel paths map to API routes', async () => {
+  const { apiPath } = await import('../src/vercel.js');
+  assert.equal(apiPath('/api/health'), '/health');
+  assert.equal(apiPath('/api/sync/pull?since=5'), '/sync/pull?since=5');
+  assert.equal(apiPath('/api/index?__path=sync/pull&path=sync/pull&since=5'), '/sync/pull?since=5');
+  assert.equal(apiPath('/api/index?__path=auth%2Flogin&path=auth%2Flogin'), '/auth/login');
+});
+
+test('demo shop is added once, with stock that never goes below zero', async () => {
+  const { seedDemo, DEMO_LOGIN } = await import('../src/demo.js');
+  const { app, db } = await setup();
+  await seedDemo(app, db);
+  await seedDemo(app, db); // second run does nothing
+  const login = await app.inject({ method: 'POST', url: '/auth/login', payload: DEMO_LOGIN });
+  assert.equal(login.statusCode, 200);
+  const { rows } = await db.query<{ n: string }>('SELECT count(*) AS n FROM businesses');
+  assert.equal(Number(rows[0].n), 1);
+  const stock = await db.query<{ left: number }>('SELECT sum(qty_change)::float8 AS left FROM stock_moves GROUP BY item_id');
+  assert.equal(stock.rows.length, 8);
+  assert.ok(stock.rows.every((r) => r.left >= 0));
+  const sales = await db.query<{ n: string }>('SELECT count(*) AS n FROM sales');
+  assert.ok(Number(sales.rows[0].n) > 20);
+});

@@ -1,0 +1,143 @@
+import { randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import type { Db } from './db.js';
+
+/** The demo shop's login. It is public on purpose: it only ever holds sample data. */
+export const DEMO_LOGIN = { phone: '08000000001', pin: '1234' };
+
+const DAY = 24 * 60 * 60 * 1000;
+const naira = (n: number) => Math.round(n * 100);
+
+/**
+ * Adds "Mama Aisha Provisions", a sample shop with a week of sales, stock, credit customers and expenses,
+ * so a fresh deployment has something to show. It goes through the real sign up and sync endpoints,
+ * so the data follows the same rules as data from a phone. Runs once: it does nothing if the demo login exists.
+ */
+export async function seedDemo(app: FastifyInstance, db: Db): Promise<void> {
+  const phone = '+234' + DEMO_LOGIN.phone.slice(1);
+  const exists = await db.query('SELECT 1 FROM users WHERE phone = $1', [phone]);
+  if (exists.rows.length) return;
+
+  const reg = await app.inject({
+    method: 'POST',
+    url: '/auth/register',
+    payload: {
+      phone: DEMO_LOGIN.phone,
+      pin: DEMO_LOGIN.pin,
+      email: 'demo@bizsolve.example',
+      ownerName: 'Aisha Bello',
+      businessName: 'Mama Aisha Provisions',
+      businessType: 'provisions',
+    },
+  });
+  if (reg.statusCode === 409) return; // another server added it at the same moment
+  if (reg.statusCode !== 201) throw new Error(`demo sign up failed: ${reg.body}`);
+  const token = reg.json().token as string;
+
+  const now = Date.now();
+  const changes: { table: string; row: Record<string, unknown> }[] = [];
+  const add = (table: string, row: Record<string, unknown>, at: number) =>
+    changes.push({ table, row: { id: randomUUID(), created_at: at, updated_at: at, deleted: false, ...row } });
+
+  const catalogue = [
+    { name: 'Peak Milk (tin)', unit: 'tin', cost: 450, sell: 550, low: 12, left: 48 },
+    { name: 'Golden Penny Spaghetti', unit: 'pack', cost: 1050, sell: 1250, low: 10, left: 35 },
+    { name: 'Indomie Chicken (carton)', unit: 'carton', cost: 9800, sell: 11000, low: 3, left: 2 },
+    { name: 'Dangote Sugar 1kg', unit: 'pack', cost: 1500, sell: 1800, low: 8, left: 20 },
+    { name: 'Kings Oil 1L', unit: 'bottle', cost: 2600, sell: 3000, low: 6, left: 15 },
+    { name: 'Rice 5kg bag', unit: 'bag', cost: 8200, sell: 9500, low: 4, left: 9 },
+    { name: 'Bournvita 500g', unit: 'pack', cost: 2900, sell: 3400, low: 5, left: 3 },
+    { name: 'Sachet water (bag)', unit: 'bag', cost: 250, sell: 350, low: 20, left: 60 },
+  ];
+  // `left` is what each item has in stock after the week, so the opening stock is worked out below.
+  // Indomie and Bournvita end below their low stock level, to show the low stock warning.
+  const items = catalogue.map((c) => ({ ...c, id: randomUUID() }));
+  const start = now - 7 * DAY;
+  const sold = new Map<string, number>();
+  const opening = () => {
+    for (const i of items) {
+      changes.unshift(
+        {
+          table: 'items',
+          row: { id: i.id, name: i.name, unit: i.unit, cost_price: naira(i.cost), sell_price: naira(i.sell), low_stock_at: i.low, archived: false, created_at: start, updated_at: start, deleted: false },
+        },
+        {
+          table: 'stock_moves',
+          row: { id: randomUUID(), item_id: i.id, qty_change: i.left + (sold.get(i.id) ?? 0), reason: 'restock', sale_id: null, note: 'Opening stock', created_at: start, updated_at: start, deleted: false },
+        },
+      );
+    }
+  };
+
+  const customers = [
+    { name: 'Malam Sani', phone: '08031112233' },
+    { name: 'Hajiya Zainab', phone: '08064445566' },
+    { name: 'Musa Tailor', phone: '' },
+  ].map((c) => ({ ...c, id: randomUUID() }));
+  for (const c of customers) changes.push({ table: 'customers', row: { ...c, note: '', created_at: start, updated_at: start, deleted: false } });
+
+  // A steady pattern of sales over the last 7 days, including today.
+  const methods = ['cash', 'transfer', 'pos', 'cash', 'transfer'] as const;
+  let n = 0;
+  let credits = 0;
+  const owed = new Map<string, number>();
+  for (let d = 6; d >= 0; d--) {
+    const salesToday = 4 + ((d * 3) % 4);
+    for (let s = 0; s < salesToday; s++) {
+      n++;
+      const at = Math.min(now - 5 * 60 * 1000, now - d * DAY - (9 - s) * 60 * 60 * 1000);
+      const picks = [items[(n + s) % items.length], items[(n * 3 + d) % items.length]];
+      const lines = picks.map((it, k) => ({ it, qty: 1 + ((n + k) % 3) }));
+      const total = lines.reduce((a, l) => a + naira(l.it.sell) * l.qty, 0);
+      const onCredit = n % 9 === 0;
+      const customer = onCredit ? customers[credits++ % customers.length] : null;
+      const paid = onCredit ? Math.round(total / 2 / 100) * 100 : total;
+      if (customer) owed.set(customer.id, (owed.get(customer.id) ?? 0) + total - paid);
+      const saleId = randomUUID();
+      const day = new Date(at);
+      const receipt = `DM${String(day.getFullYear()).slice(2)}${String(day.getMonth() + 1).padStart(2, '0')}${String(day.getDate()).padStart(2, '0')}-${String(s + 1).padStart(3, '0')}`;
+      changes.push({
+        table: 'sales',
+        row: { id: saleId, receipt_no: receipt, customer_id: customer?.id ?? null, total, paid, payment_method: onCredit ? 'credit' : methods[n % methods.length], note: '', created_at: at, updated_at: at, deleted: false },
+      });
+      for (const l of lines) {
+        add('sale_items', { sale_id: saleId, item_id: l.it.id, name: l.it.name, qty: l.qty, unit_price: naira(l.it.sell), unit_cost: naira(l.it.cost) }, at);
+        add('stock_moves', { item_id: l.it.id, qty_change: -l.qty, reason: 'sale', sale_id: saleId, note: '' }, at);
+        sold.set(l.it.id, (sold.get(l.it.id) ?? 0) + l.qty);
+      }
+    }
+  }
+
+  // The first credit customer pays back part of what they owe.
+  const firstOwed = owed.get(customers[0].id) ?? 0;
+  if (firstOwed >= naira(200)) {
+    const amount = Math.floor(firstOwed / 2 / naira(100)) * naira(100);
+    add('payments', { customer_id: customers[0].id, sale_id: null, amount, method: 'transfer', note: 'Part payment' }, now - DAY);
+  }
+
+  const expenses: [string, number, string, number][] = [
+    ['Transport', 3500, 'cash', 6],
+    ['Diesel', 12000, 'cash', 5],
+    ['Shop rent', 50000, 'transfer', 4],
+    ['Electricity', 8000, 'transfer', 2],
+    ['Transport', 2500, 'cash', 0],
+  ];
+  for (const [category, amount, method, d] of expenses) {
+    const at = now - d * DAY - 2 * 60 * 60 * 1000;
+    add('expenses', { category, amount: naira(amount), method, note: '', spent_on: at }, at);
+  }
+
+  opening();
+
+  for (let i = 0; i < changes.length; i += 200) {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/sync/push',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { changes: changes.slice(i, i + 200) },
+    });
+    if (res.statusCode !== 200) throw new Error(`demo data failed: ${res.body}`);
+    const { rejected } = res.json();
+    if (rejected.length) throw new Error(`demo data refused: ${JSON.stringify(rejected[0])}`);
+  }
+}
