@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AccountPicker, Choice, Empty, Field, Icon, Page } from '../components';
-import { db, getMeta, newId, save, setMeta, type Channel, type PayMethod, type SaleMethod } from '../lib/db';
+import { AccountPicker, Choice, Empty, Field, Icon, Page, ScanButton } from '../components';
+import { db, getMeta, newId, save, setMeta, type Channel, type Item, type PayMethod, type SaleMethod } from '../lib/db';
 import { fromKobo, naira, toKobo } from '../lib/money';
-import { can } from '../lib/session';
+import { can, has } from '../lib/session';
+import { priceFor } from '../lib/prices';
 import { useItems, useStock } from '../lib/queries';
 
-interface Line { key: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number }
+interface Line { key: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number; manual?: boolean; wholesale?: boolean }
+
 interface Part { method: PayMethod; amount: string; account_id: string | null }
 
 const CHANNELS: [Channel, string][] = [['shop', 'Shop'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
@@ -49,6 +51,24 @@ export function Sell() {
   const [parts, setParts] = useState<Part[]>([{ method: 'cash', amount: '', account_id: null }, { method: 'transfer', amount: '', account_id: null }]);
   const [editing, setEditing] = useState<string | null>(null);
   const mayDiscount = can('discount');
+  const wholesaleOn = has('wholesale_prices');
+  const byId = useMemo(() => new Map((items ?? []).map((i) => [i.id, i])), [items]);
+  // How often each item sold in the last 30 days, so the best sellers come first.
+  const sold = useLiveQuery(async () => {
+    const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const map = new Map<string, number>();
+    for (const l of await db.sale_items.where('created_at').above(since).toArray()) {
+      if (!l.deleted && l.item_id) map.set(l.item_id, (map.get(l.item_id) ?? 0) + 1);
+    }
+    return map;
+  });
+  /** A line with its quantity changed, keeping a hand-typed price and otherwise moving between retail and wholesale. */
+  const withQty = (l: Line, qty: number): Line => {
+    const item = l.item_id ? byId.get(l.item_id) : undefined;
+    if (!item || l.manual) return { ...l, qty };
+    const p = priceFor(item, qty, wholesaleOn);
+    return { ...l, qty, unit_price: p.price, wholesale: p.wholesale };
+  };
 
   const subtotal = lines.reduce((a, l) => a + Math.round(l.qty * l.unit_price), 0);
   const off = mayDiscount && discount ? toKobo(discount) ?? 0 : 0;
@@ -70,19 +90,30 @@ export function Sell() {
   function setPrice(key: string, value: string) {
     const k = toKobo(value);
     if (k === null) return;
-    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, unit_price: k } : l)));
+    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, unit_price: k, manual: true, wholesale: false } : l)));
   }
-  const shown = useMemo(
-    () => (items ?? []).filter((i) => i.name.toLowerCase().includes(search.toLowerCase())),
-    [items, search],
-  );
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return [...(items ?? [])].sort((a, b) => (sold?.get(b.id) ?? 0) - (sold?.get(a.id) ?? 0));
+    return (items ?? []).filter((i) => i.name.toLowerCase().includes(q) || (i.code ?? '').toLowerCase() === q);
+  }, [items, search, sold]);
 
-  function add(item: { id: string; name: string; sell_price: number; cost_price: number }) {
+  function add(item: Item) {
     setLines((ls) => {
       const found = ls.find((l) => l.item_id === item.id);
-      if (found) return ls.map((l) => (l === found ? { ...l, qty: l.qty + 1 } : l));
-      return [...ls, { key: item.id, item_id: item.id, name: item.name, qty: 1, unit_price: item.sell_price, unit_cost: item.cost_price }];
+      if (found) return ls.map((l) => (l === found ? withQty(l, l.qty + 1) : l));
+      const p = priceFor(item, 1, wholesaleOn);
+      return [...ls, { key: item.id, item_id: item.id, name: item.name, qty: 1, unit_price: p.price, unit_cost: item.cost_price, wholesale: p.wholesale }];
     });
+  }
+
+  /** A scanned or typed code adds its item straight to the basket. */
+  function addByCode(code: string) {
+    const item = (items ?? []).find((i) => i.code && i.code === code.trim());
+    if (item) {
+      add(item);
+      setSearch('');
+    } else setSearch(code);
   }
 
   function addQuick() {
@@ -93,7 +124,7 @@ export function Sell() {
   }
 
   function changeQty(key: string, delta: number) {
-    setLines((ls) => ls.map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0));
+    setLines((ls) => ls.map((l) => (l.key === key ? withQty(l, l.qty + delta) : l)).filter((l) => l.qty > 0));
   }
 
   async function complete() {
@@ -138,7 +169,11 @@ export function Sell() {
 
   return (
     <Page title="New sale">
-      <input className="search" placeholder="Search items…" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="row">
+        <input className="search" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') addByCode(search); }} />
+        {has('barcode') && <ScanButton onCode={addByCode} />}
+      </div>
       {items && items.length === 0 && <Empty>No items yet. Use "Quick sale" below or add items in Stock.</Empty>}
       <div className="tiles">
         {shown.map((i) => {
@@ -172,6 +207,7 @@ export function Sell() {
               <li key={l.key} className="line">
                 <span>
                   {l.name}
+                  {l.wholesale && <small className="tag"> wholesale</small>}
                   {editing === l.key ? (
                     <input className="price-edit" inputMode="decimal" autoFocus defaultValue={fromKobo(l.unit_price)}
                       onBlur={(e) => { setPrice(l.key, e.target.value); setEditing(null); }}
@@ -186,6 +222,11 @@ export function Sell() {
                   <button className="icon-btn" onClick={() => changeQty(l.key, -1)} aria-label="Less"><Icon name="minus" size={18} /></button>
                   <strong>{l.qty}</strong>
                   <button className="icon-btn" onClick={() => changeQty(l.key, 1)} aria-label="More"><Icon name="plus" size={18} /></button>
+                  {l.item_id && (byId.get(l.item_id)?.pack_size ?? 0) > 1 && (
+                    <button type="button" className="link small" onClick={() => changeQty(l.key, byId.get(l.item_id!)!.pack_size!)}>
+                      + 1 {byId.get(l.item_id)!.pack_unit || 'pack'}
+                    </button>
+                  )}
                 </span>
               </li>
             ))}

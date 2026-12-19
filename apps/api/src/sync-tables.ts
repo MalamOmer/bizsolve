@@ -23,14 +23,22 @@ export const syncTables = {
     sell_price: kobo,
     low_stock_at: z.number().int().min(0).default(0),
     archived: z.boolean().default(false),
+    code: text(60).default(''),
+    category: text(60).default(''),
+    pack_unit: text(20).default(''),
+    pack_size: z.number().min(0).max(1e6).finite().default(0),
+    wholesale_price: kobo.default(0),
+    wholesale_min: z.number().min(0).max(1e9).finite().default(0),
   }),
   stock_moves: z.object({
     ...base,
     item_id: z.string().uuid(),
     qty_change: z.number().finite(),
-    reason: z.enum(['restock', 'sale', 'adjust', 'damage', 'return']),
+    reason: z.enum(['restock', 'sale', 'adjust', 'damage', 'return', 'purchase', 'expired', 'theft', 'gift', 'other']),
     sale_id: z.string().uuid().nullable().default(null),
     return_id: z.string().uuid().nullable().default(null),
+    purchase_id: z.string().uuid().nullable().default(null),
+    unit_cost: kobo.nullable().default(null),
     note: text(500).default(''),
   }),
   customers: z.object({
@@ -89,6 +97,35 @@ export const syncTables = {
     note: text(500).default(''),
     returned_on: ms,
   }),
+  suppliers: z.object({
+    ...base,
+    name: text(),
+    phone: text(20).default(''),
+    note: text(500).default(''),
+    opening_balance: kobo.default(0),
+  }),
+  purchases: z
+    .object({
+      ...base,
+      supplier_id: z.string().uuid().nullable().default(null),
+      total: kobo,
+      paid: kobo,
+      method,
+      account_id: accountId,
+      ref: text(60).default(''),
+      note: text(500).default(''),
+      bought_on: ms,
+    })
+    .refine((p) => p.paid <= p.total, { message: 'Paid cannot be more than the total' }),
+  supplier_payments: z.object({
+    ...base,
+    supplier_id: z.string().uuid(),
+    amount: kobo.min(1),
+    method,
+    account_id: accountId,
+    note: text(500).default(''),
+    paid_on: ms,
+  }),
   money_accounts: z.object({
     ...base,
     name: text(60),
@@ -124,11 +161,11 @@ export const syncTableNames = Object.keys(syncTables) as SyncTable[];
 /** Columns returned to the phone on pull. NUMERIC columns are cast so JSON gives numbers, not strings. */
 const COST_COLUMNS = new Set(['cost_price', 'unit_cost', 'opening_balance']);
 /** Tables where the server records who wrote the row (created_by). */
-export const STAMPED_TABLES = new Set<SyncTable>(['sales', 'payments', 'expenses', 'stock_moves', 'money_moves', 'sale_returns']);
+export const STAMPED_TABLES = new Set<SyncTable>(['sales', 'payments', 'expenses', 'stock_moves', 'money_moves', 'sale_returns', 'purchases', 'supplier_payments']);
 
 export function selectColumns(table: SyncTable, opts: { hideCost?: boolean } = {}): string {
   const cols = Object.keys(shapeOf(table)).map((c) => {
-    if (c === 'qty_change' || c === 'qty') return `${c}::float8 AS ${c}`;
+    if (c === 'qty_change' || c === 'qty' || c === 'pack_size' || c === 'wholesale_min') return `${c}::float8 AS ${c}`;
     if (opts.hideCost && COST_COLUMNS.has(c)) return `0 AS ${c}`;
     return c;
   });

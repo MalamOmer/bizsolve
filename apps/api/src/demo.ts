@@ -120,16 +120,23 @@ async function seed(call: Call, db: Db): Promise<void> {
   const items = catalogue.map((c) => ({ ...c, id: randomUUID() }));
   const start = now - 7 * DAY;
   const sold = new Map<string, number>();
+  const bought = new Map<string, number>();
+  const category: Record<string, string> = { 'Sachet water (bag)': 'Drinks', 'Peak Milk (tin)': 'Provisions', 'Bournvita 500g': 'Provisions' };
   const opening = () => {
     for (const i of items) {
       changes.unshift(
         {
           table: 'items',
-          row: { id: i.id, name: i.name, unit: i.unit, cost_price: naira(i.cost), sell_price: naira(i.sell), low_stock_at: i.low, archived: false, created_at: start, updated_at: start, deleted: false },
+          row: {
+            id: i.id, name: i.name, unit: i.unit, cost_price: naira(i.cost), sell_price: naira(i.sell), low_stock_at: i.low, archived: false,
+            category: category[i.name] ?? 'Food', created_at: start, updated_at: start, deleted: false,
+            // Peak Milk shows packs and a wholesale price.
+            ...(i.name === 'Peak Milk (tin)' ? { pack_unit: 'carton', pack_size: 24, wholesale_price: naira(520), wholesale_min: 12 } : {}),
+          },
         },
         {
           table: 'stock_moves',
-          row: { id: randomUUID(), item_id: i.id, qty_change: i.left + (sold.get(i.id) ?? 0), reason: 'restock', sale_id: null, note: 'Opening stock', created_at: start, updated_at: start, deleted: false },
+          row: { id: randomUUID(), item_id: i.id, qty_change: i.left + (sold.get(i.id) ?? 0) - (bought.get(i.id) ?? 0), reason: 'restock', sale_id: null, note: 'Opening stock', created_at: start, updated_at: start, deleted: false },
         },
       );
     }
@@ -192,6 +199,17 @@ async function seed(call: Call, db: Db): Promise<void> {
     const at = now - d * DAY - 2 * 60 * 60 * 1000;
     add('expenses', { category, amount: naira(amount), method, note: '', spent_on: at }, at);
   }
+
+  // Goods bought from a supplier on part credit, and a payment towards it.
+  const supplierId = randomUUID();
+  changes.push({ table: 'suppliers', row: { id: supplierId, name: 'Alhaji Bello Wholesale', phone: '08035556677', note: '', opening_balance: 0, created_at: start, updated_at: start, deleted: false } });
+  const water = items.find((i) => i.name === 'Sachet water (bag)')!;
+  const purchaseAt = now - 3 * DAY;
+  const purchaseId = randomUUID();
+  add('purchases', { id: purchaseId, supplier_id: supplierId, total: naira(240 * 20), paid: naira(3000), method: 'cash', ref: 'AB-0412', note: '', bought_on: purchaseAt }, purchaseAt);
+  add('stock_moves', { item_id: water.id, qty_change: 20, reason: 'purchase', sale_id: null, purchase_id: purchaseId, unit_cost: naira(240), note: '' }, purchaseAt);
+  bought.set(water.id, 20);
+  add('supplier_payments', { supplier_id: supplierId, amount: naira(1000), method: 'transfer', note: '', paid_on: now - DAY }, now - DAY);
 
   opening();
 

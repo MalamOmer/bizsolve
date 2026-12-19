@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { useMoneyAccounts, usePendingCount } from './lib/queries';
 import { kindsFor } from './lib/ledger';
@@ -150,5 +150,71 @@ export function AccountPicker({ method, value, onChange }: { method: string; val
         ))}
       </div>
     </Field>
+  );
+}
+
+/**
+ * Scans a barcode with the phone camera and returns its number.
+ * Uses the browser's own barcode reader (Chrome on Android has one). Where there is none, it says so,
+ * and the code can still be typed.
+ */
+export function ScanButton({ onCode, label = 'Scan' }: { onCode: (code: string) => void; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let stream: MediaStream | undefined;
+    let stopped = false;
+    let timer: number | undefined;
+    const Detector = (window as any).BarcodeDetector;
+    (async () => {
+      if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+        setNote("This phone's browser cannot scan barcodes. Type the code instead.");
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      } catch {
+        setNote('Allow the camera to scan, or type the code instead.');
+        return;
+      }
+      if (stopped || !video.current) return;
+      video.current.srcObject = stream;
+      await video.current.play().catch(() => undefined);
+      const detector = new Detector();
+      const look = async () => {
+        if (stopped || !video.current) return;
+        try {
+          const found = await detector.detect(video.current);
+          if (found[0]?.rawValue) {
+            onCode(String(found[0].rawValue));
+            setOpen(false);
+            return;
+          }
+        } catch { /* try again on the next frame */ }
+        timer = window.setTimeout(look, 250);
+      };
+      look();
+    })();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button type="button" className="btn small" onClick={() => { setNote(''); setOpen(true); }}>{label}</button>
+      {open && (
+        <div className="scanner" role="dialog" aria-label="Scan a barcode">
+          {note ? <p>{note}</p> : <video ref={video} playsInline muted />}
+          {!note && <p>Point the camera at the barcode.</p>}
+          <button type="button" className="btn" onClick={() => setOpen(false)}>Close</button>
+        </div>
+      )}
+    </>
   );
 }

@@ -137,7 +137,27 @@ export function useJournal(): Entry[] | undefined {
       items: await db.items.toArray(),
       moneyMoves: await db.money_moves.toArray(),
       saleReturns: await db.sale_returns.toArray(),
+      suppliers: await db.suppliers.toArray(),
+      purchases: await db.purchases.toArray(),
+      supplierPayments: await db.supplier_payments.toArray(),
       customers: await db.customers.toArray(),
     }),
   );
+}
+
+/** What the business owes each supplier: what it already owed, plus goods bought and not paid for, minus payments. */
+export function useSupplierBalances(): Map<string, number> | undefined {
+  return useLiveQuery(async () => {
+    const map = new Map<string, number>();
+    for (const s of live(await db.suppliers.toArray())) map.set(s.id, s.opening_balance);
+    for (const p of live(await db.purchases.toArray())) {
+      if (p.supplier_id) map.set(p.supplier_id, (map.get(p.supplier_id) ?? 0) + p.total - p.paid);
+    }
+    for (const p of live(await db.supplier_payments.toArray())) map.set(p.supplier_id, (map.get(p.supplier_id) ?? 0) - p.amount);
+    return map;
+  });
+}
+
+export function useSuppliers() {
+  return useLiveQuery(async () => live(await db.suppliers.orderBy('name').toArray()));
 }

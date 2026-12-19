@@ -7,7 +7,12 @@ import { canWrite, hidesCost, readableTables } from '../roles.js';
 import { hasFeature, nextPlanWith, planFor, planOf, upgradeNote, type Feature } from '../plans.js';
 
 /** Tables that need a plan feature to write. */
-const TABLE_FEATURE: Partial<Record<SyncTable, Feature>> = { money_accounts: 'money', money_moves: 'money' };
+const TABLE_FEATURE: Partial<Record<SyncTable, Feature>> = {
+  money_accounts: 'money', money_moves: 'money',
+  suppliers: 'suppliers', purchases: 'suppliers', supplier_payments: 'suppliers',
+};
+/** Words for the upgrade note when a plan stops a feature. */
+const FEATURE_WORDS: Partial<Record<Feature, string>> = { money: 'money accounts and the cash book', suppliers: 'suppliers and purchases' };
 
 const MAX_PUSH = 200;
 const PULL_LIMIT = 500;
@@ -45,7 +50,11 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
         }
         const needs = TABLE_FEATURE[change.table];
         if (needs && !hasFeature(req.user.plan, needs)) {
-          rejected.push({ id: change.row.id, table: change.table, error: upgradeNote('money accounts and the cash book', planFor(needs)) });
+          rejected.push({ id: change.row.id, table: change.table, error: upgradeNote(FEATURE_WORDS[needs] ?? 'this', planFor(needs)) });
+          continue;
+        }
+        if (change.table === 'stock_moves' && (parsed.data as { reason?: string }).reason === 'purchase' && !hasFeature(req.user.plan, 'suppliers')) {
+          rejected.push({ id: change.row.id, table: change.table, error: upgradeNote('suppliers and purchases', planFor('suppliers')) });
           continue;
         }
         if (change.table === 'items' && !parsed.data.deleted) {

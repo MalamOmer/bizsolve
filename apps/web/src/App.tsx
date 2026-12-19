@@ -8,13 +8,14 @@ import { Lock } from './screens/Lock';
 import { Home } from './screens/Home';
 import { Sell } from './screens/Sell';
 import { Receipt, ReturnForm } from './screens/Receipt';
-import { ItemDetail, ItemForm, StockList } from './screens/Stock';
+import { ItemDetail, ItemForm, StockImport, StockList } from './screens/Stock';
 import { CustomerDetail, Debts } from './screens/Debts';
 import { ExpenseForm, ExpenseList } from './screens/Expenses';
 import { Reports } from './screens/Reports';
 import { Plans } from './screens/Plans';
 import { More } from './screens/More';
 import { Staff } from './screens/Staff';
+import { PurchaseDetail, PurchaseForm, SupplierDetail, SupplierList } from './screens/Suppliers';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 
 export function App() {
@@ -53,6 +54,7 @@ export function App() {
         <Route path="/receipt/:id" element={<Receipt />} />
         <Route path="/receipt/:id/return" element={<Need permission="discount"><ReturnForm /></Need>} />
         <Route path="/stock" element={<StockList />} />
+        <Route path="/stock/import" element={<Need permission="stock.edit"><StockImport /></Need>} />
         <Route path="/stock/new" element={<Need permission="stock.edit"><ItemForm /></Need>} />
         <Route path="/stock/:id" element={<ItemDetail />} />
         <Route path="/stock/:id/edit" element={<Need permission="stock.edit"><ItemForm /></Need>} />
@@ -67,6 +69,10 @@ export function App() {
         <Route path="/money/move/:kind" element={<Need permission="money" feature="money"><MoneyMoveForm /></Need>} />
         <Route path="/money/account/new" element={<Need permission="money" feature="money"><AccountForm /></Need>} />
         <Route path="/money/account/:id" element={<Need permission="money" feature="money"><AccountForm /></Need>} />
+        <Route path="/suppliers" element={<Need permission="suppliers" feature="suppliers"><SupplierList /></Need>} />
+        <Route path="/suppliers/:id" element={<Need permission="suppliers" feature="suppliers"><SupplierDetail /></Need>} />
+        <Route path="/purchases/new" element={<Need permission="suppliers" feature="suppliers"><PurchaseForm /></Need>} />
+        <Route path="/purchases/:id" element={<Need permission="suppliers" feature="suppliers"><PurchaseDetail /></Need>} />
         <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />

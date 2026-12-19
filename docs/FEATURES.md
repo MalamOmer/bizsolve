@@ -298,7 +298,7 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **30 done**, **21 partly done** and **24 still to build**.
+Of the 75 launch features, the code in this repository has **44 done**, **15 partly done** and **16 still to build**.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
@@ -310,7 +310,7 @@ Of the 75 launch features, the code in this repository has **30 done**, **21 par
 | 1 | App lock | Partly done | PIN lock works offline. Fingerprint is to build. |
 | 1 | Multi-device sync | Done | Offline outbox with push and pull; tested with two phones on one business. |
 | 1 | Cloud backup and restore | Done | Every record syncs to the server and a new phone gets it all back at login. |
-| 1 | Data export | To build |  |
+| 1 | Data export | Partly done | The product list downloads as a CSV file that opens in Excel. Other lists, reports and PDF are to build. |
 | 1 | Notifications | To build | Low stock shows in the app today; push, WhatsApp, SMS and email alerts are to build. |
 | 1 | Help and support | To build |  |
 | 1 | Privacy controls | To build | Consent at sign up, data download and account deletion are to build. |
@@ -318,8 +318,8 @@ Of the 75 launch features, the code in this repository has **30 done**, **21 par
 | 1 | Bizsolve admin console | To build |  |
 | 2 | Quick sale screen | Done | Tap items or type an amount, see the total, choose how it was paid. |
 | 2 | Sales from any channel | Done | Each sale records where it came from: shop, WhatsApp, Instagram, phone, market or other. |
-| 2 | Camera barcode scan | To build |  |
-| 2 | Product search and favourites | Partly done | Search by name works. A best sellers grid is to build. |
+| 2 | Camera barcode scan | Done | Scan with the phone camera on the sale screen and when adding an item, where the phone supports it (BizSuper and up). A shop scanner that types the code also works. |
+| 2 | Product search and favourites | Done | Search by name or code. With no search, the best sellers of the last 30 days come first. |
 | 2 | Split payment | Done | A sale can be paid in up to 4 parts (cash, transfer, POS), each into its own money account. |
 | 2 | Part payment on a sale | Done | "Owing" sales take an amount paid now; the rest goes on the customer's account. |
 | 2 | Discounts | Done | Owner and manager can give a discount on a sale. Cashiers cannot. |
@@ -336,23 +336,23 @@ Of the 75 launch features, the code in this repository has **30 done**, **21 par
 | 3 | Part payments | To build |  |
 | 3 | Payment reminders | To build | A WhatsApp reminder for a customer's debt exists; invoice reminders are to build. |
 | 3 | Templates and numbering | To build |  |
-| 4 | Product catalogue | Partly done | Name, unit, cost price and selling price. Photo and product code are to build. |
-| 4 | Categories | To build |  |
-| 4 | Units and conversion | Partly done | One unit per item (pcs, carton, kg). Carton to piece conversion is to build. |
-| 4 | Retail and wholesale prices | To build |  |
-| 4 | Automatic stock update | Partly done | Stock goes down with each sale and up with restocks. Purchases and returns are to build. |
+| 4 | Product catalogue | Partly done | Name, code, category, unit, cost price and selling price. Photo is to build. |
+| 4 | Categories | Done | Each item can have a category, and the stock list filters by it. |
+| 4 | Units and conversion | Done | An item can have a pack, such as 1 carton = 24 pieces. Buying, stock changes and selling can use whole packs, and stock shows in packs and pieces. |
+| 4 | Retail and wholesale prices | Done | A wholesale price from a set quantity, used on the sale screen by itself (BizSuper and up). Prices for chosen customers are phase 2. |
+| 4 | Automatic stock update | Done | Stock goes down with each sale and up with restocks, purchases from suppliers, returns and cancelled sales. |
 | 4 | Low stock alerts | Done | Each item has its own level; low items show on Home and Stock. |
-| 4 | Stock adjustments | Partly done | Restock, damaged or lost, and count fix work. Expiry, theft, gift and a free reason are to build. |
-| 4 | Stock value | Partly done | Value at cost works. Value at selling price is to build. |
-| 4 | Bulk import and export | To build |  |
-| 5 | Supplier records | To build |  |
-| 5 | Purchase recording | To build |  |
-| 5 | Supplier balances | To build |  |
+| 4 | Stock adjustments | Done | Restock, damaged, expired, stolen, given away, other (with a note) and count fix. |
+| 4 | Stock value | Done | Value at cost and at selling price on the Stock screen. |
+| 4 | Bulk import and export | Done | Download the product list as CSV, or load one from Excel. Rows match existing items by code or name (BizSuper and up). |
+| 5 | Supplier records | Done | Name, phone, note and any amount already owed (BizSuper and up). |
+| 5 | Purchase recording | Done | Goods bought from a supplier, by piece or pack, paid in full, in part or on credit. Stock and cost price update by themselves. |
+| 5 | Supplier balances | Done | What is owed to each supplier and in total, with payments and history. |
 | 6 | Cash book | Done | Day by day money in and out for each account or all accounts, with opening and closing balance. |
 | 6 | Expenses | Done | Ready categories including rent, transport, fuel or generator, electricity and salary. |
 | 6 | Other income | Done | Recorded from the Money screen and counted in profit. |
 | 6 | Receipt photo | To build |  |
-| 6 | Debt book | Partly done | Who owes the business works, person by person. What the business owes is to build with suppliers. |
+| 6 | Debt book | Done | Who owes the business, person by person, and what the business owes each supplier. |
 | 6 | Money accounts | Done | Cash, Bank and POS made at sign up; add more with an opening balance. Sales, debt payments and expenses can pick the account. |
 | 6 | Moves between accounts | Done |  |
 | 6 | Owner money | Done | Money put in and taken out by the owner. |
@@ -370,9 +370,9 @@ Of the 75 launch features, the code in this repository has **30 done**, **21 par
 | 12 | Best and worst sellers | Partly done | Best sellers work. Worst sellers are to build. |
 | 12 | Sales by payment and channel | Done | Reports show sales by payment and by where they came from. |
 | 12 | Sales by staff | Partly done | Every sale, payment, expense and stock change records who made it. The report screen is to build. |
-| 12 | Stock report | Partly done | Stock on hand and low items. A reorder list is to build. |
+| 12 | Stock report | Done | Stock on hand, low items, stock value, and a list of items to buy that can be shared on WhatsApp. |
 | 12 | Expense breakdown | Done | Reports show expenses by type for the period. |
-| 12 | Debtors and creditors | Partly done | Debtors with balances work. How long, and creditors, are to build. |
+| 12 | Debtors and creditors | Partly done | Debtors and creditors with balances work. How long each debt has been open is to build. |
 | 12 | Daily WhatsApp summary | To build |  |
 | 13 | Hausa and English | To build | English only today. The app was written so text can be translated. |
 | 13 | Light, offline-first app | Partly done | Installable web app, about 123 KB to download, works offline on Android and the web. A Play Store package is to build. |

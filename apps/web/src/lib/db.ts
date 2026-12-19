@@ -6,9 +6,24 @@ interface Synced {
   updated_at: number;
   deleted: boolean;
 }
-export interface Item extends Synced { name: string; unit: string; cost_price: number; sell_price: number; low_stock_at: number; archived: boolean }
-export type MoveReason = 'restock' | 'sale' | 'adjust' | 'damage' | 'return';
-export interface StockMove extends Synced { item_id: string; qty_change: number; reason: MoveReason; sale_id: string | null; return_id?: string | null; note: string }
+export interface Item extends Synced {
+  name: string; unit: string; cost_price: number; sell_price: number; low_stock_at: number; archived: boolean;
+  code?: string; category?: string;
+  /** A bigger pack, such as a carton of 24. Stock is always counted in the item's own unit. */
+  pack_unit?: string; pack_size?: number;
+  /** A lower price when a customer buys at least wholesale_min. 0 means no wholesale price. */
+  wholesale_price?: number; wholesale_min?: number;
+}
+export type MoveReason = 'restock' | 'sale' | 'adjust' | 'damage' | 'return' | 'purchase' | 'expired' | 'theft' | 'gift' | 'other';
+export interface StockMove extends Synced {
+  item_id: string; qty_change: number; reason: MoveReason; sale_id: string | null; return_id?: string | null; note: string;
+  /** Goods bought from a supplier, with what one unit cost. */
+  purchase_id?: string | null; unit_cost?: number | null;
+}
+export interface Supplier extends Synced { name: string; phone: string; note: string; opening_balance: number }
+/** Goods bought. What is not paid now is owed to the supplier. */
+export interface Purchase extends Synced { supplier_id: string | null; total: number; paid: number; method: PayMethod; account_id: string | null; ref: string; note: string; bought_on: number; created_by?: string | null }
+export interface SupplierPayment extends Synced { supplier_id: string; amount: number; method: PayMethod; account_id: string | null; note: string; paid_on: number; created_by?: string | null }
 export interface Customer extends Synced { name: string; phone: string; note: string }
 export type SaleMethod = 'cash' | 'transfer' | 'pos' | 'credit' | 'split';
 export type Channel = 'shop' | 'whatsapp' | 'instagram' | 'phone' | 'market' | 'other';
@@ -37,10 +52,10 @@ export interface MoneyMove extends Synced { kind: MoneyMoveKind; account_id: str
 export interface OutboxEntry { key: string; table: SyncTable; id: string; v: number }
 export interface Meta { key: string; value: unknown }
 
-export type SyncTable = 'items' | 'stock_moves' | 'customers' | 'sales' | 'sale_items' | 'payments' | 'expenses' | 'money_accounts' | 'money_moves' | 'sale_returns';
-export const SYNC_TABLES: SyncTable[] = ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves', 'sale_returns'];
+export type SyncTable = 'items' | 'stock_moves' | 'customers' | 'sales' | 'sale_items' | 'payments' | 'expenses' | 'money_accounts' | 'money_moves' | 'sale_returns' | 'suppliers' | 'purchases' | 'supplier_payments';
+export const SYNC_TABLES: SyncTable[] = ['items', 'stock_moves', 'customers', 'sales', 'sale_items', 'payments', 'expenses', 'money_accounts', 'money_moves', 'sale_returns', 'suppliers', 'purchases', 'supplier_payments'];
 
-type RowOf = { items: Item; stock_moves: StockMove; customers: Customer; sales: Sale; sale_items: SaleItem; payments: Payment; expenses: Expense; money_accounts: MoneyAccount; money_moves: MoneyMove; sale_returns: SaleReturn };
+type RowOf = { items: Item; stock_moves: StockMove; customers: Customer; sales: Sale; sale_items: SaleItem; payments: Payment; expenses: Expense; money_accounts: MoneyAccount; money_moves: MoneyMove; sale_returns: SaleReturn; suppliers: Supplier; purchases: Purchase; supplier_payments: SupplierPayment };
 
 class BizDb extends Dexie {
   items!: Table<Item, string>;
@@ -53,6 +68,9 @@ class BizDb extends Dexie {
   money_accounts!: Table<MoneyAccount, string>;
   money_moves!: Table<MoneyMove, string>;
   sale_returns!: Table<SaleReturn, string>;
+  suppliers!: Table<Supplier, string>;
+  purchases!: Table<Purchase, string>;
+  supplier_payments!: Table<SupplierPayment, string>;
   outbox!: Table<OutboxEntry, string>;
   meta!: Table<Meta, string>;
 
@@ -75,6 +93,13 @@ class BizDb extends Dexie {
     });
     this.version(3).stores({
       sale_returns: 'id, sale_id, returned_on',
+    });
+    this.version(4).stores({
+      items: 'id, name, code',
+      stock_moves: 'id, item_id, sale_id, purchase_id, created_at',
+      suppliers: 'id, name',
+      purchases: 'id, supplier_id, bought_on',
+      supplier_payments: 'id, supplier_id, paid_on',
     });
   }
 }

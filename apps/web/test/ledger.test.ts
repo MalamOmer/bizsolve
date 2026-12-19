@@ -140,3 +140,29 @@ test('split payment, cancelled sale and a return all keep the books balanced', (
   // Stock: 5 bags in, 1 sold and back, 1 damaged: 4 bags at 60,000, less the 16,000 cost of the oil sold off the list.
   assert.equal(b.get('stock'), 4 * 60_000_00 - 16_000_00);
 });
+
+test('ledger: purchases on credit, supplier payments and stock losses balance', () => {
+  const input = shop();
+  input.suppliers = [{ ...base('sup', 1), name: 'Bello Wholesale', phone: '', note: '', opening_balance: 5_000_00 }];
+  input.purchases = [
+    // Two bags at 62,000: 100,000 paid in cash now, 24,000 owed.
+    { ...base('p1', d2), supplier_id: 'sup', total: 124_000_00, paid: 100_000_00, method: 'cash', account_id: null, ref: 'INV-1', note: '', bought_on: d2 },
+  ];
+  input.supplierPayments = [{ ...base('sp1', d2 + 5), supplier_id: 'sup', amount: 10_000_00, method: 'transfer', account_id: null, note: '', paid_on: d2 + 5 }];
+  input.stockMoves = [
+    ...input.stockMoves,
+    { ...base('m9', d2), item_id: 'rice', qty_change: 2, reason: 'purchase', sale_id: null, purchase_id: 'p1', unit_cost: 62_000_00, note: '' },
+    { ...base('m10', d2 + 9), item_id: 'rice', qty_change: -1, reason: 'expired', sale_id: null, note: 'Weevils' },
+  ];
+  const before = balances(buildJournal(shop()));
+  const journal = buildJournal(input);
+  assert.equal(trialBalance(journal), 0);
+  const b = balances(journal);
+  // Owed: 5,000 already + 24,000 on the purchase - 10,000 paid = 19,000 (a credit balance).
+  assert.equal(b.get('payable'), -19_000_00);
+  // The purchase adds its whole cost to stock once; the expired bag goes out at the item's cost.
+  assert.equal((b.get('stock') ?? 0) - (before.get('stock') ?? 0), 124_000_00 - 60_000_00);
+  assert.equal((b.get('money:cash') ?? 0) - (before.get('money:cash') ?? 0), -100_000_00);
+  assert.equal((b.get('money:gtb') ?? 0) - (before.get('money:gtb') ?? 0), -10_000_00);
+  assert.equal((b.get('stock_loss') ?? 0) - (before.get('stock_loss') ?? 0), 60_000_00);
+});

@@ -5,8 +5,8 @@ import { AccountPicker, Choice, Empty, Field, Page, Stat } from '../components';
 import { db, newId, save, type PayMethod } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { naira, toKobo } from '../lib/money';
-import { useBalances } from '../lib/queries';
-import { loadSession } from '../lib/session';
+import { useBalances, useSupplierBalances } from '../lib/queries';
+import { can, has, loadSession } from '../lib/session';
 
 export function Debts() {
   const customers = useLiveQuery(() => db.customers.orderBy('name').filter((c) => !c.deleted).toArray());
@@ -17,6 +17,8 @@ export function Debts() {
     .map((c) => ({ ...c, balance: balances?.get(c.id) ?? 0 }))
     .sort((a, b) => b.balance - a.balance);
   const total = owing.filter((c) => c.balance > 0).reduce((a, c) => a + c.balance, 0);
+  const supplierBalances = useSupplierBalances();
+  const iOwe = [...(supplierBalances?.values() ?? [])].filter((b) => b > 0).reduce((a, b) => a + b, 0);
 
   async function addCustomer(e: FormEvent) {
     e.preventDefault();
@@ -32,6 +34,9 @@ export function Debts() {
         <Stat label="Total owed to you" value={naira(total)} tone={total > 0 ? 'warn' : undefined} />
         <Stat label="Customers owing" value={String(owing.filter((c) => c.balance > 0).length)} />
       </div>
+      {can('suppliers') && has('suppliers') && (
+        <Link to="/suppliers" className="line wide card"><span>You owe suppliers</span><strong className={iOwe > 0 ? 'warn' : 'muted'}>{naira(iOwe)} ›</strong></Link>
+      )}
       {adding && (
         <form className="card form" onSubmit={addCustomer}>
           <Field label="Name"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>

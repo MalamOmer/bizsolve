@@ -8,10 +8,10 @@
  * The ledger is worked out from the records each time, never stored, so it can never drift from them
  * and there is nothing extra to sync. Amounts are kobo. A positive line is a debit, a negative line a credit.
  */
-import type { AccountKind, Customer, Expense, Item, MoneyAccount, MoneyMove, Payment, Sale, SaleItem, SaleReturn, StockMove } from './db';
+import type { AccountKind, Customer, Expense, Item, MoneyAccount, MoneyMove, Payment, Purchase, Sale, SaleItem, SaleReturn, StockMove, Supplier, SupplierPayment } from './db';
 
 export interface Line { account: string; amount: number }
-export type Source = 'opening' | 'sale' | 'return' | 'payment' | 'expense' | 'stock' | 'money';
+export type Source = 'opening' | 'sale' | 'return' | 'payment' | 'expense' | 'stock' | 'money' | 'purchase' | 'supplier';
 export interface Entry { id: string; at: number; source: Source; sourceId: string; memo: string; lines: Line[]; link?: string }
 
 export interface LedgerInput {
@@ -25,6 +25,9 @@ export interface LedgerInput {
   moneyMoves: MoneyMove[];
   customers?: Customer[];
   saleReturns?: SaleReturn[];
+  suppliers?: Supplier[];
+  purchases?: Purchase[];
+  supplierPayments?: SupplierPayment[];
 }
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
@@ -33,6 +36,7 @@ export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense
 export const ACCOUNTS: Record<string, { name: string; type: AccountType }> = {
   receivable: { name: 'Customers owe you', type: 'asset' },
   stock: { name: 'Stock', type: 'asset' },
+  payable: { name: 'You owe suppliers', type: 'liability' },
   opening: { name: 'Opening balances', type: 'equity' },
   capital: { name: 'Money the owner put in', type: 'equity' },
   drawings: { name: 'Money the owner took out', type: 'equity' },
@@ -71,6 +75,12 @@ export function accountFor(method: string, accountId: string | null | undefined,
   }
   return `money:none-${kindsFor(method)[0]}`;
 }
+
+/** Plain words for each kind of stock change. */
+export const MOVE_LABEL: Record<StockMove['reason'], string> = {
+  restock: 'Restock', sale: 'Sold', adjust: 'Stock count fix', damage: 'Damaged', return: 'Returned', purchase: 'Bought',
+  expired: 'Expired', theft: 'Stolen', gift: 'Given away', other: 'Other',
+};
 
 const nonZero = (lines: Line[]) => lines.filter((l) => l.amount !== 0);
 
@@ -154,15 +164,53 @@ export function buildJournal(input: LedgerInput): Entry[] {
     });
   }
 
+  const suppliers = live(input.suppliers ?? []);
+  const supplierName = new Map(suppliers.map((s) => [s.id, s.name]));
+  for (const s of suppliers) {
+    if (s.opening_balance) {
+      push({
+        id: `opening:supplier:${s.id}`, at: s.created_at, source: 'opening', sourceId: s.id, link: `/suppliers/${s.id}`,
+        memo: `Already owed to ${s.name}`,
+        lines: [{ account: 'opening', amount: s.opening_balance }, { account: 'payable', amount: -s.opening_balance }],
+      });
+    }
+  }
+  // A purchase puts its whole cost into stock. What was paid left a money account; the rest is owed to the supplier.
+  const purchaseIds = new Set<string>();
+  for (const p of live(input.purchases ?? [])) {
+    purchaseIds.add(p.id);
+    const who = p.supplier_id ? supplierName.get(p.supplier_id) : undefined;
+    push({
+      id: `purchase:${p.id}`, at: p.bought_on, source: 'purchase', sourceId: p.id, link: `/purchases/${p.id}`,
+      memo: `Goods bought${who ? ` from ${who}` : ''}${p.ref ? ` (${p.ref})` : ''}`,
+      lines: [
+        { account: 'stock', amount: p.total },
+        { account: accountFor(p.method, p.account_id, accounts), amount: -p.paid },
+        { account: 'payable', amount: -(p.total - p.paid) },
+      ],
+    });
+  }
+  for (const p of live(input.supplierPayments ?? [])) {
+    const who = supplierName.get(p.supplier_id);
+    push({
+      id: `supplier:${p.id}`, at: p.paid_on, source: 'supplier', sourceId: p.id, link: `/suppliers/${p.supplier_id}`,
+      memo: `Paid ${who ?? 'supplier'}${p.note ? `: ${p.note}` : ''}`,
+      lines: [{ account: 'payable', amount: p.amount }, { account: accountFor(p.method, p.account_id, accounts), amount: -p.amount }],
+    });
+  }
+
   for (const m of live(input.stockMoves)) {
     if (m.reason === 'sale') continue; // the sale itself posts its cost
+    if (m.reason === 'purchase' && m.purchase_id && purchaseIds.has(m.purchase_id)) continue; // the purchase posts its cost
     if (m.sale_id && !saleIds.has(m.sale_id)) continue; // goods back from a cancelled sale
     const item = items.get(m.item_id);
     // Goods returned from a sale go back at what they cost when they were sold.
-    const each = m.reason === 'return' && m.sale_id ? unitCost.get(`${m.sale_id}:${m.item_id}`) ?? item?.cost_price ?? 0 : item?.cost_price ?? 0;
+    const each = m.reason === 'return' && m.sale_id
+      ? unitCost.get(`${m.sale_id}:${m.item_id}`) ?? item?.cost_price ?? 0
+      : m.unit_cost ?? item?.cost_price ?? 0;
     const value = Math.round(m.qty_change * each);
-    const other = m.reason === 'restock' ? 'stock_in' : m.reason === 'return' ? 'cogs' : 'stock_loss';
-    const what = { restock: 'Restock', adjust: 'Stock count fix', damage: 'Damaged or lost', return: 'Returned' }[m.reason];
+    const other = m.reason === 'restock' || m.reason === 'purchase' ? 'stock_in' : m.reason === 'return' ? 'cogs' : 'stock_loss';
+    const what = MOVE_LABEL[m.reason];
     push({
       id: `stock:${m.id}`, at: m.created_at, source: 'stock', sourceId: m.id, link: `/stock/${m.item_id}`,
       memo: `${what}, ${item?.name ?? 'item'}`,
