@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Choice, Empty, Field, Page, ScanButton, Stat } from '../components';
+import { Choice, Empty, Field, Icon, Page, ScanButton, Stat } from '../components';
 import { db, newId, save, type Item, type MoveReason } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { MOVE_LABEL } from '../lib/ledger';
@@ -38,7 +38,7 @@ export function StockList() {
   const reorder = `Items to buy for ${session?.business.name ?? 'the shop'}:\n${low.map((i) => `- ${i.name}: ${left(i)} ${i.unit} left`).join('\n')}`;
 
   return (
-    <Page title="Stock" action={can('stock.edit') && <Link to="/stock/new" className="btn small primary">+ Item</Link>}>
+    <Page title="Products and stock" wide action={can('stock.edit') && <Link to="/stock/new" className="btn small primary"><Icon name="plus" size={18} />Product</Link>}>
       <div className="stats">
         <Stat label="Items" value={String(items?.length ?? 0)} />
         <Stat label="Running low" value={String(low.length)} tone={low.length ? 'warn' : undefined} />
@@ -61,22 +61,22 @@ export function StockList() {
       {lowOnly && low.length > 0 && (
         <a className="btn block" href={`https://wa.me/?text=${encodeURIComponent(reorder)}`} target="_blank" rel="noreferrer">Share the list of items to buy</a>
       )}
-      {items?.length === 0 && <Empty>Add the things you sell, with their cost and selling price.</Empty>}
-      <ul className="list card">
+      {items?.length === 0 && <Empty icon="box">Add the things you sell, with their cost and selling price. Then every sale takes them out of stock for you.</Empty>}
+      {shown.length > 0 && <ul className="list card tight">
         {shown.map((i) => (
           <li key={i.id}>
             <Link to={`/stock/${i.id}`}>
-              <span>
-                {i.name}
-                <small className="muted"> {naira(i.sell_price)}</small>
+              <span className="stack grow">
+                <span>{i.name}</span>
+                <small className="muted">{naira(i.sell_price)}{i.category ? `, ${i.category}` : ''}</small>
               </span>
-              <strong className={left(i) <= i.low_stock_at ? 'warn' : ''}>
-                {left(i)} {i.unit}
-              </strong>
+              <span className={`level ${left(i) <= 0 ? 'bad' : left(i) <= i.low_stock_at ? 'low' : 'ok'}`}>
+                {left(i) <= 0 ? 'Sold out' : `${left(i)} ${i.unit}`}
+              </span>
             </Link>
           </li>
         ))}
-      </ul>
+      </ul>}
       {can('stock.edit') && (
         <p className="center">
           <Link to="/stock/import" className="link small">Bring in or save your product list {has('import_export') ? '' : '(BizSuper)'}</Link>

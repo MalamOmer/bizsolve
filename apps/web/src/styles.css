@@ -454,3 +454,20 @@ h2.sub { margin-top: 0.9rem; }
   .sell-cart { position: sticky; top: 16px; }
   .sell-cart:empty::before { content: 'Tap a product to add it to the basket.'; display: block; padding: 28px 16px; text-align: center; color: var(--muted); background: var(--white); border: 1px dashed var(--input-line); border-radius: var(--radius); }
 }
+
+/* Stock levels and people */
+.level { flex: none; font-size: 12px; font-weight: 500; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+.level.ok { background: var(--green-soft); color: var(--green-dark); }
+.level.low { background: var(--amber-soft); color: var(--amber-text); }
+.level.bad { background: var(--red-soft); color: var(--red-text); }
+.avatar { flex: none; width: 36px; height: 36px; border-radius: 18px; background: var(--green-soft); color: var(--green-dark); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.list.card li a > .avatar + .stack { margin-left: 2px; }
+.list li a:has(.avatar) { justify-content: flex-start; }
+.list li a:has(.avatar) > strong { margin-left: auto; }
+.owed-days { display: block; font-size: 13px; }
+.pagehead .btn.small { gap: 4px; padding: 6px 14px 6px 10px; }
+@media (min-width: 1024px) {
+  .stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .stat { padding: 16px 18px; }
+  .stat-value { font-size: 24px; }
+}

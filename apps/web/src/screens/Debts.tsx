@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AccountPicker, Choice, Empty, Field, Page, Stat } from '../components';
+import { AccountPicker, Choice, Empty, Field, Icon, Page, Stat } from '../components';
 import { db, newId, save, type PayMethod } from '../lib/db';
 import { shortDate } from '../lib/dates';
 import { naira, toKobo } from '../lib/money';
@@ -55,7 +55,7 @@ export function Debts() {
   }
 
   return (
-    <Page title="Who owes me" action={<button className="btn small primary" onClick={() => setAdding(!adding)}>+ Customer</button>}>
+    <Page title="Debt book" wide action={<button className="btn small primary" onClick={() => setAdding(!adding)}><Icon name="plus" size={18} />Customer</button>}>
       <div className="stats">
         <Stat label="Total owed to you" value={naira(total)} tone={total > 0 ? 'warn' : undefined} />
         <Stat label="Customers owing" value={String(owing.filter((c) => c.balance > 0).length)} />
@@ -74,12 +74,13 @@ export function Debts() {
         </form>
       )}
       {msg && <p>{msg}</p>}
-      {customers?.length === 0 && <Empty>When you sell on credit ("Owing"), the customer shows here.</Empty>}
+      {customers?.length === 0 && <Empty icon="book">No one owes you yet. When a customer buys on credit, they show up here with what they owe, and you can send a polite WhatsApp reminder with one tap.</Empty>}
       <ul className="list card">
         {owing.map((c) => (
           <li key={c.id}>
             <Link to={`/debts/${c.id}`}>
-              <span>{c.name}{c.balance > 0 && days?.has(c.id) && <small className={`muted owed-days ${(days.get(c.id) ?? 0) > 90 ? 'bad' : ''}`}>{days.get(c.id) === 0 ? 'since today' : `${days.get(c.id)} days`}</small>}</span>
+              <span className="avatar">{c.name.trim().slice(0, 1).toUpperCase()}</span>
+              <span className="stack grow"><span>{c.name}</span>{c.balance > 0 && days?.has(c.id) && <small className={`muted owed-days ${(days.get(c.id) ?? 0) > 90 ? 'bad' : ''}`}>{days.get(c.id) === 0 ? 'since today' : `${days.get(c.id)} days`}</small>}</span>
               <strong className={c.balance > 0 ? 'warn' : 'muted'}>{c.balance > 0 ? naira(c.balance) : 'Cleared'}</strong>
             </Link>
           </li>
