@@ -19,6 +19,9 @@ import { PurchaseDetail, PurchaseForm, SupplierDetail, SupplierList } from './sc
 import { InvoiceForm, InvoiceList, InvoiceView } from './screens/Invoices';
 import { Statement } from './screens/Statement';
 import { BusinessDetails } from './screens/Business';
+import { Help } from './screens/Help';
+import { Privacy } from './screens/Privacy';
+import { Admin } from './screens/Admin';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 
 export function App() {
@@ -46,6 +49,8 @@ export function App() {
     };
   }, []);
 
+  // The Bizsolve team's console sits outside any business login.
+  if (window.location.pathname.startsWith('/admin')) return <Admin />;
   if (!session) return <Welcome onReady={(s) => { setSession(s); setUnlocked(true); }} />;
   if (!unlocked) return <Lock session={session} onUnlock={() => setUnlocked(true)} onLogout={logout} />;
 
@@ -83,6 +88,8 @@ export function App() {
         <Route path="/customers/:id/statement" element={<Need permission="debts" feature="customer_statements"><Statement /></Need>} />
         <Route path="/business" element={<Need permission="settings"><BusinessDetails /></Need>} />
         <Route path="/staff" element={<Need permission="staff"><Staff /></Need>} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/privacy" element={<Privacy onDeleted={logout} />} />
         <Route path="/more" element={<More onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

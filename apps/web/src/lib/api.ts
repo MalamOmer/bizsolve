@@ -6,7 +6,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, opts: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
+export async function api<T>(path: string, opts: { method?: string; body?: unknown; token?: string; headers?: Record<string, string> } = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -14,6 +14,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
       headers: {
         ...(opts.body ? { 'content-type': 'application/json' } : {}),
         ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+        ...opts.headers,
       },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });

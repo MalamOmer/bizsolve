@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { db, getMeta, setMeta } from '../lib/db';
 import { hashPin, saveSession, type Session } from '../lib/session';
 import { Choice, Field } from '../components';
+import { PrivacyNotice } from './Privacy';
 
 const TYPES: [string, string][] = [
   ['provisions', 'Provisions'],
@@ -25,13 +26,16 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
   const [businessType, setBusinessType] = useState('provisions');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    if (mode === 'register' && !agreed) return setError('Tick the box to agree to the terms and privacy notice.');
     setBusy(true);
     try {
-      const body = mode === 'register' ? { phone, email, pin, ownerName, businessName, businessType } : { phone, pin };
+      const body = mode === 'register' ? { phone, email, pin, ownerName, businessName, businessType, agreed } : { phone, pin };
       const res = await api<Omit<Session, 'pinCheck'>>(`/auth/${mode}`, { body });
       // One phone, one workspace: if this phone held another business's records, clear them first.
       const previous = await getMeta<string | null>('business_id', null);
@@ -83,6 +87,15 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
         <Field label="4 digit PIN" hint={mode === 'register' ? 'You will use this PIN to open Bizsolve.' : 'Staff: use the phone number and PIN the owner gave you.'}>
           <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" type="password" placeholder="••••" required minLength={4} />
         </Field>
+        {mode === 'register' && (
+          <>
+            <label className="check">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span>I agree to the Bizsolve terms and privacy notice. <button type="button" className="link" onClick={() => setShowTerms(!showTerms)}>{showTerms ? 'Hide' : 'Read them'}</button></span>
+            </label>
+            {showTerms && <PrivacyNotice />}
+          </>
+        )}
         {error && <p className="error">{error}</p>}
         <button className="btn primary big" disabled={busy}>
           {busy ? 'Please wait…' : mode === 'register' ? 'Start using Bizsolve' : 'Log in'}

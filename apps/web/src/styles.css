@@ -203,3 +203,48 @@ h2.sub { margin-top: 0.9rem; }
 .thumb img { width: 32px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
 .viewer { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; }
 .viewer img { max-width: 100%; max-height: 80vh; border-radius: 8px; }
+
+/* Setup guide */
+.setup .line { padding: 0; }
+.setup h2 { margin: 0; }
+.setup-bar { height: 6px; background: var(--green-soft); border-radius: 999px; margin: 0.6rem 0; overflow: hidden; }
+.setup-bar span { display: block; height: 100%; background: var(--green); }
+.setup-steps { list-style: none; margin: 0; padding: 0; }
+.setup-steps li { border-bottom: 1px solid var(--line); padding: 0.55rem 0 0.55rem 1.8rem; position: relative; }
+.setup-steps li:last-child { border-bottom: none; }
+.setup-steps li::before { content: ''; position: absolute; left: 0; top: 0.7rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--line); }
+.setup-steps li.done::before { border-color: var(--green); background: var(--green); }
+.setup-steps li.done::after { content: '✓'; position: absolute; left: 0.25rem; top: 0.6rem; color: #fff; font-size: 0.8rem; font-weight: 700; }
+.setup-steps li.done span { color: var(--muted); text-decoration: line-through; }
+.setup-steps a { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; color: var(--ink); }
+.setup-steps small { display: block; }
+
+/* Help and privacy */
+.faq details { border-bottom: 1px solid var(--line); padding: 0.7rem 0; }
+.faq details:last-child { border-bottom: none; }
+.faq details p { margin: 0.5rem 0 0; color: var(--muted); }
+.notice h3 { font-size: 0.95rem; margin: 0.8rem 0 0.2rem; }
+.notice h3:first-child { margin-top: 0; }
+.notice p { margin: 0; font-size: 0.92rem; }
+.danger-btn { border-color: var(--red); color: var(--red); }
+.check .link { padding: 0; display: inline; }
+
+/* Bizsolve team console: a wide desk screen, not part of a business's app. */
+.admin { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+.admin h1 { font-size: 1.4rem; margin: 0 0 16px; }
+.admin-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.admin-figure { display: flex; flex-direction: column; gap: 4px; }
+.admin-figure strong { font-size: 1.6rem; }
+.admin-search { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.admin-search input { flex: 1 1 240px; }
+.admin-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+.admin-table th, .admin-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e6ece8; vertical-align: top; }
+.admin-table th { font-size: .85rem; color: #4b5a52; background: #f5f8f6; }
+.admin-table td.right, .admin-table th.right { text-align: right; }
+.admin-table tbody tr { cursor: pointer; }
+.admin-table tr.paused td { color: #C0392B; }
+.admin-detail { cursor: default; background: #fbfdfc; }
+.admin-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.admin-actions h3 { margin: 0 0 4px; font-size: 1rem; }
+@media (max-width: 700px) { .admin-table th:nth-child(n+4), .admin-table td:nth-child(n+4) { display: none; } .admin-detail td { display: table-cell !important; } }

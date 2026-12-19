@@ -6,6 +6,7 @@ import { useBalances, useItems, useJournal, useMoneyAccounts, useStock, useSumma
 import { balances as ledgerBalances } from '../lib/ledger';
 import { can, has, loadSession } from '../lib/session';
 import { useInvoices } from './Invoices';
+import { GettingStarted } from './GettingStarted';
 
 export function Home() {
   const session = loadSession();
@@ -29,6 +30,8 @@ export function Home() {
           + New sale
         </Link>
       )}
+
+      <GettingStarted />
 
       {can('sell') && (
         <section className="card">

@@ -39,6 +39,8 @@ export function More({ onLogout }: { onLogout: () => void }) {
         {can('suppliers') && <li><Link to="/suppliers"><span>Suppliers and goods bought</span><span>{has('suppliers') ? '›' : <small className="lock">BizSuper</small>}</span></Link></li>}
         {can('settings') && <li><Link to="/business"><span>Business details</span><span>›</span></Link></li>}
         {can('staff') && <li><Link to="/staff"><span>Staff and roles</span><span>›</span></Link></li>}
+        <li><Link to="/help"><span>Help</span><span>›</span></Link></li>
+        <li><Link to="/privacy"><span>Privacy and your records</span><span>›</span></Link></li>
       </ul>
       <section className="card">
         <h2>{session?.business.name}</h2>

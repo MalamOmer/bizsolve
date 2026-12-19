@@ -22,6 +22,8 @@ export const phone = z.string().transform((v, ctx) => {
   }
   return p;
 });
+/** Said when the Bizsolve team has paused a business. */
+export const PAUSED = 'This business has been paused by Bizsolve. Contact Bizsolve support.';
 export const pin = z.string().regex(/^\d{4}$/, 'PIN must be 4 digits');
 const email = z
   .string()
@@ -36,6 +38,8 @@ const registerBody = z.object({
   ownerName: z.string().trim().min(1).max(100),
   businessName: z.string().trim().min(1).max(120),
   businessType: z.string().trim().max(40).default('shop'),
+  /** The owner ticked that they agree to the terms and privacy notice. */
+  agreed: z.boolean().optional(),
 });
 /** The business as the phone sees it: plan is the plan in force, so an ended paid plan reads as free. */
 export function businessView(b: any) {
@@ -80,8 +84,8 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
         [business.id, business.name, business.business_type, business.phone, business.currency, now],
       );
       await tx.query(
-        'INSERT INTO users (id, business_id, phone, email, name, pin_hash, role, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-        [user.id, user.business_id, user.phone, user.email, user.name, pinHash, user.role, now],
+        'INSERT INTO users (id, business_id, phone, email, name, pin_hash, role, created_at, terms_agreed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+        [user.id, user.business_id, user.phone, user.email, user.name, pinHash, user.role, now, body.agreed ? now : null],
       );
       // Every business starts with a cash drawer, a bank account and a POS terminal. Row level security
       // only lets these rows in for the business named in app.business_id.
@@ -114,6 +118,7 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
     failures.delete(body.phone);
     if (user.active === false) return reply.code(403).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [user.business_id])).rows[0];
+    if (business.suspended_at) return reply.code(403).send({ error: PAUSED });
     if (!(await hasSeat(db, { ...user, plan: effectivePlan(business) }))) return reply.code(403).send({ error: NO_SEAT });
     return session(user, business);
   });

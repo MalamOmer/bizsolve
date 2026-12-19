@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import bcrypt from 'bcryptjs';
+import { syncTableNames } from '../sync-tables.js';
 import type { Db } from '../db.js';
 import { businessView } from './auth.js';
 
@@ -45,5 +47,23 @@ export async function businessRoutes(app: FastifyInstance, opts: { db: Db }) {
     const sets = entries.map(([k], i) => k + ' = $' + (i + 2)).join(', ');
     const { rows } = await db.query('UPDATE businesses SET ' + sets + ' WHERE id = $1 RETURNING *', [req.user.bid, ...entries.map(([, v]) => v)]);
     return { business: businessView(rows[0]) };
+  });
+
+  /**
+   * The owner closes the business for good: every record, every staff login and the business itself are
+   * deleted. The owner's PIN is asked again so a borrowed phone cannot do it.
+   */
+  app.delete('/business', { onRequest: [app.authenticate, app.ownerOnly] }, async (req, reply) => {
+    const body = z.object({ pin: z.string() }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: 'Enter your PIN' });
+    const { rows } = await db.query<{ pin_hash: string }>('SELECT pin_hash FROM users WHERE id = $1 AND business_id = $2', [req.user.uid, req.user.bid]);
+    if (!rows[0] || !(await bcrypt.compare(body.data.pin, rows[0].pin_hash))) return reply.code(403).send({ error: 'That PIN is not correct.' });
+    await db.transaction(async (tx) => {
+      // Table names come from the code, never from the request.
+      for (const t of [...syncTableNames].reverse()) await tx.query('DELETE FROM ' + t + ' WHERE business_id = $1', [req.user.bid]);
+      await tx.query('DELETE FROM users WHERE business_id = $1', [req.user.bid]);
+      await tx.query('DELETE FROM businesses WHERE id = $1', [req.user.bid]);
+    });
+    return { deleted: true };
   });
 }

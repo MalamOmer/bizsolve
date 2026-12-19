@@ -97,3 +97,28 @@ test('business details, invoices and quotes, and fuller customer records', async
   assert.equal(view.invoices.find((i: any) => i.id === quoteId).status, 'accepted');
   await app.close();
 });
+
+test('the owner can delete the whole business with their PIN; nothing is left', async () => {
+  const db = await openDb({ databaseUrl: '', pgliteDir: 'memory' });
+  await migrate(db);
+  const app = await buildApp({ db, jwtSecret: 'test-secret' });
+  const reg = await app.inject({ method: 'POST', url: '/auth/register', payload: { phone: '08039990000', email: 'del@example.com', pin: '1234', ownerName: 'Bala', businessName: 'Bala Stores', agreed: true } });
+  assert.equal(reg.statusCode, 201, reg.body);
+  const token = reg.json().token as string;
+  const h = { authorization: `Bearer ${token}` };
+  const t = Date.now();
+  await app.inject({ method: 'POST', url: '/sync/push', headers: h, payload: { changes: [{ table: 'customers', row: { id: crypto.randomUUID(), name: 'Ada', phone: '', note: '', created_at: t, updated_at: t, deleted: false } }] } });
+  const agreed = await db.query('SELECT terms_agreed_at FROM users');
+  assert.ok(Number(agreed.rows[0].terms_agreed_at) > 0);
+
+  let res = await app.inject({ method: 'DELETE', url: '/business', headers: h, payload: { pin: '9999' } });
+  assert.equal(res.statusCode, 403);
+  res = await app.inject({ method: 'DELETE', url: '/business', headers: h, payload: { pin: '1234' } });
+  assert.equal(res.statusCode, 200, res.body);
+  for (const table of ['businesses', 'users', 'customers', 'money_accounts']) {
+    const { rows } = await db.query(`SELECT count(*)::int AS n FROM ${table}`);
+    assert.equal(rows[0].n, 0, table);
+  }
+  res = await app.inject({ method: 'GET', url: '/me', headers: h });
+  assert.equal(res.statusCode, 401);
+});
