@@ -20,9 +20,15 @@ const phone = z.string().transform((v, ctx) => {
   return p;
 });
 const pin = z.string().regex(/^\d{4}$/, 'PIN must be 4 digits');
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ message: 'Enter a valid email address like aisha@gmail.com' }).max(254));
 
 const registerBody = z.object({
   phone,
+  email,
   pin,
   ownerName: z.string().trim().min(1).max(100),
   businessName: z.string().trim().min(1).max(120),
@@ -38,9 +44,9 @@ const LOCK_MS = 15 * 60 * 1000;
 export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
   const { db } = opts;
 
-  const session = (user: { id: string; business_id: string; role: 'owner' | 'staff'; name: string; phone: string }, business: any) => ({
+  const session = (user: { id: string; business_id: string; role: 'owner' | 'staff'; name: string; phone: string; email: string | null }, business: any) => ({
     token: app.jwt.sign({ uid: user.id, bid: user.business_id, role: user.role }, { expiresIn: '30d' }),
-    user: { id: user.id, name: user.name, phone: user.phone, role: user.role },
+    user: { id: user.id, name: user.name, phone: user.phone, email: user.email, role: user.role },
     business,
   });
 
@@ -48,10 +54,12 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
     const body = registerBody.parse(req.body);
     const existing = await db.query('SELECT 1 FROM users WHERE phone = $1', [body.phone]);
     if (existing.rows.length) return reply.code(409).send({ error: 'This phone number already has an account. Log in instead.' });
+    const emailTaken = await db.query('SELECT 1 FROM users WHERE lower(email) = $1', [body.email]);
+    if (emailTaken.rows.length) return reply.code(409).send({ error: 'This email already has an account. Use another email or log in.' });
 
     const now = Date.now();
     const business = { id: randomUUID(), name: body.businessName, business_type: body.businessType, phone: body.phone, currency: 'NGN', created_at: now };
-    const user = { id: randomUUID(), business_id: business.id, phone: body.phone, name: body.ownerName, role: 'owner' as const };
+    const user = { id: randomUUID(), business_id: business.id, phone: body.phone, email: body.email, name: body.ownerName, role: 'owner' as const };
     const pinHash = await bcrypt.hash(body.pin, 10);
 
     await db.transaction(async (tx) => {
@@ -60,8 +68,8 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
         [business.id, business.name, business.business_type, business.phone, business.currency, now],
       );
       await tx.query(
-        'INSERT INTO users (id, business_id, phone, name, pin_hash, role, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [user.id, user.business_id, user.phone, user.name, pinHash, user.role, now],
+        'INSERT INTO users (id, business_id, phone, email, name, pin_hash, role, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+        [user.id, user.business_id, user.phone, user.email, user.name, pinHash, user.role, now],
       );
     });
     return reply.code(201).send(session(user, business));
@@ -88,7 +96,7 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
 
   app.get('/me', { onRequest: [app.authenticate] }, async (req) => {
     const { uid, bid } = req.user;
-    const user = (await db.query('SELECT id, name, phone, role FROM users WHERE id = $1', [uid])).rows[0];
+    const user = (await db.query('SELECT id, name, phone, email, role FROM users WHERE id = $1', [uid])).rows[0];
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [bid])).rows[0];
     return { user, business };
   });

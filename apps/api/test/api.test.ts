@@ -17,7 +17,7 @@ async function register(app: any, phone: string) {
   const res = await app.inject({
     method: 'POST',
     url: '/auth/register',
-    payload: { phone, pin: '1234', ownerName: 'Aisha', businessName: 'Aisha Provisions', businessType: 'provisions' },
+    payload: { phone, email: `owner${phone.slice(-4)}@example.com`, pin: '1234', ownerName: 'Aisha', businessName: 'Aisha Provisions', businessType: 'provisions' },
   });
   assert.equal(res.statusCode, 201, res.body);
   return res.json().token as string;
@@ -32,7 +32,7 @@ test('normalises Nigerian phone numbers', () => {
 test('register, login and wrong PIN', async () => {
   const { app, db } = await setup();
   await register(app, '08031234567');
-  const dup = await app.inject({ method: 'POST', url: '/auth/register', payload: { phone: '08031234567', pin: '1111', ownerName: 'X', businessName: 'Y' } });
+  const dup = await app.inject({ method: 'POST', url: '/auth/register', payload: { phone: '08031234567', email: 'new@example.com', pin: '1111', ownerName: 'X', businessName: 'Y' } });
   assert.equal(dup.statusCode, 409);
   const ok = await app.inject({ method: 'POST', url: '/auth/login', payload: { phone: '+2348031234567', pin: '1234' } });
   assert.equal(ok.statusCode, 200);
@@ -118,6 +118,32 @@ test('each business is its own workspace, enforced by the database too', async (
   // Business B cannot change business A's sale, even by id.
   const changed = await withTenant(db, bizB, (tx) => tx.query(`UPDATE sales SET total = 1 WHERE id = $1 RETURNING id`, [saleId]));
   assert.equal(changed.rows.length, 0);
+
+  await app.close();
+  await db.close();
+});
+
+test('email is collected at sign up, checked and kept unique', async () => {
+  const { app, db } = await setup();
+  const reg = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/auth/register', payload: { pin: '1234', ownerName: 'Musa', businessName: 'Musa Pharmacy', ...payload } });
+
+  assert.equal((await reg({ phone: '08032000001' })).statusCode, 400); // no email
+  assert.equal((await reg({ phone: '08032000001', email: 'not-an-email' })).statusCode, 400);
+
+  const ok = await reg({ phone: '08032000001', email: '  Musa@Example.COM ' });
+  assert.equal(ok.statusCode, 201, ok.body);
+  assert.equal(ok.json().user.email, 'musa@example.com');
+
+  const taken = await reg({ phone: '08032000002', email: 'MUSA@example.com' });
+  assert.equal(taken.statusCode, 409);
+  assert.match(taken.json().error, /email/);
+
+  // Phone number and PIN are still how you log in, and the email comes back with the account.
+  const login = await app.inject({ method: 'POST', url: '/auth/login', payload: { phone: '08032000001', pin: '1234' } });
+  assert.equal(login.statusCode, 200);
+  assert.equal(login.json().user.email, 'musa@example.com');
+  const me = await app.inject({ method: 'GET', url: '/me', headers: { authorization: `Bearer ${login.json().token}` } });
+  assert.equal(me.json().user.email, 'musa@example.com');
 
   await app.close();
   await db.close();

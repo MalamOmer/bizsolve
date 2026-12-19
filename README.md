@@ -76,7 +76,7 @@ App (`apps/web/.env`): `VITE_API_URL`, the API address.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Health check |
-| POST | `/auth/register` | Create business and owner. Body: phone, pin, ownerName, businessName, businessType |
+| POST | `/auth/register` | Create business and owner. Body: phone, email, pin, ownerName, businessName, businessType |
 | POST | `/auth/login` | Body: phone, pin. Returns a 30 day token |
 | GET | `/me` | Current user and business |
 | POST | `/sync/push` | Up to 200 changed records. Newer `updated_at` wins |

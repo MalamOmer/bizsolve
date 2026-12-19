@@ -37,7 +37,7 @@ Every business that signs up gets its own private workspace and dashboard. Its r
 | Solution | What the owner gets | Release |
 |---|---|---|
 | Own business workspace | Sign up once and get a private workspace with its own dashboard, data and settings | **v1** |
-| Phone number and PIN sign in | No email needed; a 4 digit PIN like a POS or ATM PIN | **v1** |
+| Phone number and PIN sign in | Log in with phone number and a 4 digit PIN like a POS or ATM PIN; email is collected at sign up for receipts, reports and account help | **v1** |
 | Offline PIN lock | The app opens with the PIN even with no network | **v1** |
 | Business profile | Name, type, address, logo and phone shown on receipts and invoices | **v1** (name, type), **v2** (logo, address) |
 | Staff accounts and roles | Owner, manager and sales staff. Staff can sell but cannot see profit, delete sales or change prices | **v2** |

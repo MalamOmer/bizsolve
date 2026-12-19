@@ -18,6 +18,7 @@ const TYPES: [string, string][] = [
 export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -30,7 +31,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
     setError('');
     setBusy(true);
     try {
-      const body = mode === 'register' ? { phone, pin, ownerName, businessName, businessType } : { phone, pin };
+      const body = mode === 'register' ? { phone, email, pin, ownerName, businessName, businessType } : { phone, pin };
       const res = await api<Omit<Session, 'pinCheck'>>(`/auth/${mode}`, { body });
       // One phone, one workspace: if this phone held another business's records, clear them first.
       const previous = await getMeta<string | null>('business_id', null);
@@ -74,6 +75,11 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
         <Field label="Phone number">
           <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0803 123 4567" required />
         </Field>
+        {mode === 'register' && (
+          <Field label="Email" hint="For receipts, reports and account help. You still log in with your phone number.">
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="aisha@gmail.com" required />
+          </Field>
+        )}
         <Field label="4 digit PIN" hint={mode === 'register' ? 'You will use this PIN to open Bizsolve.' : undefined}>
           <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" type="password" placeholder="••••" required minLength={4} />
         </Field>

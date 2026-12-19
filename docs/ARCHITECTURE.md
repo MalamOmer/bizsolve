@@ -28,7 +28,7 @@ The phone holds the full copy of the business's records and is the source of tru
 | API | Node.js 22 + TypeScript + Fastify | Small, fast, easy to hire for in Nigeria, same language as the app. |
 | Database | PostgreSQL | Reliable, cheap to host, strong for reports. In development the API uses PGlite (Postgres compiled to WebAssembly), so it runs with no database install. |
 | Validation | Zod | One clear schema per request. |
-| Auth | Phone number + 4 digit PIN, hashed with bcrypt, JSON Web Token | Owners know their phone number and a PIN like their POS or ATM PIN. No email needed. |
+| Auth | Phone number + 4 digit PIN, hashed with bcrypt, JSON Web Token | Owners know their phone number and a PIN like their POS or ATM PIN. Email is collected at sign up, but login stays phone and PIN. |
 
 ## Data model
 
@@ -37,7 +37,7 @@ All money is stored as whole kobo (integer). All ids are UUIDs made on the phone
 | Table | Key fields |
 |---|---|
 | `businesses` | id, name, business_type, phone, currency (NGN), created_at |
-| `users` | id, business_id, phone, name, pin_hash, role (owner, staff) |
+| `users` | id, business_id, phone (unique), email (unique, ignoring case), name, pin_hash, role (owner, staff) |
 | `items` | id, business_id, name, unit, cost_price, sell_price, low_stock_at, archived |
 | `stock_moves` | id, business_id, item_id, qty_change, reason (restock, sale, adjust, damage, return), sale_id, note |
 | `customers` | id, business_id, name, phone, note |
@@ -79,7 +79,7 @@ Later, staff join an existing business as users with the same `business_id` and 
 
 ## Auth and security
 
-- Register: phone, business name, business type, owner name, PIN. The server creates the business and owner, and returns a token.
+- Register: phone, email, business name, business type, owner name, PIN. The email is trimmed, lowercased and checked, and it must be unique across all users (ignoring case), just like the phone number. The server creates the business and owner, and returns a token.
 - Login: phone + PIN. Five wrong PINs lock login for 15 minutes.
 - The token (valid 30 days) is stored on the phone so the app keeps working offline. The app also asks for the PIN when it opens.
 - Every query on the server is filtered by the `business_id` inside the token, never by a value sent from the phone.

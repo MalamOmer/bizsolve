@@ -1,6 +1,6 @@
 export interface Session {
   token: string;
-  user: { id: string; name: string; phone: string; role: 'owner' | 'staff' };
+  user: { id: string; name: string; phone: string; email: string | null; role: 'owner' | 'staff' };
   business: { id: string; name: string; business_type: string; phone: string };
   pinCheck: string; // salted hash of the PIN, so the app can unlock offline
 }
