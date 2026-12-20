@@ -75,8 +75,20 @@ On the first API request the database tables are created and a demo shop is adde
 | `BIZSOLVE_ADMIN_KEY` | Optional | Lets the Kirgasolve team set a business's plan. See PLANS.md. |
 | `SEED_DEMO` | No | Set to `false` to stop adding the demo shop, for example before real launch. |
 | `PG_POOL_MAX` | No | Database connections per function. Defaults to 3 on Vercel. |
+| `TERMII_API_KEY` | Optional | Switches on text messages through Termii: sign-up codes, PIN reset codes, payment reminders and the owner's summary. Without it, no text is sent and sign-up needs no code. |
+| `TERMII_SENDER_ID` | With Termii | The sender name Termii approved, 3 to 11 letters. Defaults to `Kirgasolve`. |
+| `TERMII_CHANNEL` | No | `dnd` (default) also reaches numbers on Do Not Disturb, and Termii support must switch it on for the account. `generic` is the other choice; it does not reach DND numbers and MTN holds its texts from 8 PM to 8 AM. |
+| `TERMII_BASE_URL` | No | The API address shown in the Termii dashboard. Defaults to `https://v3.api.termii.com`. |
+| `SMS_DAILY_CODE_LIMIT` | No | Most sign-up and PIN codes sent in a day across all numbers, so a flood of fake sign-ups cannot empty the Termii balance. Defaults to 500. |
+| `CRON_SECRET` | Recommended | Vercel sends it to the two daily jobs. Without it anyone can start a job early; each job still runs once a day. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | No | Keys for phone notifications. When unset, the server makes a pair once and keeps it in the database. |
+| `APP_URL` | No | The app's address, used in links inside texts. Defaults to `https://bizsolve.vercel.app`. |
 
 The website calls the API at `/api` on the same address, so it needs no API setting.
+
+Two daily jobs are set in `vercel.json`: `/api/cron/morning` at 9 AM Lagos time (invoice reminder texts and the morning note to owners and managers) and `/api/cron/evening` at 8 PM (the day's summary). Each business gets each job at most once a day. Texts each business may send per month: Free 0, BizBasic 30, BizSuper 100, BizPremium 300 (see `texts` in `apps/api/src/plans.ts`).
+
+Text messages, step by step: open an account at termii.com and add credit; register the sender ID `Kirgasolve`; ask Termii support to switch on the DND route; then add `TERMII_API_KEY` (and `TERMII_SENDER_ID` if it differs) under the Vercel project's Environment Variables and redeploy.
 
 ## Deploying on your own server
 

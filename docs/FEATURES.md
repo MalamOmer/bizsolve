@@ -298,11 +298,11 @@ Three decisions shape the plan:
 
 ## Launch features: what the code covers today
 
-Of the 75 launch features, the code in this repository has **69 done** and **6 partly done**. Nothing is left to start.
+Of the 75 launch features, the code in this repository has **74 done** and **1 partly done** (Hausa, waiting for a Hausa speaker's check). Texts switch on once the Termii key is set; see SETUP.md.
 
 | Group | Launch feature | Built now | What is there, what is left |
 |---|---|---|---|
-| 1 | Phone sign-up | Partly done | Phone, email and 4 digit PIN at sign up work. The one-time SMS code is to build. |
+| 1 | Phone sign-up | Done | Phone, email and 4 digit PIN at sign up. Once the Termii key is set, sign-up asks for a 6 digit code texted to the phone, and a forgotten PIN can be reset with a texted code. Codes are limited per number and per day. Without the key, sign-up works without a code. |
 | 1 | Separate workspace per business | Done | Enforced in the API and by database row level security, with tests. |
 | 1 | Setup wizard | Done | Business name and trade type at sign up, then a getting started guide on Home that walks the owner through business details and logo, first items, stock count, first sale, money accounts, a customer and an expense, ticking each step off as it is done. |
 | 1 | Staff invites and logins | Done | The owner adds staff by phone number with a starting PIN, changes a PIN, and switches a person off. Each person logs in on their own phone. |
@@ -311,7 +311,7 @@ Of the 75 launch features, the code in this repository has **69 done** and **6 p
 | 1 | Multi-device sync | Done | Offline outbox with push and pull; tested with two phones on one business. |
 | 1 | Cloud backup and restore | Done | Every record syncs to the server and a new phone gets it all back at login. |
 | 1 | Data export | Done | Sales, items sold, expenses, customers with what they owe, debt payments and stock moves download as CSV files that open in Excel, on every plan. The product list exports too, and every report prints or saves as PDF. |
-| 1 | Notifications | Partly done | Alerts screen with a bell on Home: finished and low stock, invoices past due or due a reminder, customers owing over 30, 60 and 90 days, changes not yet synced, and an evening reminder to send the day's summary. Phone notifications show each alert once while Kirgasolve is open or in the background. Push when the app is fully closed, SMS and email need a sending service and come next. |
+| 1 | Notifications | Done | Alerts screen with a bell on Home: finished and low stock, invoices past due or due a reminder, customers owing over 30, 60 and 90 days, changes not yet synced, and an evening reminder to send the day's summary. Phone notifications show each alert while Kirgasolve is open, and owners and managers get a morning note at 9 AM and the day's summary at 8 PM even when it is closed. Texts go out through Termii. Email alerts are phase 2. |
 | 1 | Help and support | Done | Help screen with common questions in plain words, and WhatsApp and email buttons for Kirgasolve support once the support number and address are set (VITE_SUPPORT_WHATSAPP, VITE_SUPPORT_EMAIL). Short videos come later. |
 | 1 | Privacy controls | Done | Consent box and plain privacy notice at sign up (the time of consent is kept), download of every record as one file, and owner deletion of the whole business with business name and PIN. The notice should be checked by a lawyer against the Nigeria Data Protection Act 2023 before launch. |
 | 1 | Kirgasolve plans and limits | Done | Free, BizBasic, BizSuper and BizPremium with limits on logins, roles, products and money accounts, checked on the server. See PLANS.md. Paying in the app is phase 2. |
@@ -334,7 +334,7 @@ Of the 75 launch features, the code in this repository has **69 done** and **6 p
 | 3 | Quotes and proforma invoices | Done | Quotes with a "good until" date, turned into an invoice in one tap. |
 | 3 | Invoice status | Done | Draft, sent, viewed, part paid, paid, overdue and cancelled. Every invoice and quote sent on WhatsApp, SMS or email carries a link to an online copy, and the first time the customer opens it the invoice shows as viewed. |
 | 3 | Part payments | Done | Any number of payments against one invoice, each into its own money account. |
-| 3 | Payment reminders | Partly done | One tap sends a reminder by WhatsApp, SMS or email through the phone's own apps, and the app reminds the owner on the date they set. Sending by itself, without a tap, needs an SMS or email service. |
+| 3 | Payment reminders | Done | One tap sends a reminder by WhatsApp, SMS or email through the phone's own apps. When the owner switches it on (Business details, Text messages), Kirgasolve texts the customer by itself at 9 AM on each invoice's reminder date, at most once in 3 days, within the plan's monthly texts. |
 | 3 | Templates and numbering | Done | Three designs, own colour, own number prefix for invoices and quotes, default terms and days to pay. |
 | 4 | Product catalogue | Done | Name, code, category, unit, cost price, selling price and a photo. The phone shrinks the photo to under 50 KB before it syncs. |
 | 4 | Categories | Done | Each item can have a category, and the stock list filters by it. |
@@ -373,9 +373,9 @@ Of the 75 launch features, the code in this repository has **69 done** and **6 p
 | 12 | Stock report | Done | Stock on hand, low items, stock value, and a list of items to buy that can be shared on WhatsApp. |
 | 12 | Expense breakdown | Done | Reports show expenses by type for the period. |
 | 12 | Debtors and creditors | Done | What each customer owes and for how many days, grouped by age (up to 30, 31 to 60, 61 to 90, over 90 days), and what the business owes each supplier. |
-| 12 | Daily WhatsApp summary | Partly done | One tap on the Reports screen sends the day's sales, profit, money in, debts and low stock on WhatsApp (BizBasic). Sending it by itself every evening comes with notifications. |
+| 12 | Daily WhatsApp summary | Done | One tap on the Reports screen sends the day's figures on WhatsApp (BizBasic). Every evening at 8 PM the owner gets the summary by itself as a phone notification, and by text if switched on. Sending it on WhatsApp without a tap needs the WhatsApp Business API, which is later. |
 | 13 | Hausa and English | Partly done | Pick English or Hausa when signing up or under More, Language. Every screen a business uses is in Hausa: opening the app, Today, selling, stock, the debt book, expenses, receipts, money, reports, invoices, suppliers, staff, alerts, the catalogue, help and settings. Messages sent to customers, the privacy notice and the Kirgasolve team console stay in English for now, and a Hausa speaker should check the wording. |
-| 13 | Light, offline-first app | Partly done | Installable web app, about 123 KB to download, works offline on Android and the web. A Play Store package is to build. |
+| 13 | Light, offline-first app | Done | Installable web app, about 123 KB to download, works offline on phones and the web, with a phone layout and a wider web layout. A Play Store package is on hold: the focus is the web app and the phone view. |
 | 13 | Naira and local formats | Done | Naira amounts in kobo, Nigerian dates and +234 phone numbers. |
 
 Sign up note: the list asks for a one-time SMS code at sign up. Phone number, email and a 4 digit PIN already work, so the code will be added at sign up and for PIN reset, and the PIN stays the daily login.
@@ -391,7 +391,7 @@ Each step builds on the one before. The first build (version 0.1) is the base fo
 5. **Money:** money accounts, moves between accounts, owner money, other income, cash book, receipt photo on expenses.
 6. **Invoices and customers:** invoices, quotes, invoice status, part payments, reminders, templates and numbering, TIN and CAC on documents, receipt branding, customer address and notes, contacts import, customer statement PDF.
 7. **Reports and alerts:** year view and comparison, worst sellers, sales by channel and staff, reorder list, expense breakdown, creditors and how long debts are, daily WhatsApp summary, notifications, data export.
-8. **Kirgasolve platform:** plans and limits, admin console, help and support, Hausa, Play Store package.
+8. **Kirgasolve platform:** plans and limits, admin console, help and support, Hausa. The Play Store package is on hold.
 
 ## Sources
 

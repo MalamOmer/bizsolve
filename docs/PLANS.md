@@ -2,12 +2,14 @@
 
 Every business starts on Free. Each paid plan has everything in the plan before it. Moving to a lower plan, or a paid plan running out, never removes records: the business carries on with the lower plan's limits.
 
-| Plan | Price a month | Logins (owner included) | Products |
-|---|---|---|---|
-| Free | ₦0 | 1 | 50 |
-| BizBasic | ₦3,000 | 2 | 500 |
-| BizSuper | ₦5,000 | 5 | 2,000 |
-| BizPremium | ₦10,000 | 10 | No limit |
+| Plan | Price a month | Logins (owner included) | Products | Texts a month |
+|---|---|---|---|---|
+| Free | ₦0 | 1 | 50 | 0 |
+| BizBasic | ₦3,000 | 2 | 500 | 30 |
+| BizSuper | ₦5,000 | 5 | 2,000 | 100 |
+| BizPremium | ₦10,000 | 10 | No limit | 300 |
+
+Texts a month are the reminders Kirgasolve texts to customers and the owner's evening summary by text. Sign-up and PIN codes do not count. These numbers are a first proposal to adjust once the Termii price per text is known.
 
 ## What each plan adds
 
