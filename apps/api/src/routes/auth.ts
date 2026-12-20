@@ -6,6 +6,8 @@ import type { Db } from '../db.js';
 import { effectivePlan } from '../plans.js';
 import { hasSeat, NO_SEAT } from '../seats.js';
 import { asRole } from '../roles.js';
+import type { SmsSender } from '../sms.js';
+import { checkCode, issueCode } from '../phone-codes.js';
 
 /** Accepts 0803..., 234803..., +234803... and returns +234803... */
 export function normalisePhone(input: string): string | null {
@@ -40,6 +42,8 @@ const registerBody = z.object({
   businessType: z.string().trim().max(40).default('shop'),
   /** The owner ticked that they agree to the terms and privacy notice. */
   agreed: z.boolean().optional(),
+  /** The code texted to the phone. Asked only when texts are switched on. */
+  code: z.string().trim().max(10).optional(),
 });
 /** The business as the phone sees it: plan is the plan in force, so an ended paid plan reads as free. */
 export function businessView(b: any) {
@@ -54,8 +58,8 @@ const failures = new Map<string, { count: number; until: number }>();
 const MAX_TRIES = 5;
 const LOCK_MS = 15 * 60 * 1000;
 
-export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
-  const { db } = opts;
+export async function authRoutes(app: FastifyInstance, opts: { db: Db; sms: SmsSender; codeSecret: string }) {
+  const { db, sms, codeSecret } = opts;
 
   const session = (user: { id: string; business_id: string; role: string; name: string; phone: string; email: string | null }, business: any) => {
     const role = asRole(user.role);
@@ -72,6 +76,11 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
     if (existing.rows.length) return reply.code(409).send({ error: 'This phone number already has an account. Log in instead.' });
     const emailTaken = await db.query('SELECT 1 FROM users WHERE lower(email) = $1', [body.email]);
     if (emailTaken.rows.length) return reply.code(409).send({ error: 'This email already has an account. Use another email or log in.' });
+    // With texts on, the phone number is checked with a code before the account is made.
+    if (sms.ready) {
+      if (!body.code) return reply.code(400).send({ error: 'Enter the code we texted to your phone.', needCode: true });
+      if (!(await checkCode(db, codeSecret, body.phone, 'signup', body.code))) return reply.code(400).send({ error: 'That code is not correct or has expired. Ask for a new one.', needCode: true });
+    }
 
     const now = Date.now();
     const business = { id: randomUUID(), name: body.businessName, business_type: body.businessType, phone: body.phone, currency: 'NGN', created_at: now };
@@ -115,6 +124,35 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db }) {
       failures.set(body.phone, { count, until: Date.now() + LOCK_MS });
       return reply.code(401).send({ error: 'Phone number or PIN is not correct.' });
     }
+    failures.delete(body.phone);
+    if (user.active === false) return reply.code(403).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
+    const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [user.business_id])).rows[0];
+    if (business.suspended_at) return reply.code(403).send({ error: PAUSED });
+    if (!(await hasSeat(db, { ...user, plan: effectivePlan(business) }))) return reply.code(403).send({ error: NO_SEAT });
+    return session(user, business);
+  });
+
+  /** What sign-up and sign-in can use on this server. */
+  app.get('/auth/options', async () => ({ codes: sms.ready }));
+
+  /** Texts a 6 digit code: to check the number at sign-up, or to set a new PIN. */
+  app.post('/auth/code', async (req, reply) => {
+    const body = z.object({ phone, purpose: z.enum(['signup', 'pin']) }).parse(req.body);
+    const user = (await db.query('SELECT 1 FROM users WHERE phone = $1', [body.phone])).rows[0];
+    if (body.purpose === 'signup' && user) return reply.code(409).send({ error: 'This phone number already has an account. Log in instead.' });
+    if (body.purpose === 'pin' && !user) return reply.code(404).send({ error: 'No Kirgasolve account uses this number.' });
+    const r = await issueCode(db, sms, codeSecret, body.phone, body.purpose);
+    if (!r.ok) return reply.code(r.status).send({ error: r.error });
+    return { sent: true };
+  });
+
+  /** Sets a new PIN with a texted code, and logs in. */
+  app.post('/auth/pin/reset', async (req, reply) => {
+    const body = z.object({ phone, pin, code: z.string().trim().max(10) }).parse(req.body);
+    if (!(await checkCode(db, codeSecret, body.phone, 'pin', body.code))) return reply.code(400).send({ error: 'That code is not correct or has expired. Ask for a new one.' });
+    const { rows } = await db.query<any>('UPDATE users SET pin_hash = $2, updated_at = $3 WHERE phone = $1 RETURNING *', [body.phone, await bcrypt.hash(body.pin, 10), Date.now()]);
+    const user = rows[0];
+    if (!user) return reply.code(404).send({ error: 'No Kirgasolve account uses this number.' });
     failures.delete(body.phone);
     if (user.active === false) return reply.code(403).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [user.business_id])).rows[0];

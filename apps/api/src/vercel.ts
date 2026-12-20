@@ -14,7 +14,7 @@ let ready: Promise<FastifyInstance> | undefined;
 async function start(): Promise<FastifyInstance> {
   const db = await openDb(config);
   await migrate(db);
-  const app = await buildApp({ db, jwtSecret: config.jwtSecret, corsOrigin: config.corsOrigin, adminKey: config.adminKey, logger: true });
+  const app = await buildApp({ db, jwtSecret: config.jwtSecret, corsOrigin: config.corsOrigin, adminKey: config.adminKey, cronSecret: config.cronSecret, storage: config.storage, logger: true });
   await app.ready();
   if (config.seedDemo) {
     try {

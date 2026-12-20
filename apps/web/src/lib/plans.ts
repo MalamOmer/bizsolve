@@ -26,22 +26,24 @@ export interface Plan {
   logins: number;
   /** Products in the stock list. Infinity means no limit. */
   products: number;
+  /** Text messages the server sends for the business each month (reminders to customers, the owner's summary). */
+  texts: number;
   /** Features this plan adds to the plan before it. */
   adds: readonly Feature[];
 }
 
 export const PLANS: readonly Plan[] = [
-  { id: 'free', name: 'Free', price: 0, logins: 1, products: 50, adds: ['sell', 'stock', 'debts', 'expenses', 'dashboard'] },
+  { id: 'free', name: 'Free', price: 0, logins: 1, products: 50, texts: 0, adds: ['sell', 'stock', 'debts', 'expenses', 'dashboard'] },
   {
-    id: 'basic', name: 'BizBasic', price: 300_000, logins: 2, products: 500,
+    id: 'basic', name: 'BizBasic', price: 300_000, logins: 2, products: 500, texts: 30,
     adds: ['money', 'reports', 'low_stock_alerts', 'customer_statements', 'whatsapp_reminders', 'receipt_branding', 'daily_summary'],
   },
   {
-    id: 'super', name: 'BizSuper', price: 500_000, logins: 5, products: 2000,
+    id: 'super', name: 'BizSuper', price: 500_000, logins: 5, products: 2000, texts: 100,
     adds: ['staff_roles', 'invoices', 'suppliers', 'sales_by_staff', 'wholesale_prices', 'barcode', 'import_export', 'full_reports'],
   },
   {
-    id: 'premium', name: 'BizPremium', price: 1_000_000, logins: 10, products: Infinity,
+    id: 'premium', name: 'BizPremium', price: 1_000_000, logins: 10, products: Infinity, texts: 300,
     adds: ['accountant_access', 'payroll', 'vat', 'branches', 'online_shop', 'priority_support'],
   },
 ];

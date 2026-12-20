@@ -30,6 +30,9 @@ export const config = {
   adminKey: process.env.BIZSOLVE_ADMIN_KEY ?? '',
   // Adds a demo shop with sample sales, stock, debts and expenses. On by default on Vercel; set SEED_DEMO=false to turn it off.
   seedDemo: process.env.SEED_DEMO ? process.env.SEED_DEMO === 'true' : onVercel,
+  // Vercel sends CRON_SECRET as a Bearer token to the daily jobs when it is set. The jobs never send anything twice in a day either way.
+  cronSecret: process.env.CRON_SECRET ?? '',
+  storage: databaseUrl ? 'postgres' : (process.env.PGLITE_DIR ?? (onVercel ? 'memory' : './.pgdata')) === 'memory' ? 'memory' : 'local',
 };
 
 if (process.env.NODE_ENV === 'production' && config.jwtSecret === 'dev-only-secret-change-me') {

@@ -31,6 +31,8 @@ const detailsBody = z
     invoice_due_days: z.number().int().min(0).max(365),
     invoice_style: z.enum(['simple', 'bold', 'classic']),
     invoice_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Pick a colour'),
+    auto_reminders: z.boolean(),
+    summary_sms: z.boolean(),
   })
   .partial();
 

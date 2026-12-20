@@ -15,6 +15,9 @@ import { adminRoutes } from './routes/admin.js';
 import { shopRoutes } from './routes/shop.js';
 import { asRole, type Role } from './roles.js';
 import { publicInvoiceRoutes } from './routes/public-invoice.js';
+import { notifyRoutes } from './routes/notify.js';
+import { termiiSender, type SmsSender } from './sms.js';
+import { webPusher, type Pusher } from './push.js';
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
@@ -29,7 +32,19 @@ declare module 'fastify' {
   }
 }
 
-export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: string; adminKey?: string; logger?: boolean }) {
+export async function buildApp(opts: {
+  db: Db; jwtSecret: string; corsOrigin?: string; adminKey?: string; logger?: boolean;
+  /** Texts through Termii; tests pass a sender that keeps them in memory. */
+  sms?: SmsSender;
+  /** Phone notifications; tests pass one that keeps them in memory. */
+  pusher?: Pusher;
+  /** Asked by the daily jobs when set (Vercel sends it as a Bearer token). */
+  cronSecret?: string;
+  /** Where storage lives, shown on /health: postgres or memory. */
+  storage?: string;
+}) {
+  const sms = opts.sms ?? termiiSender();
+  const pusher = opts.pusher ?? webPusher(opts.db);
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
   await app.register(cors, { origin: opts.corsOrigin ?? '*' });
   await app.register(compress, { global: true, threshold: 1024 });
@@ -69,13 +84,14 @@ export async function buildApp(opts: { db: Db; jwtSecret: string; corsOrigin?: s
     return reply.code(status).send({ error: status === 500 ? 'Something went wrong' : (err as Error).message });
   });
 
-  app.get('/health', async () => ({ ok: true, service: 'bizsolve-api' }));
-  await app.register(authRoutes, { db: opts.db });
+  app.get('/health', async () => ({ ok: true, service: 'bizsolve-api', storage: opts.storage ?? 'unknown', texts: sms.ready }));
+  await app.register(authRoutes, { db: opts.db, sms, codeSecret: opts.jwtSecret });
   await app.register(syncRoutes, { db: opts.db });
   await app.register(staffRoutes, { db: opts.db });
   await app.register(businessRoutes, { db: opts.db });
   await app.register(shopRoutes, { db: opts.db });
   await app.register(publicInvoiceRoutes, { db: opts.db });
+  await app.register(notifyRoutes, { db: opts.db, sms, pusher, cronSecret: opts.cronSecret ?? '' });
   await app.register(adminRoutes, { db: opts.db, adminKey: opts.adminKey ?? '' });
   return app;
 }

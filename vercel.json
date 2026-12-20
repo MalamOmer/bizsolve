@@ -11,7 +11,23 @@
     }
   },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index?__path=:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__path=:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/morning",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/evening",
+      "schedule": "0 19 * * *"
+    }
   ]
 }
