@@ -11,6 +11,8 @@ export interface Business {
   invoice_style?: 'simple' | 'bold' | 'classic'; invoice_color?: string;
   /** The WhatsApp catalogue link: its short name and whether it is open. */
   shop_slug?: string | null; shop_on?: boolean;
+  /** Texts the server sends: invoice reminders to customers, and the day's summary to the owner. */
+  auto_reminders?: boolean; summary_sms?: boolean;
 }
 
 export interface Session {

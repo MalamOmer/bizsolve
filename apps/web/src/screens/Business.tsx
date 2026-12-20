@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { shrinkImage } from '../lib/images';
 import { Choice, Field, Page } from '../components';
 import { api } from '../lib/api';
@@ -116,6 +116,62 @@ export function BusinessDetails() {
         {msg && <p className={msg === 'Saved.' ? 'good' : 'bad'}>{msg}</p>}
         <p className="muted">{t('Saving needs the network.')}</p>
       </form>
+      <TextSettings />
     </Page>
+  );
+}
+
+interface Texts { ready: boolean; used: number; limit: number }
+
+/** Texts the server sends for the business: reminders to customers and the owner's evening summary. */
+function TextSettings() {
+  const session = loadSession()!;
+  const [texts, setTexts] = useState<Texts | null>(null);
+  const [flags, setFlags] = useState({ auto_reminders: !!session.business.auto_reminders, summary_sms: !!session.business.summary_sms });
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    api<Texts>('/business/texts', { token: session.token }).then(setTexts).catch(() => setTexts(null));
+  }, [session.token]);
+
+  async function toggle(k: keyof typeof flags) {
+    const next = { ...flags, [k]: !flags[k] };
+    setFlags(next);
+    setMsg('');
+    try {
+      const { business } = await api<{ business: Business }>('/business', { method: 'PATCH', body: { [k]: next[k] }, token: session.token });
+      const current = loadSession();
+      if (current) saveSession({ ...current, business: { ...current.business, ...business } });
+    } catch (err) {
+      setFlags(flags);
+      setMsg((err as Error).message);
+    }
+  }
+
+  if (!texts) return null;
+  return (
+    <section className="card form">
+      <h2>{t('Text messages')}</h2>
+      {!texts.ready ? (
+        <p className="muted">{t('Text messages are not switched on for Kirgasolve yet. You can still send reminders by WhatsApp.')}</p>
+      ) : texts.limit === 0 ? (
+        <p className="muted">{t('Kirgasolve can text payment reminders to your customers and the day\'s summary to you. Texts come with BizBasic and above.')}</p>
+      ) : (
+        <>
+          {has('invoices') && (
+            <label className="check">
+              <input type="checkbox" checked={flags.auto_reminders} onChange={() => toggle('auto_reminders')} />
+              <span>{t('Text customers a payment reminder on the reminder date of each invoice')}</span>
+            </label>
+          )}
+          <label className="check">
+            <input type="checkbox" checked={flags.summary_sms} onChange={() => toggle('summary_sms')} />
+            <span>{t('Text me the day\'s summary at 8 PM')}</span>
+          </label>
+          <p className="muted">{t('{used} of {limit} texts used this month.', { used: texts.used, limit: texts.limit })}</p>
+        </>
+      )}
+      {msg && <p className="bad">{msg}</p>}
+    </section>
   );
 }

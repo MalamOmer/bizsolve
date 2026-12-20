@@ -11,6 +11,7 @@ import { useBalances, useItems, useStock, useSummary } from '../lib/queries';
 import { can, has } from '../lib/session';
 import { useInvoices } from './Invoices';
 import { t } from '../lib/i18n';
+import { getsServerNotes, subscribeToServer, unsubscribeFromServer } from '../lib/push';
 
 const KEEP = 300;
 
@@ -110,6 +111,12 @@ function NotificationSettings() {
     const result = await Notification.requestPermission();
     setPermission(result);
     await setMeta('notify_on', result === 'granted');
+    if (result === 'granted') await subscribeToServer();
+  }
+
+  async function turnOff() {
+    await setMeta('notify_on', false);
+    await unsubscribeFromServer();
   }
 
   return (
@@ -121,8 +128,12 @@ function NotificationSettings() {
         <p className="muted">{t('Notifications are blocked for Kirgasolve. Allow them in your browser\'s site settings, then come back here.')}</p>
       ) : on && permission === 'granted' ? (
         <div className="row">
-          <p className="muted grow">{t('On. Each alert shows once on this phone while Kirgasolve is open or running in the background.')}</p>
-          <button className="btn" onClick={() => setMeta('notify_on', false)}>{t('Turn off')}</button>
+          <p className="muted grow">
+            {getsServerNotes()
+              ? t('On. You get a morning note and the day\'s summary at 8 PM on this phone, even when Kirgasolve is closed, and each alert once while it is open.')
+              : t('On. Each alert shows once on this phone while Kirgasolve is open or running in the background.')}
+          </p>
+          <button className="btn" onClick={turnOff}>{t('Turn off')}</button>
         </div>
       ) : (
         <>
@@ -146,6 +157,10 @@ function NotificationSettings() {
 /** Shows new alerts as phone notifications. Mounted once while the app is unlocked. */
 export function AlertNotifier() {
   const alerts = useAlerts();
+  // Each time the app opens, make sure the server can still reach this phone.
+  useEffect(() => {
+    void getMeta<boolean>('notify_on', false).then((on) => { if (on) void subscribeToServer(); });
+  }, []);
   useEffect(() => {
     if (!alerts?.length || !('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
     void (async () => {

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { db, getMeta, setMeta } from '../lib/db';
 import { hashPin, saveSession, type Session } from '../lib/session';
@@ -18,7 +18,12 @@ const TYPES: [string, string][] = [
 ];
 
 export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
-  const [mode, setMode] = useState<'register' | 'login'>('register');
+  const [mode, setMode] = useState<'register' | 'login' | 'reset'>('register');
+  // With texts switched on, the server checks the phone number with a code, and a forgotten PIN can be reset.
+  const [codes, setCodes] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeNote, setCodeNote] = useState('');
+  const [sending, setSending] = useState(false);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
@@ -30,14 +35,43 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
   const [agreed, setAgreed] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
+  useEffect(() => {
+    api<{ codes: boolean }>('/auth/options').then((o) => setCodes(o.codes)).catch(() => setCodes(false));
+  }, []);
+
+  async function sendCode() {
+    setError('');
+    setCodeNote('');
+    if (!phone.trim()) return setError(t('Enter your phone number first.'));
+    setSending(true);
+    try {
+      await api('/auth/code', { body: { phone, purpose: mode === 'reset' ? 'pin' : 'signup' } });
+      setCodeNote(t('We texted a 6 digit code to {phone}. It works for 10 minutes.', { phone }));
+    } catch (err) {
+      setError(t((err as Error).message));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function switchMode(m: 'register' | 'login' | 'reset') {
+    setMode(m);
+    setError('');
+    setCode('');
+    setCodeNote('');
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
     if (mode === 'register' && !agreed) return setError(t('Tick the box to agree to the terms and privacy notice.'));
     setBusy(true);
     try {
-      const body = mode === 'register' ? { phone, email, pin, ownerName, businessName, businessType, agreed } : { phone, pin };
-      const res = await api<Omit<Session, 'pinCheck'>>(`/auth/${mode}`, { body });
+      const body =
+        mode === 'register' ? { phone, email, pin, ownerName, businessName, businessType, agreed, ...(codes ? { code } : {}) }
+        : mode === 'reset' ? { phone, pin, code }
+        : { phone, pin };
+      const res = await api<Omit<Session, 'pinCheck'>>(mode === 'reset' ? '/auth/pin/reset' : `/auth/${mode}`, { body });
       // One phone, one workspace: if this phone held another business's records, clear them first.
       const previous = await getMeta<string | null>('business_id', null);
       if (previous && previous !== res.business.id) await Promise.all(db.tables.map((t) => t.clear()));
@@ -61,7 +95,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
         ))}
       </div>
       <p className="tagline">{t('Sales, stock, debts and profit in one simple app. Works without network.')}</p>
-      <Choice value={mode} options={[['register', 'New account'], ['login', 'I have an account']]} onChange={setMode} />
+      <Choice value={mode === 'reset' ? 'login' : mode} options={[['register', 'New account'], ['login', 'I have an account']]} onChange={switchMode} />
       <form onSubmit={submit} className="card form">
         {mode === 'register' && (
           <>
@@ -90,9 +124,27 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="aisha@gmail.com" required />
           </Field>
         )}
-        <Field label="4 digit PIN" hint={mode === 'register' ? 'You will use this PIN to open Kirgasolve.' : 'Staff: use the phone number and PIN the owner gave you.'}>
+        {codes && mode !== 'login' && (
+          <Field label="Code from the text message">
+            <div className="row">
+              <input className="grow" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" required minLength={6} />
+              <button type="button" className="btn" onClick={sendCode} disabled={sending}>{t(sending ? 'Sending…' : codeNote ? 'Send again' : 'Send code')}</button>
+            </div>
+          </Field>
+        )}
+        {codeNote && <p className="muted">{codeNote}</p>}
+        <Field
+          label={mode === 'reset' ? 'New 4 digit PIN' : '4 digit PIN'}
+          hint={mode === 'register' ? 'You will use this PIN to open Kirgasolve.' : mode === 'reset' ? 'Your old PIN stops working.' : 'Staff: use the phone number and PIN the owner gave you.'}
+        >
           <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" type="password" placeholder="••••" required minLength={4} />
         </Field>
+        {mode === 'login' && codes && (
+          <button type="button" className="link" onClick={() => switchMode('reset')}>{t('Forgot your PIN?')}</button>
+        )}
+        {mode === 'reset' && (
+          <button type="button" className="link" onClick={() => switchMode('login')}>{t('Back to log in')}</button>
+        )}
         {mode === 'register' && (
           <>
             <label className="check">
@@ -104,7 +156,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
         )}
         {error && <p className="error">{error}</p>}
         <button className="btn primary big" disabled={busy}>
-          {t(busy ? 'Please wait…' : mode === 'register' ? 'Start using Kirgasolve' : 'Log in')}
+          {t(busy ? 'Please wait…' : mode === 'register' ? 'Start using Kirgasolve' : mode === 'reset' ? 'Set PIN and log in' : 'Log in')}
         </button>
         <small className="muted">{t('You need network once to set up. After that Kirgasolve works without network.')}</small>
       </form>
