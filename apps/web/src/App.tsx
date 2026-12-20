@@ -53,7 +53,7 @@ export function App() {
     };
   }, []);
 
-  // The Bizsolve team's console sits outside any business login.
+  // The Kirgasolve team's console sits outside any business login.
   if (window.location.pathname.startsWith('/admin')) return <Admin />;
   // A business's public WhatsApp catalogue, for its customers. No login.
   const shop = window.location.pathname.match(/^\/shop\/([A-Za-z0-9-]{1,40})\/?$/);

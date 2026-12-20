@@ -1,4 +1,4 @@
-# Bizsolve plans
+# Kirgasolve plans
 
 Every business starts on Free. Each paid plan has everything in the plan before it. Moving to a lower plan, or a paid plan running out, never removes records: the business carries on with the lower plan's limits.
 
@@ -31,7 +31,7 @@ Every plan works offline and includes sync, backup, app lock, and Hausa and Engl
 
 ## Setting a plan
 
-Paying inside the app comes with subscription billing in phase 2. Until then, the Bizsolve team sets a plan after payment:
+Paying inside the app comes with subscription billing in phase 2. Until then, the Kirgasolve team sets a plan after payment:
 
 ```
 PUT /admin/businesses/{business id}/plan

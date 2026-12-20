@@ -31,7 +31,7 @@ export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlo
 
   return (
     <div className="lock">
-      <img src="/logo.svg" alt="Bizsolve" className="welcome-logo" />
+      <img src="/logo.svg" alt="Kirgasolve" className="welcome-logo" />
       <h1>{session.user.name ? t('Welcome back, {name}', { name: session.user.name.split(' ')[0]! }) : t('Welcome back')}</h1>
       <p className="muted center">{t('Enter your PIN to open {name}', { name: session.business.name })}</p>
       <div className={`pin-dots ${error ? 'shake' : ''}`}>

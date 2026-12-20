@@ -352,7 +352,7 @@ export function StockImport() {
     const blob = new Blob(['\uFEFF' + toCsv(rows)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `bizsolve-stock-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `kirgasolve-stock-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -436,7 +436,7 @@ export function StockImport() {
       <section className="card form">
         <h2>{t('Bring in a product list')}</h2>
         <p className="muted">
-          Use a CSV file with a header row. Bizsolve reads these columns: {PRODUCT_COLUMNS.join(', ')}. Only "name" is needed; a new item also needs a selling price.
+          Use a CSV file with a header row. Kirgasolve reads these columns: {PRODUCT_COLUMNS.join(', ')}. Only "name" is needed; a new item also needs a selling price.
           Items with the same code or name are updated, and stock is set only for new items.
         </p>
         <label className="btn block">

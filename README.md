@@ -1,8 +1,10 @@
-<p align="center"><img src="brand/bizsolve-logo.svg" alt="Bizsolve" width="320"></p>
+<p align="center"><img src="brand/bizsolve-logo.svg" alt="Kirgasolve" width="320"></p>
 
-# Bizsolve
+# Kirgasolve
 
-**Your shop, sorted.** Bizsolve is a simple app for small Nigerian businesses: record sales, give receipts, track stock, know who owes you, record expenses and see your profit. It works without network and syncs when the network comes back.
+**Your shop, sorted.** Kirgasolve is a simple app for small Nigerian businesses: record sales, give receipts, track stock, know who owes you, record expenses and see your profit. It works without network and syncs when the network comes back.
+
+Kirgasolve was first called Bizsolve. The GitHub repository and the web address (bizsolve.vercel.app) keep the old name until they are moved.
 
 ## Documentation
 

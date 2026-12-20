@@ -1,6 +1,6 @@
-# Bizsolve setup, configuration and deployment
+# Kirgasolve setup, configuration and deployment
 
-How to run Bizsolve on your computer, test it, configure it and deploy it.
+How to run Kirgasolve on your computer, test it, configure it and deploy it.
 
 ## Run it on your computer
 
@@ -36,7 +36,7 @@ API (`apps/api`, environment variables):
 | `DATABASE_URL` | empty | PostgreSQL connection string. When empty, the API uses embedded PGlite. |
 | `PGLITE_DIR` | `./.pgdata` | Where PGlite keeps data. Use `memory` for a throwaway database. |
 | `JWT_SECRET` | dev value | Must be set to a long random string in production. |
-| `BIZSOLVE_ADMIN_KEY` | unset | The Bizsolve team's key for setting a business's plan (see PLANS.md). Leave unset to switch that endpoint off. |
+| `BIZSOLVE_ADMIN_KEY` | unset | The Kirgasolve team's key for setting a business's plan (see PLANS.md). Leave unset to switch that endpoint off. |
 | `PORT` | `4000` | API port. |
 | `CORS_ORIGIN` | `*` | Set to the app's address in production. |
 
@@ -72,7 +72,7 @@ On the first API request the database tables are created and a demo shop is adde
 |---|---|---|
 | `DATABASE_URL` | Yes | Added by the Neon integration. `POSTGRES_URL` also works. |
 | `JWT_SECRET` | Recommended | Signs login tokens. Changing it logs everyone out once. |
-| `BIZSOLVE_ADMIN_KEY` | Optional | Lets the Bizsolve team set a business's plan. See PLANS.md. |
+| `BIZSOLVE_ADMIN_KEY` | Optional | Lets the Kirgasolve team set a business's plan. See PLANS.md. |
 | `SEED_DEMO` | No | Set to `false` to stop adding the demo shop, for example before real launch. |
 | `PG_POOL_MAX` | No | Database connections per function. Defaults to 3 on Vercel. |
 

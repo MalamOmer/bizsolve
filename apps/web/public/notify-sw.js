@@ -1,4 +1,4 @@
-// Opens the right Bizsolve screen when a notification is tapped.
+// Opens the right Kirgasolve screen when a notification is tapped.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || '/';

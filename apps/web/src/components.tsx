@@ -34,7 +34,7 @@ export function Locked({ feature }: { feature: Feature }) {
   );
 }
 
-/** Line icons from the Bizsolve design: 24px grid, 1.8 stroke, round ends. */
+/** Line icons from the Kirgasolve design: 24px grid, 1.8 stroke, round ends. */
 const paths = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   sell: 'M5 7h14l-1.2 13H6.2zM9 7V6a3 3 0 0 1 6 0v1',
@@ -197,7 +197,7 @@ export function Sidebar() {
   const role = session ? t(ROLE_LABEL[session.user.role as Role] ?? 'Staff') : '';
   return (
     <aside className="sidebar">
-      <Link to="/" className="sidebar-logo"><img src="/logo.svg" alt="Bizsolve" /></Link>
+      <Link to="/" className="sidebar-logo"><img src="/logo.svg" alt="Kirgasolve" /></Link>
       <Link to={can('settings') ? '/business' : '/more'} className="shopcard">
         <span className="shop-mark">{initials(session?.business.name ?? '')}</span>
         <span className="grow">

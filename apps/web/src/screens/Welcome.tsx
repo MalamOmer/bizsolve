@@ -54,7 +54,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
 
   return (
     <div className="welcome">
-      <img src="/logo.svg" alt="Bizsolve" className="welcome-logo" />
+      <img src="/logo.svg" alt="Kirgasolve" className="welcome-logo" />
       <div className="lang-pick" role="group" aria-label={t('Language')}>
         {LANGS.map(([l, name]) => (
           <button type="button" key={l} className={l === getLang() ? 'on' : ''} onClick={() => l !== getLang() && setLang(l)}>{name}</button>
@@ -90,23 +90,23 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="aisha@gmail.com" required />
           </Field>
         )}
-        <Field label="4 digit PIN" hint={mode === 'register' ? 'You will use this PIN to open Bizsolve.' : 'Staff: use the phone number and PIN the owner gave you.'}>
+        <Field label="4 digit PIN" hint={mode === 'register' ? 'You will use this PIN to open Kirgasolve.' : 'Staff: use the phone number and PIN the owner gave you.'}>
           <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" type="password" placeholder="••••" required minLength={4} />
         </Field>
         {mode === 'register' && (
           <>
             <label className="check">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-              <span>{t('I agree to the Bizsolve terms and privacy notice.')} <button type="button" className="link" onClick={() => setShowTerms(!showTerms)}>{t(showTerms ? 'Hide' : 'Read them')}</button></span>
+              <span>{t('I agree to the Kirgasolve terms and privacy notice.')} <button type="button" className="link" onClick={() => setShowTerms(!showTerms)}>{t(showTerms ? 'Hide' : 'Read them')}</button></span>
             </label>
             {showTerms && <PrivacyNotice />}
           </>
         )}
         {error && <p className="error">{error}</p>}
         <button className="btn primary big" disabled={busy}>
-          {t(busy ? 'Please wait…' : mode === 'register' ? 'Start using Bizsolve' : 'Log in')}
+          {t(busy ? 'Please wait…' : mode === 'register' ? 'Start using Kirgasolve' : 'Log in')}
         </button>
-        <small className="muted">{t('You need network once to set up. After that Bizsolve works without network.')}</small>
+        <small className="muted">{t('You need network once to set up. After that Kirgasolve works without network.')}</small>
       </form>
     </div>
   );

@@ -77,7 +77,7 @@ export function InvoiceOnline({ businessId, invoiceId }: { businessId: string; i
         <button className="btn" onClick={() => window.print()}><Icon name="print" size={18} />Print or save as PDF</button>
         {b.phone && <a className="btn" href={`https://wa.me/${b.phone.replace(/\D/g, '').replace(/^0/, '234')}?text=${encodeURIComponent(`Hello ${b.name}, about ${word.toLowerCase()} ${inv.number}: `)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />Message {b.name}</a>}
       </div>
-      <p className="shop-foot muted center">Made with Bizsolve</p>
+      <p className="shop-foot muted center">Made with Kirgasolve</p>
     </div>
   );
 }

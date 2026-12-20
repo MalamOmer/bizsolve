@@ -59,7 +59,7 @@ export function buildAlerts(input: AlertInput): Alert[] {
   const p = input.pending;
   if (p && p.count > 0 && p.oldest != null && now - p.oldest > DAY) out.push({
     id: `sync:${today}`, tone: 'warn', link: '/more',
-    title: `${p.count} change${p.count === 1 ? ' is' : 's are'} only on this phone`, body: 'Open Bizsolve with network so your records are kept safe in the cloud.',
+    title: `${p.count} change${p.count === 1 ? ' is' : 's are'} only on this phone`, body: 'Open Kirgasolve with network so your records are kept safe in the cloud.',
   });
 
   if (input.summaryHour != null && new Date(now).getHours() >= input.summaryHour && (input.todaySales ?? 0) > 0) out.push({

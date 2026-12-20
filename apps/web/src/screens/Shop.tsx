@@ -23,7 +23,7 @@ export function ShopPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     api<ShopData>(`/shop/${encodeURIComponent(slug)}`)
-      .then((d) => { setData(d); document.title = `${d.shop.name} | Bizsolve`; })
+      .then((d) => { setData(d); document.title = `${d.shop.name} | Kirgasolve`; })
       .catch((e) => setError(e instanceof ApiError && e.status !== 0 ? 'This shop link is not open. Ask the shop for a new link.' : (e as Error).message));
   }, [slug]);
 
@@ -83,7 +83,7 @@ export function ShopPage({ slug }: { slug: string }) {
           ))}
         </ul>
       )}
-      <p className="muted center shop-foot">Prices from {shop.name}. Made with Bizsolve.</p>
+      <p className="muted center shop-foot">Prices from {shop.name}. Made with Kirgasolve.</p>
       {count > 0 && (
         <div className="shop-order">
           <a className="btn primary big block" href={order} target="_blank" rel="noreferrer">

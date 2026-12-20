@@ -1,4 +1,4 @@
-/** Reading and writing simple spreadsheet files (CSV), for moving a product list in and out of Bizsolve. */
+/** Reading and writing simple spreadsheet files (CSV), for moving a product list in and out of Kirgasolve. */
 
 /** Turns rows into CSV text. Cells with commas, quotes or new lines are quoted. */
 export function toCsv(rows: (string | number)[][]): string {
@@ -39,7 +39,7 @@ export function parseCsv(text: string): string[][] {
 export const PRODUCT_COLUMNS = ['name', 'code', 'category', 'unit', 'cost_price', 'sell_price', 'wholesale_price', 'wholesale_min', 'pack_unit', 'pack_size', 'warn_at', 'in_stock'] as const;
 export type ProductColumn = (typeof PRODUCT_COLUMNS)[number];
 
-/** Header words people use in their own spreadsheets, mapped to Bizsolve's columns. */
+/** Header words people use in their own spreadsheets, mapped to Kirgasolve's columns. */
 const ALIASES: Record<string, ProductColumn> = {
   name: 'name', item: 'name', product: 'name', 'item name': 'name', 'product name': 'name', description: 'name',
   code: 'code', barcode: 'code', sku: 'code', 'product code': 'code',

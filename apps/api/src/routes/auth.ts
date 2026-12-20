@@ -22,8 +22,8 @@ export const phone = z.string().transform((v, ctx) => {
   }
   return p;
 });
-/** Said when the Bizsolve team has paused a business. */
-export const PAUSED = 'This business has been paused by Bizsolve. Contact Bizsolve support.';
+/** Said when the Kirgasolve team has paused a business. */
+export const PAUSED = 'This business has been paused by Kirgasolve. Contact Kirgasolve support.';
 export const pin = z.string().regex(/^\d{4}$/, 'PIN must be 4 digits');
 const email = z
   .string()

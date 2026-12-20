@@ -1,6 +1,6 @@
-# Bizsolve design system
+# Kirgasolve design system
 
-Source of truth for restyling the Bizsolve app (phone app and web version at bizsolve.vercel.app).
+Source of truth for restyling the Kirgasolve app (phone app and web version at bizsolve.vercel.app).
 Mockups: https://claude.ai/artifact/Aea2aQZ6DR13KbBQKjWvJZ (22 phone screens, 12 web screens, design system page, components).
 
 ## Principles

@@ -283,6 +283,6 @@ export function dailySummaryText(input: {
     const more = input.lowStock.length > 5 ? ` and ${input.lowStock.length - 5} more` : '';
     lines.push(`Running low: ${input.lowStock.slice(0, 5).join(', ')}${more}`);
   }
-  lines.push('', 'Sent from Bizsolve');
+  lines.push('', 'Sent from Kirgasolve');
   return lines.join('\n');
 }

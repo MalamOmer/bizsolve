@@ -116,12 +116,12 @@ function NotificationSettings() {
     <section className="card">
       <h2>{t('Phone notifications')}</h2>
       {!supported ? (
-        <p className="muted">{t('This browser cannot show notifications. Add Bizsolve to your home screen and open it from there.')}</p>
+        <p className="muted">{t('This browser cannot show notifications. Add Kirgasolve to your home screen and open it from there.')}</p>
       ) : permission === 'denied' ? (
-        <p className="muted">{t('Notifications are blocked for Bizsolve. Allow them in your browser\'s site settings, then come back here.')}</p>
+        <p className="muted">{t('Notifications are blocked for Kirgasolve. Allow them in your browser\'s site settings, then come back here.')}</p>
       ) : on && permission === 'granted' ? (
         <div className="row">
-          <p className="muted grow">{t('On. Each alert shows once on this phone while Bizsolve is open or running in the background.')}</p>
+          <p className="muted grow">{t('On. Each alert shows once on this phone while Kirgasolve is open or running in the background.')}</p>
           <button className="btn" onClick={() => setMeta('notify_on', false)}>{t('Turn off')}</button>
         </div>
       ) : (
@@ -159,7 +159,7 @@ export function AlertNotifier() {
         await reg.showNotification(a.title, { body: a.body, tag: a.id, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: a.link } });
       }
       if (fresh.length > 3) {
-        await reg.showNotification(`${fresh.length - 3} more alerts in Bizsolve`, { body: 'Open Alerts to see them all.', tag: 'more', icon: '/icon-192.png', data: { url: '/alerts' } });
+        await reg.showNotification(`${fresh.length - 3} more alerts in Kirgasolve`, { body: 'Open Alerts to see them all.', tag: 'more', icon: '/icon-192.png', data: { url: '/alerts' } });
       }
     })();
   }, [alerts]);

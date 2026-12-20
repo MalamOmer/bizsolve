@@ -1,4 +1,4 @@
-# Bizsolve architecture
+# Kirgasolve architecture
 
 This is the version 1 architecture. It favours a small, cheap, offline first system that one or two engineers can run.
 
@@ -7,7 +7,7 @@ This is the version 1 architecture. It favours a small, cheap, offline first sys
 ```
  Android phone (Chrome)                          Cloud
 +-------------------------------+       +---------------------------+
-| Bizsolve web app (PWA)        |       | Bizsolve API (Node.js)    |
+| Kirgasolve web app (PWA)        |       | Kirgasolve API (Node.js)    |
 |  React UI                     | HTTPS |  Fastify                  |
 |  IndexedDB (Dexie): all data  |<----->|  /auth  register, login   |
 |  Outbox of unsynced changes   |  JSON |  /sync  push, pull        |
@@ -65,7 +65,7 @@ Because sales, sale items, stock moves and payments are only ever added (correct
 
 ## Multi-tenancy: one workspace per business
 
-Bizsolve is one system shared by many businesses. Each business that signs up is a tenant with its own workspace, dashboard and data. One database holds all tenants (shared schema), which keeps hosting cheap, and three layers keep their data apart:
+Kirgasolve is one system shared by many businesses. Each business that signs up is a tenant with its own workspace, dashboard and data. One database holds all tenants (shared schema), which keeps hosting cheap, and three layers keep their data apart:
 
 1. **The token decides the business.** At sign up the API creates a `businesses` row and an owner. The login token carries that `business_id`. Every read and write uses the id from the token; a `business_id` sent by the phone is ignored and overwritten.
 2. **Every query filters by business.** Every synced table has a `business_id` column and index. Pull queries filter by it, and an upsert only updates a row that already belongs to the same business.

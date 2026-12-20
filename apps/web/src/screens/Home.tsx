@@ -99,7 +99,7 @@ export function Home() {
 
   return (
     <Page
-      title={first ? `${greeting()}, ${first}` : session?.business.name ?? 'Bizsolve'}
+      title={first ? `${greeting()}, ${first}` : session?.business.name ?? 'Kirgasolve'}
       caption={date}
       wide
       action={

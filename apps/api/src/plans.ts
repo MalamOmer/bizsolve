@@ -1,5 +1,5 @@
 /**
- * Bizsolve plans. Each paid plan has everything in the plan before it.
+ * Kirgasolve plans. Each paid plan has everything in the plan before it.
  * The web app keeps a copy of this table in apps/web/src/lib/plans.ts; a web test checks the two match.
  */
 export const PLAN_IDS = ['free', 'basic', 'super', 'premium'] as const;

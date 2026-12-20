@@ -3,7 +3,7 @@ import { api, ApiError } from '../lib/api';
 import { naira } from '../lib/money';
 import { shortDate, toDateInput, fromDateInput } from '../lib/dates';
 
-/** The Bizsolve team's console. The key is kept for this browser tab only and is never stored on the device. */
+/** The Kirgasolve team's console. The key is kept for this browser tab only and is never stored on the device. */
 const KEY = 'bizsolve-admin-key';
 const PLAN_NAMES: Record<string, string> = { free: 'Free', basic: 'BizBasic', super: 'BizSuper', premium: 'BizPremium' };
 
@@ -81,7 +81,7 @@ export function Admin() {
   if (!key) {
     return (
       <main className="admin">
-        <h1>Bizsolve team console</h1>
+        <h1>Kirgasolve team console</h1>
         <form className="card" onSubmit={signIn}>
           <label className="field">
             <span>Team key</span>
@@ -90,7 +90,7 @@ export function Admin() {
           {error && <p className="error">{error}</p>}
           <button className="btn primary" type="submit">Open console</button>
         </form>
-        <p className="muted">For the Bizsolve team only. Businesses log in at the home page.</p>
+        <p className="muted">For the Kirgasolve team only. Businesses log in at the home page.</p>
       </main>
     );
   }
@@ -98,7 +98,7 @@ export function Admin() {
   return (
     <main className="admin">
       <header className="admin-head">
-        <h1>Bizsolve team console</h1>
+        <h1>Kirgasolve team console</h1>
         <button className="btn" onClick={() => { sessionStorage.removeItem(KEY); setKey(''); }}>Close console</button>
       </header>
       {error && <p className="error">{error}</p>}

@@ -170,7 +170,7 @@ function EditStaff({ token, member, onSaved }: { token?: string; member: Member;
         disabled={busy}
         onClick={() =>
           member.active
-            ? confirm(`Switch off ${member.name}? They will be logged out and cannot use Bizsolve for your shop.`) &&
+            ? confirm(`Switch off ${member.name}? They will be logged out and cannot use Kirgasolve for your shop.`) &&
               change({ active: false }, `${member.name} is switched off.`)
             : change({ active: true }, `${member.name} can log in again.`)
         }

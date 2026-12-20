@@ -221,7 +221,7 @@ export function AccountForm() {
       <form className="card form" onSubmit={submit}>
         <Field label="Name"><input value={nameV} onChange={(e) => setName(e.target.value)} placeholder="Moniepoint, GTBank, OPay…" required /></Field>
         <Field label="Type"><Choice value={kindV} onChange={setKind} options={KIND_OPTIONS} /></Field>
-        <Field label="Opening balance (₦)" hint="What was in this account when you started using Bizsolve.">
+        <Field label="Opening balance (₦)" hint="What was in this account when you started using Kirgasolve.">
           <input inputMode="decimal" value={openingV} onChange={(e) => setOpening(e.target.value)} placeholder="0" />
         </Field>
         {error && <p className="error">{error}</p>}

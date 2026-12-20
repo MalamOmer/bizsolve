@@ -49,7 +49,7 @@ test('plans: limits on logins, roles, products and money accounts; the admin key
   assert.equal(res.json().applied, 50);
   assert.match(res.json().rejected[0].error, /50 products/);
 
-  // Only the Bizsolve team can set a plan.
+  // Only the Kirgasolve team can set a plan.
   assert.equal((await setPlan('basic', null, 'wrong')).statusCode, 404);
   assert.equal((await setPlan('basic')).statusCode, 200);
 

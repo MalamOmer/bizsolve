@@ -44,7 +44,7 @@ test('the WhatsApp catalogue link shows prices and stock, and nothing private', 
   // A second business with a similar name gets its own link.
   res = await app.inject({ method: 'PUT', url: '/business/shop', headers: auth(other), payload: { on: true } });
   assert.match(res.json().business.shop_slug, /^al-amin-stores-[0-9a-f]{4}$/);
-  // It cannot take a name already in use, or one kept for Bizsolve.
+  // It cannot take a name already in use, or one kept for Kirgasolve.
   res = await app.inject({ method: 'PUT', url: '/business/shop', headers: auth(other), payload: { on: true, slug: 'al-amin-stores' } });
   assert.equal(res.statusCode, 409);
   res = await app.inject({ method: 'PUT', url: '/business/shop', headers: auth(other), payload: { on: true, slug: 'admin' } });

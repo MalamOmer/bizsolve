@@ -12,7 +12,7 @@ import { syncNow } from '../lib/sync';
 export function PrivacyNotice() {
   return (
     <div className="notice">
-      <h3>What Bizsolve keeps</h3>
+      <h3>What Kirgasolve keeps</h3>
       <p>Your phone number, email, name and business details, and the records you enter: sales, stock, customers, debts, expenses, money and staff.</p>
       <h3>Why</h3>
       <p>To run the app for you, back up your records, keep your phones in step and send you account messages. We do not sell your records or your customers' details, and we do not show you adverts.</p>
@@ -23,7 +23,7 @@ export function PrivacyNotice() {
       <h3>Your rights</h3>
       <p>Under the Nigeria Data Protection Act 2023 you can see, download, correct and delete your records at any time from the Privacy screen in the app. Deleting your business removes everything for good.</p>
       <h3>Terms</h3>
-      <p>Bizsolve helps you keep records; you remain responsible for your business, your taxes and the figures you enter. Paid plans are charged monthly and can be stopped at any time. Records stay yours if you stop paying.</p>
+      <p>Kirgasolve helps you keep records; you remain responsible for your business, your taxes and the figures you enter. Paid plans are charged monthly and can be stopped at any time. Records stay yours if you stop paying.</p>
     </div>
   );
 }
@@ -36,7 +36,7 @@ async function downloadEverything() {
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `bizsolve-all-records-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `kirgasolve-all-records-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -70,7 +70,7 @@ export function Privacy({ onDeleted }: { onDeleted: () => void }) {
     <Page title="Privacy and your records" back>
       <section className="card">
         <h2>Your records are yours</h2>
-        <p className="muted">Download everything Bizsolve keeps for your business as one file. Spreadsheet files of each list are on the More screen.</p>
+        <p className="muted">Download everything Kirgasolve keeps for your business as one file. Spreadsheet files of each list are on the More screen.</p>
         <button className="btn block" onClick={downloadEverything}>Download all my records</button>
       </section>
 

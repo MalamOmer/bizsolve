@@ -30,7 +30,7 @@ function FingerprintCard({ userId, name }: { userId: string; name: string }) {
   return (
     <section className="card">
       <div className="section-head"><h2>{t('Unlock with fingerprint')}</h2><span className={on ? 'good' : 'muted'}>{t(on ? 'On' : 'Off')}</span></div>
-      <p className="muted">{t('Open Bizsolve with your fingerprint or face on this phone. Your PIN still works.')}</p>
+      <p className="muted">{t('Open Kirgasolve with your fingerprint or face on this phone. Your PIN still works.')}</p>
       <div className="row"><button className="btn" onClick={toggle}><Icon name="finger" size={18} />{t(on ? 'Turn off' : 'Turn on')}</button></div>
       {msg && <p className="warn">{msg}</p>}
     </section>
@@ -136,7 +136,7 @@ export function More({ onLogout }: { onLogout: () => void }) {
         </section>
       )}
       <button className="btn block logout" onClick={logout}><Icon name="logout" size={18} />{t('Log out')}</button>
-      <p className="muted center">Bizsolve 0.1.0</p>
+      <p className="muted center">Kirgasolve 0.1.0</p>
     </Page>
   );
 }

@@ -78,7 +78,7 @@ export function downloadCsv(name: string, rows: (string | number)[][]): void {
   const blob = new Blob(['\uFEFF' + toCsv(rows)], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `bizsolve-${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `kirgasolve-${name}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

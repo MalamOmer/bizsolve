@@ -54,7 +54,7 @@ export async function staffRoutes(app: FastifyInstance, opts: { db: Db }) {
   app.post('/staff', guard, async (req, reply) => {
     const body = addBody.parse(req.body);
     const taken = await db.query('SELECT 1 FROM users WHERE phone = $1', [body.phone]);
-    if (taken.rows.length) return reply.code(409).send({ error: 'This phone number already has a Bizsolve account. Use another number.' });
+    if (taken.rows.length) return reply.code(409).send({ error: 'This phone number already has a Kirgasolve account. Use another number.' });
     const stop = await planStops(db, req.user.bid, req.user.plan, { role: body.role, switchingOn: true });
     if (stop) return reply.code(403).send({ error: stop });
     const now = Date.now();

@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Bizsolve',
-        short_name: 'Bizsolve',
+        name: 'Kirgasolve',
+        short_name: 'Kirgasolve',
         description: 'Sales, stock, debts and profit for your business, even without network.',
         theme_color: '#0B6E4F',
         background_color: '#F7F8F5',

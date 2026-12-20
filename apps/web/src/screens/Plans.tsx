@@ -5,7 +5,7 @@ import { FEATURE_LABEL, PLANS } from '../lib/plans';
 import { loadSession, planId } from '../lib/session';
 import { t } from '../lib/i18n';
 
-/** The four Bizsolve plans, with the business's own plan marked. */
+/** The four Kirgasolve plans, with the business's own plan marked. */
 export function Plans() {
   const session = loadSession();
   const current = planId(session);
@@ -31,7 +31,7 @@ export function Plans() {
           </ul>
         </section>
       ))}
-      <p className="muted center">{t('Paying for a plan in the app is coming soon. Until then the Bizsolve team moves your plan for you.')}</p>
+      <p className="muted center">{t('Paying for a plan in the app is coming soon. Until then the Kirgasolve team moves your plan for you.')}</p>
     </Page>
   );
 }

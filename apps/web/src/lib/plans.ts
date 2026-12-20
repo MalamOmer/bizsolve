@@ -1,5 +1,5 @@
 /**
- * Bizsolve plans. Each paid plan has everything in the plan before it.
+ * Kirgasolve plans. Each paid plan has everything in the plan before it.
  * A copy of apps/api/src/plans.ts, so the phone knows the plans offline. A web test checks the two match.
  */
 export const PLAN_IDS = ['free', 'basic', 'super', 'premium'] as const;

@@ -29,7 +29,7 @@ const DAY = 86_400_000;
 const CURRENT_PLAN = "CASE WHEN b.plan_until IS NOT NULL AND b.plan_until < $1 THEN 'free' ELSE b.plan END";
 
 /**
- * The Bizsolve admin console: every business, its plan and use, and the controls the team needs.
+ * The Kirgasolve admin console: every business, its plan and use, and the controls the team needs.
  * Off unless BIZSOLVE_ADMIN_KEY is set; every call must carry that key in the x-admin-key header.
  * Reads run as the read-only bizsolve_admin role, whose own policy lets it see every business. Plan and pause change only the businesses table.
  * Paying for a plan inside the app comes with subscription billing; until then the team sets plans here.

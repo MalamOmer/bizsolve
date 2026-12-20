@@ -1,10 +1,10 @@
-<!-- Copied from the Claude Doc "Bizsolve full feature list" (https://claude.ai/artifact/HiwW5yUt82o8a32GEtYGtC), 19 December 2026. The launch status of each feature is in FEATURES.md. -->
+<!-- Copied from the Claude Doc "Kirgasolve full feature list" (https://claude.ai/artifact/HiwW5yUt82o8a32GEtYGtC), 19 December 2026. The launch status of each feature is in FEATURES.md. -->
 
-# Bizsolve full feature list
+# Kirgasolve full feature list
 
 2026-12-19 · Malam Omer
 
-Bizsolve’s full list has 189 features in 13 groups, gathered from 15 SME apps, and 75 of them are marked for the first release.
+Kirgasolve’s full list has 189 features in 13 groups, gathered from 15 SME apps, and 75 of them are marked for the first release.
 
 ## How to read this list
 
@@ -13,13 +13,13 @@ Each business that signs up gets its own workspace, with its own data, dashboard
 - **MVP:** in the first release, because a basic Nigerian shop needs it from day one.
 - **Phase 2:** in the first months after launch, once the core is stable.
 - **Later:** for bigger businesses, special trades, or features that need partners or licences.
-- **Seen in:** the apps whose feature pages offer it. “Bizsolve idea” means no app I read offers it, but Nigerian SMEs need it.
+- **Seen in:** the apps whose feature pages offer it. “Kirgasolve idea” means no app I read offers it, but Nigerian SMEs need it.
 
 The marks are a starting point for planning. Any feature can move up or down.
 
 ## 1. Platform and multi-tenancy (24)
 
-These features run Bizsolve itself: sign-up, separate workspaces, staff access, Bizsolve’s own plans and the admin console. 14 are for launch.
+These features run Kirgasolve itself: sign-up, separate workspaces, staff access, Kirgasolve’s own plans and the admin console. 14 are for launch.
 
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
@@ -34,18 +34,18 @@ These features run Bizsolve itself: sign-up, separate workspaces, staff access, 
 | Data export | Download any list or report to Excel or PDF | Vyapar, Loyverse, Square | MVP |
 | Notifications | In-app, push, WhatsApp, SMS and email alerts in one place | Bumpa, Vyapar | MVP |
 | Help and support | Short guides, videos and a WhatsApp support line | Khatabook, Vyapar, Loyverse | MVP |
-| Privacy controls | Consent at sign-up, data download and account deletion, in line with Nigeria’s data protection law | Khatabook, Bizsolve idea | MVP |
-| Bizsolve plans and limits | Free and paid plans, each with limits on staff, branches, products and SMS | Vyapar, Wave, Shopify POS | MVP |
-| Bizsolve admin console | Bizsolve team sees all businesses, plans, usage and issues, and can suspend accounts | Bizsolve idea | MVP |
+| Privacy controls | Consent at sign-up, data download and account deletion, in line with Nigeria’s data protection law | Khatabook, Kirgasolve idea | MVP |
+| Kirgasolve plans and limits | Free and paid plans, each with limits on staff, branches, products and SMS | Vyapar, Wave, Shopify POS | MVP |
+| Kirgasolve admin console | Kirgasolve team sees all businesses, plans, usage and issues, and can suspend accounts | Kirgasolve idea | MVP |
 | Several businesses, one login | Switch between shops owned by the same person | Kippa, Khatabook, Catlog, Vyapar | Phase 2 |
 | Branches | Several locations under one business, each with its own stock, sales and staff | Moniebook, Loyverse, Square, Shopify POS | Phase 2 |
 | Staff PIN switching | Staff switch quickly on one shared phone or tablet | Shopify POS, Square | Phase 2 |
 | Manager approval | Discounts, refunds and deletes above a limit need a manager’s PIN | Shopify POS, Vyapar | Phase 2 |
 | Activity log | Shows who did what and when, so missing money or stock can be traced | Loyverse, Zoho Books | Phase 2 |
-| Subscription billing | Businesses pay for Bizsolve monthly or yearly by card, transfer or USSD, with renewal reminders and a grace period | Shopify POS, Wave | Phase 2 |
-| Support access with consent | Bizsolve support can view a business only after the owner allows it, and every visit is logged | Bizsolve idea | Phase 2 |
+| Subscription billing | Businesses pay for Kirgasolve monthly or yearly by card, transfer or USSD, with renewal reminders and a grace period | Shopify POS, Wave | Phase 2 |
+| Support access with consent | Kirgasolve support can view a business only after the owner allows it, and every visit is logged | Kirgasolve idea | Phase 2 |
 | Referral rewards | Businesses earn credit for bringing other businesses | Khatabook, Vyapar | Later |
-| Public API and webhooks | Other systems can read and send Bizsolve data | Loyverse, Bumpa | Later |
+| Public API and webhooks | Other systems can read and send Kirgasolve data | Loyverse, Bumpa | Later |
 | Integrations marketplace | Connect accounting, delivery and marketing tools | Loyverse, Square, Zoho Books | Later |
 
 ## 2. Sales, checkout and receipts (19)
@@ -131,8 +131,8 @@ Recording what was bought keeps stock and profit correct, so 3 of these are for 
 | Purchase orders | Send an order to a supplier and receive it in full or in parts | Loyverse, Square, Zoho Books, Vyapar | Phase 2 |
 | Purchase returns | Send goods back and reduce what is owed | Vyapar | Phase 2 |
 | WhatsApp reorder | Message the supplier from the app when stock runs low | Kippa | Phase 2 |
-| Extra purchase costs | Add transport and loading costs into the cost of goods | Vyapar, Bizsolve idea | Later |
-| Supplier price history | See how a supplier’s prices changed over time | Bizsolve idea | Later |
+| Extra purchase costs | Add transport and loading costs into the cost of goods | Vyapar, Kirgasolve idea | Later |
+| Supplier price history | See how a supplier’s prices changed over time | Kirgasolve idea | Later |
 | Pay suppliers in the app | Pay one or many suppliers by bank transfer | Prospa | Later |
 | Supplier portal | Suppliers see their orders and payments | Zoho Books | Later |
 
@@ -149,7 +149,7 @@ The owner sees a simple cash book and debt list, while a full ledger runs behind
 | Debt book | Who owes the business and who the business owes, person by person | Khatabook, Kippa | MVP |
 | Money accounts | Separate balances for cash, each bank account, POS wallet and mobile money | Vyapar | MVP |
 | Moves between accounts | Record cash paid into the bank or moved between accounts | Vyapar | MVP |
-| Owner money | Record money the owner puts in or takes out | Bizsolve idea | MVP |
+| Owner money | Record money the owner puts in or takes out | Kirgasolve idea | MVP |
 | Profit and loss | Simple profit for any day, week, month or year | Kippa, Vyapar, Wave, Zoho Books | MVP |
 | Full ledger behind the scenes | Proper double-entry records, hidden from the owner, so every report adds up | Wave, Zoho Books | MVP |
 | Cash flow | Where money came from and went over a period | Vyapar, Wave | Phase 2 |
@@ -174,19 +174,19 @@ Credit sales are common in Nigerian shops, so the 4 launch features centre on tr
 | Purchase history | Everything a customer has bought and paid | Bumpa, Loyverse, Shopify POS | MVP |
 | Credit sales | Sell on credit and track each customer’s balance | Khatabook, Kippa | MVP |
 | Customer statement | A PDF of a customer’s account, shared on WhatsApp | Khatabook | MVP |
-| Credit limit | Stop or warn when a customer’s debt passes a set amount | Bizsolve idea | Phase 2 |
+| Credit limit | Stop or warn when a customer’s debt passes a set amount | Kirgasolve idea | Phase 2 |
 | Customer groups | Groups such as wholesale buyers or regulars, for prices and messages | Vyapar, Shopify POS | Phase 2 |
 | Deposits and store credit | Hold money a customer paid ahead and use it on later sales | Shopify POS | Phase 2 |
 | Bulk messages | Send offers or notices to many customers by SMS, WhatsApp or email | Bumpa, Square | Phase 2 |
 | Loyalty points | Customers earn points on purchases and spend them later | Loyverse, Square | Later |
 | Gift cards | Sell and accept gift cards | Square, Shopify POS | Later |
-| Birthday messages | Automatic greetings and offers on special days | Bizsolve idea | Later |
+| Birthday messages | Automatic greetings and offers on special days | Kirgasolve idea | Later |
 | Self sign-up link | Customers add their own details through a link | Vyapar | Later |
 | Reviews | Collect customer reviews and testimonials | QuickBooks | Later |
 
 ## 8. Payments and banking (12)
 
-At launch Bizsolve only records how each sale was paid. Taking or holding money comes later, because it needs a licensed payment partner such as Paystack or Flutterwave.
+At launch Kirgasolve only records how each sale was paid. Taking or holding money comes later, because it needs a licensed payment partner such as Paystack or Flutterwave.
 
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
@@ -195,7 +195,7 @@ At launch Bizsolve only records how each sale was paid. Taking or holding money 
 | Business QR code | A QR code customers scan to pay | Khatabook, Bumpa | Phase 2 |
 | Transfer confirmation | A dedicated account number per business, so staff see a transfer has truly arrived before releasing goods | Moniebook, Bumpa | Phase 2 |
 | Payment alerts on WhatsApp | Owner and staff get a WhatsApp message for each payment received | Bumpa | Phase 2 |
-| POS terminal link | Card terminal payments appear in Bizsolve by themselves | Moniebook | Later |
+| POS terminal link | Card terminal payments appear in Kirgasolve by themselves | Moniebook | Later |
 | Settlements and disputes | See payouts, refunds and disputed payments from the payment partner | Paystack | Later |
 | Bank balances | Link bank accounts and see balances in the app | Khatabook, Zoho Books | Later |
 | Bulk transfers | Pay many people at once, such as staff or suppliers | Prospa | Later |
@@ -213,25 +213,25 @@ Staff logins and sales per staff are already covered in groups 1 and 12, so none
 | Sales and commission | Sales per staff member and the commission earned | Loyverse, Moniebook, Shopify POS | Phase 2 |
 | Attendance | Staff clock in and out, with hours added up | Loyverse, Square | Phase 2 |
 | Simple payroll | Monthly salary with deductions and a payslip to share | QuickBooks, Wave | Phase 2 |
-| Salary advances | Record advances and take them off the next salary | Bizsolve idea | Phase 2 |
+| Salary advances | Record advances and take them off the next salary | Kirgasolve idea | Phase 2 |
 | Shift rota | Plan who works which days and hours | Square | Later |
-| PAYE and pension | Work out income tax and pension on salaries | Bizsolve idea | Later |
+| PAYE and pension | Work out income tax and pension on salaries | Kirgasolve idea | Later |
 | Leave | Track days off and leave balances | Odoo | Later |
 | Staff tasks | Give staff simple to-do items and see what is done | Zoho Books | Later |
 
 ## 10. Tax and compliance (8)
 
-The Nigeria Revenue Service plans e-invoicing for small taxpayers from 1 July 2027, so Bizsolve’s invoice records should be built ready for it now ([Fonoa summary](https://www.fonoa.com/resources/blog/nigeria-releases-phased-rollout-plan-for-e-invoicing)).
+The Nigeria Revenue Service plans e-invoicing for small taxpayers from 1 July 2027, so Kirgasolve’s invoice records should be built ready for it now ([Fonoa summary](https://www.fonoa.com/resources/blog/nigeria-releases-phased-rollout-plan-for-e-invoicing)).
 
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
-| TIN and CAC number | Show the business TIN and CAC number on invoices and receipts | Bizsolve idea | MVP |
+| TIN and CAC number | Show the business TIN and CAC number on invoices and receipts | Kirgasolve idea | MVP |
 | VAT settings | Turn VAT on or off, set prices with or without VAT | Zoho Books, Vyapar, Shopify POS | Phase 2 |
 | VAT summary | VAT collected on sales and paid on purchases for any period | Loyverse, Vyapar | Phase 2 |
-| Document vault | Store CAC papers, TIN, permits and levy receipts, with renewal reminders | Zoho Books, Bizsolve idea | Phase 2 |
-| NRS e-invoicing | Send invoices to the NRS system through an accredited provider | Bizsolve idea | Later |
-| Withholding tax | Track tax deducted by big customers on invoices | Bizsolve idea | Later |
-| Levies and permits | Track state and local government levies and when they fall due | Bizsolve idea | Later |
+| Document vault | Store CAC papers, TIN, permits and levy receipts, with renewal reminders | Zoho Books, Kirgasolve idea | Phase 2 |
+| NRS e-invoicing | Send invoices to the NRS system through an accredited provider | Kirgasolve idea | Later |
+| Withholding tax | Track tax deducted by big customers on invoices | Kirgasolve idea | Later |
+| Levies and permits | Track state and local government levies and when they fall due | Kirgasolve idea | Later |
 | Year-end pack | One download of the year’s records for the accountant or tax office | QuickBooks | Later |
 
 ## 11. Online selling and marketing (13)
@@ -241,7 +241,7 @@ Many Nigerian SMEs sell on WhatsApp first, so the one launch feature is a sharea
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
 | WhatsApp catalogue link | Share a link to products with photos and prices on WhatsApp status and chats | Vyapar, Catlog | MVP |
-| Online shop page | A simple shop page with its own Bizsolve link | Bumpa, Catlog, Vyapar, Square | Phase 2 |
+| Online shop page | A simple shop page with its own Kirgasolve link | Bumpa, Catlog, Vyapar, Square | Phase 2 |
 | Online orders | Orders from the shop page land in sales, with status updates sent to the buyer | Bumpa, Vyapar, Catlog | Phase 2 |
 | Online checkout | Buyers pay on the shop page by card, transfer or USSD | Bumpa, Catlog | Phase 2 |
 | Discount codes and sales | Codes and time-limited sales that end by themselves | Bumpa, Catlog | Phase 2 |
@@ -268,7 +268,7 @@ The owner should see the day’s position at a glance, so 9 reports are for laun
 | Stock report | Stock on hand, low items and a list to reorder | Vyapar, Shopify POS | MVP |
 | Expense breakdown | Spending by category | Vyapar | MVP |
 | Debtors and creditors | Who owes and is owed, and for how long | Vyapar, Wave | MVP |
-| Daily WhatsApp summary | A short message to the owner each night with the day’s figures | Bumpa, Bizsolve idea | MVP |
+| Daily WhatsApp summary | A short message to the owner each night with the day’s figures | Bumpa, Kirgasolve idea | MVP |
 | Peak hours | Busiest hours and days | Moniebook, Loyverse | Phase 2 |
 | Profit per product | Margin on each item and category | Vyapar, Square | Phase 2 |
 | Branch comparison | Sales, stock and staff side by side for each branch | Moniebook, Shopify POS | Phase 2 |
@@ -286,15 +286,15 @@ Three things decide whether a Katsina shop owner keeps using the app: Hausa, wor
 | Hausa and English | The whole app, receipts and messages in Hausa or English | Khatabook, Zoho Books | MVP |
 | Light, offline-first app | Android app that runs on low-cost phones and small data, plus a web version | Loyverse, Square, Zoho Books | MVP |
 | Naira and local formats | Naira amounts, Nigerian dates and phone numbers by default | Vyapar | MVP |
-| Loan-ready record | A clean summary of sales and profit that supports a loan application | Square, Prospa, Bizsolve idea | Phase 2 |
+| Loan-ready record | A clean summary of sales and profit that supports a loan application | Square, Prospa, Kirgasolve idea | Phase 2 |
 | Learning and grant updates | Short business lessons and news of grants and programmes | Bumpa | Phase 2 |
 | More languages | Yoruba, Igbo and Pidgin | Khatabook, Zoho Books | Later |
-| Voice input | Record a sale or expense by speaking, for owners who read little | Bizsolve idea | Later |
-| USSD or SMS fallback | Basic records from a feature phone | Bizsolve idea | Later |
+| Voice input | Record a sale or expense by speaking, for owners who read little | Kirgasolve idea | Later |
+| USSD or SMS fallback | Basic records from a feature phone | Kirgasolve idea | Later |
 | Restaurant mode | Tables, kitchen tickets, dine-in and takeaway | Loyverse | Later |
 | Appointments | Bookings for salons, clinics and other services | Odoo, Loyverse | Later |
 | Job costing | Cost and profit per job for tailors, printers and contractors | Zoho Books | Later |
-| Partner loan offers | Loans from partner lenders based on Bizsolve records | Square, Prospa | Later |
+| Partner loan offers | Loans from partner lenders based on Kirgasolve records | Square, Prospa | Later |
 | Business community | Owners share tips and ask questions | Bumpa | Later |
 
 ## Counts by group

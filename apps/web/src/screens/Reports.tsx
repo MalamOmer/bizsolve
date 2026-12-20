@@ -100,7 +100,7 @@ export function Reports() {
     const owed = [...(balances?.values() ?? [])].filter((v) => v > 0).reduce((a, b) => a + b, 0);
     const low = (items ?? []).filter((i) => (stock?.get(i.id) ?? 0) <= i.low_stock_at).map((i) => i.name);
     const text = dailySummaryText({
-      business: session?.business.name ?? 'Bizsolve',
+      business: session?.business.name ?? 'Kirgasolve',
       day: range.from,
       sales: pl.sales,
       count: s.count,

@@ -28,7 +28,7 @@ export function GettingStarted() {
     { done: data.items > 0, label: 'Add the things you sell', to: '/stock/new', hint: 'Or bring in a list from Excel on the Stock screen.' },
     { done: data.stocked > 0, label: 'Count what is on your shelf', to: '/stock', hint: 'Enter how many of each item you have now.' },
     { done: data.sales > 0, label: 'Record your first sale', to: '/sell', hint: 'Takes a few taps. Share the receipt on WhatsApp.' },
-    { done: data.customers > 0, label: 'Add a customer who owes you', to: '/debts', hint: 'Bizsolve remembers what each person owes.' },
+    { done: data.customers > 0, label: 'Add a customer who owes you', to: '/debts', hint: 'Kirgasolve remembers what each person owes.' },
     { done: data.expenses > 0, label: 'Record an expense', to: '/expenses/new', hint: 'Fuel, rent, transport. Your profit is only true with them.' },
   ];
   if (has('money')) steps.splice(4, 0, { done: false, label: 'Check your money accounts', to: '/money', hint: 'Cash box, bank and POS, with what is in each today.' });

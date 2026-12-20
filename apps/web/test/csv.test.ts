@@ -7,7 +7,7 @@ test('csv: quoted cells survive a round trip', () => {
   assert.deepEqual(parseCsv(toCsv(rows)), rows);
 });
 
-test('csv: product lists from other spreadsheets map to Bizsolve columns', () => {
+test('csv: product lists from other spreadsheets map to Kirgasolve columns', () => {
   const { rows, error } = readProducts('\uFEFFProduct Name,Barcode,Selling Price,Cost Price,Qty\r\nPeak Milk,6001,500,450,24\r\n,,,,\r\nIndomie,,"1,200",1000,\r\n');
   assert.equal(error, undefined);
   assert.equal(rows.length, 2);

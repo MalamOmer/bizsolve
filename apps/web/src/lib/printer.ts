@@ -127,7 +127,7 @@ export async function printBluetooth(doc: PrintDoc): Promise<void> {
         /* this printer does not use that service */
       }
     }
-    if (!target) throw new Error('This printer is not one Bizsolve can print to yet.');
+    if (!target) throw new Error('This printer is not one Kirgasolve can print to yet.');
     const data = encode(doc);
     for (let i = 0; i < data.length; i += 100) {
       const chunk = data.slice(i, i + 100);

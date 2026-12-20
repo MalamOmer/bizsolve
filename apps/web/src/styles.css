@@ -1,4 +1,4 @@
-/* Bizsolve design system. See docs/DESIGN.md. Phone first; at 1024px and wider the web layout adds a side menu. */
+/* Kirgasolve design system. See docs/DESIGN.md. Phone first; at 1024px and wider the web layout adds a side menu. */
 @font-face {
   font-family: 'Plus Jakarta Sans';
   font-style: normal;
@@ -328,7 +328,7 @@ h2.sub { margin-top: 0.9rem; }
 .danger-btn { border-color: var(--red); color: var(--red); }
 .check .link { padding: 0; display: inline; }
 
-/* Bizsolve team console: a wide desk screen, not part of a business's app. */
+/* Kirgasolve team console: a wide desk screen, not part of a business's app. */
 .admin { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
 .admin h1 { font-size: 1.4rem; margin: 0 0 16px; }
 .admin-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

@@ -5,8 +5,8 @@ import type { Db } from '../db.js';
 import { withTenant } from '../tenant.js';
 import { businessView } from './auth.js';
 
-/** Short names that would clash with pages of Bizsolve itself. */
-const RESERVED = new Set(['admin', 'api', 'shop', 'new', 'edit', 'help', 'login', 'bizsolve']);
+/** Short names that would clash with pages of Kirgasolve itself. */
+const RESERVED = new Set(['admin', 'api', 'shop', 'new', 'edit', 'help', 'login', 'bizsolve', 'kirgasolve']);
 
 /** Turns a business name into a link-friendly short name: "Al-Amin Stores" becomes "al-amin-stores". */
 export function slugify(name: string): string {
@@ -51,7 +51,7 @@ export async function shopRoutes(app: FastifyInstance, opts: { db: Db }) {
 
     let slug = parsed.data.slug ?? current.shop_slug ?? '';
     if (parsed.data.slug) {
-      if (RESERVED.has(slug)) return reply.code(400).send({ error: 'That name is kept for Bizsolve. Try another.' });
+      if (RESERVED.has(slug)) return reply.code(400).send({ error: 'That name is kept for Kirgasolve. Try another.' });
       if (await taken(slug, req.user.bid)) return reply.code(409).send({ error: 'Another business already uses that name. Try another.' });
     } else if (!slug) {
       // First time on: make a name from the business name, adding a few letters if it is already used.

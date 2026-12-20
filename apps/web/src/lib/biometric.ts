@@ -35,7 +35,7 @@ export async function bioEnroll(userId: string, name: string): Promise<boolean> 
     const cred = (await navigator.credentials.create({
       publicKey: {
         challenge: random(),
-        rp: { name: 'Bizsolve' },
+        rp: { name: 'Kirgasolve' },
         user: { id: new TextEncoder().encode(userId), name, displayName: name },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
