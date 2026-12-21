@@ -101,3 +101,14 @@ Free (₦0, 1 login, 50 products), BizBasic (₦3,000, 2 logins, 500 products), 
 Phone: Sign up, PIN login, Today, Sell, Checkout (split payment and discount), Receipt, Products, Product detail, Debt book, Customer, Expenses, Money and cash book, Reports and P&L, Invoices, Suppliers, Staff and roles, More, Your plan, Cashier Today, Locked feature, First day, Empty debt book.
 
 Web: Sign in, Today, Sell (product grid and cart), Products and stock, Customers and debts, Expenses, Money, Reports, Invoices and quotes, Suppliers and purchases, Staff and roles, Settings and Your plan.
+
+## Calmer dashboard (Dec 21)
+
+Malam found the Today screen noisy. Changes, taking the feel of Odoo's public pages (white space, few colours, flat cards) without copying anything:
+
+- One white summary card replaces the solid green block: sales today in ink, the change in plain words, how you were paid as a thin bar, then Profit, Sales, Spent and Money you have now in one row.
+- The setup guide shows only the next step; the full list folds away under "See all steps".
+- Items that need attention use a small coloured dot, not coloured icon tiles.
+- Week bars are grey, with today in green.
+- Phone quick actions are plain round icons. On phone the order is summary, actions, setup, attention, recent sales.
+- Across the app: stock counts and tags are grey unless low or empty, stat boxes inside cards are flat, section headings are a little smaller.

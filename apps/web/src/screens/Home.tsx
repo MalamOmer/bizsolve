@@ -25,7 +25,7 @@ function clock(ms: number): string {
 }
 
 /** The last few sales with what was bought and who bought it, newest first. */
-function useRecentSales(limit = 5) {
+function useRecentSales(limit = 4) {
   return useLiveQuery(async () => {
     const sales = liveSales(await db.sales.orderBy('created_at').reverse().limit(limit * 2).toArray()).slice(0, limit);
     const lines = sales.length ? await db.sale_items.where('sale_id').anyOf(sales.map((s) => s.id)).toArray() : [];
@@ -96,6 +96,10 @@ export function Home() {
   if (can('invoices') && has('invoices') && (overdue.length > 0 || remind > 0)) attention.push({ to: '/invoices', icon: 'file', tone: 'bad', title: overdue.length ? (overdue.length === 1 ? t('1 invoice overdue') : t('{n} invoices overdue', { n: overdue.length })) : remind === 1 ? t('1 invoice to remind today') : t('{n} invoices to remind today', { n: remind }), body: overdue.length ? t('{amount} not yet paid', { amount: naira(overdue.reduce((a, x) => a + x.balance, 0)) }) : t('A short WhatsApp reminder helps') });
 
   const max = Math.max(1, ...(week?.values ?? [0]));
+  const showMoney = can('money') && has('money');
+  const paid = today ? ([['Cash', today.byMethod.cash ?? 0], ['Transfer', today.byMethod.transfer ?? 0], ['POS', today.byMethod.pos ?? 0], ['USSD', today.byMethod.ussd ?? 0]] as [string, number][]).filter(([, v]) => v > 0) : [];
+  const paidTotal = paid.reduce((a, [, v]) => a + v, 0);
+  const trend = up === null ? null : up > 0 ? t('{n}% more than yesterday', { n: up }) : up < 0 ? t('{n}% less than yesterday', { n: Math.abs(up) }) : t('Same as yesterday');
 
   return (
     <Page
@@ -114,37 +118,42 @@ export function Home() {
     >
       <div className="today">
         {can('sell') && (
-          <section className="hero" aria-label="Today's sales">
-            <div className="hero-top">
-              <div>
-                <span className="hero-label">{t('Sales today')}</span>
-                <strong className="hero-money">{naira(today?.sales ?? 0)}</strong>
+          <section className="card summary" aria-label={t('Sales today')}>
+            <div className="summary-top">
+              <div className="summary-main">
+                <span className="summary-label">{t('Sales today')}</span>
+                <strong className="summary-money">{naira(today?.sales ?? 0)}</strong>
+                {trend && <span className={`summary-trend ${up !== null && up < 0 ? 'down' : ''}`}>{trend}</span>}
               </div>
-              {up !== null && (
-                <span className="hero-chip" title={t('Compared with yesterday')}>
-                  <Icon name={up >= 0 ? 'up' : 'dn'} size={14} />
-                  {Math.abs(up)}%
-                </span>
+              {paidTotal > 0 && (
+                <div className="summary-paid" aria-label={t('How you were paid today')}>
+                  <span className="summary-label">{t('How you were paid today')}</span>
+                  <div className="paid-bar" aria-hidden>
+                    {paid.map(([k, v]) => <span key={k} className={`paid-${k.toLowerCase()}`} style={{ width: `${(v / paidTotal) * 100}%` }} />)}
+                  </div>
+                  <ul className="paid-keys">
+                    {paid.map(([k, v]) => <li key={k}><i className={`paid-${k.toLowerCase()}`} aria-hidden />{k === 'POS' || k === 'USSD' ? k : t(k)}<strong>{naira(v)}</strong></li>)}
+                  </ul>
+                </div>
               )}
             </div>
-            <div className="hero-grid">
-              <div><span>{profitLabel}</span><strong>{profitValue}</strong></div>
-              <div><span>{t('Sales')}</span><strong>{today?.count ?? 0}</strong></div>
-              <div><span>{t('Spent')}</span><strong>{naira(today?.expenses ?? 0)}</strong></div>
-            </div>
+            <dl className="summary-stats">
+              <div><dt>{profitLabel}</dt><dd>{profitValue}</dd></div>
+              <div><dt>{t('Sales')}</dt><dd>{today?.count ?? 0}</dd></div>
+              <div><dt>{t('Spent')}</dt><dd>{naira(today?.expenses ?? 0)}</dd></div>
+              {showMoney && <div><dt><Link to="/money">{t('Money you have now')}</Link></dt><dd className={money < 0 ? 'bad' : ''}>{naira(money)}</dd></div>}
+            </dl>
           </section>
         )}
 
-        <section className="quick" aria-label="Quick actions">
+        <nav className="quick" aria-label="Quick actions">
           {actions.filter(([, , , ok]) => ok).map(([to, icon, label]) => (
-            <Link key={to} to={to}><span><Icon name={icon} size={24} /></span>{t(label)}</Link>
+            <Link key={to} to={to}><span><Icon name={icon} size={22} /></span>{t(label)}</Link>
           ))}
-        </section>
+        </nav>
 
         <div className="today-grid">
           <div className="today-main">
-            <GettingStarted />
-
             {can('sell') && week && (
               <section className="card week">
                 <div className="section-head"><h2>{t('This week')}</h2><span className="muted">{naira(week.values.reduce((a, b) => a + b, 0))}</span></div>
@@ -160,7 +169,7 @@ export function Home() {
             )}
 
             {can('sell') && (
-              <section>
+              <section className="recent">
                 <div className="section-head"><h2>{t('Recent sales')}</h2>{can('reports') && has('reports') && <Link to="/reports">{t('See all')}</Link>}</div>
                 {recent && recent.length > 0 ? (
                   <ul className="list card tight">
@@ -181,14 +190,16 @@ export function Home() {
           </div>
 
           <div className="today-side">
+            <GettingStarted />
+
             {attention.length > 0 && (
-              <section>
+              <section className="attention-wrap">
                 <div className="section-head"><h2>{t('Needs your attention')}</h2></div>
                 <ul className="list card tight attention">
                   {attention.map((a) => (
                     <li key={a.to}>
                       <Link to={a.to}>
-                        <span className={`tint ${a.tone}`}><Icon name={a.icon} size={20} /></span>
+                        <span className={`dot ${a.tone}`} aria-hidden />
                         <span className="stack grow"><strong>{a.title}</strong><small className="muted">{a.body}</small></span>
                         <Icon name="chev" size={18} />
                       </Link>
@@ -197,26 +208,6 @@ export function Home() {
                 </ul>
               </section>
             )}
-
-            {can('money') && has('money') && (
-              <Link to="/money" className="card money-now">
-                <span className="tint ok"><Icon name="bank" size={20} /></span>
-                <span className="stack grow"><small className="muted">{t('Money you have now')}</small><strong className={money < 0 ? 'bad' : ''}>{naira(money)}</strong></span>
-                <Icon name="chev" size={18} />
-              </Link>
-            )}
-
-            {can('sell') && today && (today.byMethod.cash || today.byMethod.transfer || today.byMethod.pos || today.byMethod.ussd) ? (
-              <section className="card">
-                <h2>{t('How you were paid today')}</h2>
-                <ul className="list">
-                  <li><div className="line"><span>{t('Cash')}</span><strong>{naira(today.byMethod.cash ?? 0)}</strong></div></li>
-                  <li><div className="line"><span>{t('Transfer')}</span><strong>{naira(today.byMethod.transfer ?? 0)}</strong></div></li>
-                  <li><div className="line"><span>POS</span><strong>{naira(today.byMethod.pos ?? 0)}</strong></div></li>
-                  {today.byMethod.ussd ? <li><div className="line"><span>USSD</span><strong>{naira(today.byMethod.ussd)}</strong></div></li> : null}
-                </ul>
-              </section>
-            ) : null}
           </div>
         </div>
       </div>

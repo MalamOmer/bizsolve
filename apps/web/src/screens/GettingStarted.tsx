@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, setMeta } from '../lib/db';
 import { can, has, loadSession } from '../lib/session';
 import { t } from '../lib/i18n';
+import { Icon } from '../components';
 
 interface Step { done: boolean; label: string; to: string; hint: string }
 
@@ -36,28 +37,32 @@ export function GettingStarted() {
   if (left.length === 0) return null;
   const done = steps.length - left.length;
 
+  const next = left[0]!;
+
   return (
     <section className="card setup">
-      <div className="line">
+      <div className="setup-head">
         <h2>{t('Set up your shop')}</h2>
-        <span className="muted">{done} of {steps.length}</span>
+        <span className="muted">{t('{done} of {total} done', { done, total: steps.length })}</span>
       </div>
       <div className="setup-bar" aria-hidden><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
-      <ol className="setup-steps">
-        {steps.map((s) => (
-          <li key={s.label} className={s.done ? 'done' : ''}>
-            {s.done ? (
-              <span>{s.label}</span>
-            ) : (
-              <Link to={s.to}>
-                <span>{s.label}<small className="muted">{s.hint}</small></span>
-                <span aria-hidden>›</span>
-              </Link>
-            )}
-          </li>
-        ))}
-      </ol>
+      <Link to={next.to} className="setup-next">
+        <span className="stack grow"><strong>{t(next.label)}</strong><small className="muted">{t(next.hint)}</small></span>
+        <Icon name="chev" size={18} />
+      </Link>
+      <div className="setup-foot">
+      <details className="setup-all">
+        <summary>{t('See all steps')}</summary>
+        <ol className="setup-steps">
+          {steps.map((s) => (
+            <li key={s.label} className={s.done ? 'done' : ''}>
+              {s.done ? <span>{t(s.label)}</span> : <Link to={s.to}>{t(s.label)}</Link>}
+            </li>
+          ))}
+        </ol>
+      </details>
       <button className="link small" onClick={() => setMeta('setup_hidden', true)}>{t('Hide this')}</button>
+      </div>
     </section>
   );
 }
