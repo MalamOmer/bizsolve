@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMoneyAccounts, usePendingCount } from './lib/queries';
 import { syncNow } from './lib/sync';
 import { kindsFor } from './lib/ledger';
@@ -116,13 +116,22 @@ export function SyncButton() {
   );
 }
 
-export function Page({ title, caption, back, action, children, wide }: { title: string; caption?: string; back?: boolean; action?: ReactNode; children: ReactNode; wide?: boolean }) {
+/** Pages the side menu opens. On a computer their back button is hidden, because the menu is always there. */
+const MENU_PAGES = ['/', '/sell', '/stock', '/debts', '/expenses', '/money', '/reports', '/invoices', '/suppliers', '/staff', '/more'];
+
+/**
+ * One page. Every page shares the same width and edges on a computer.
+ * layout 'narrow' keeps a reading column (alerts, settings), 'columns' flows cards into two columns (reports).
+ */
+export function Page({ title, caption, back, action, children, wide, layout }: { title: string; caption?: string; back?: boolean; action?: ReactNode; children: ReactNode; wide?: boolean; layout?: 'narrow' | 'columns' }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const menuPage = MENU_PAGES.includes(pathname);
   return (
-    <div className={`page ${wide ? 'wide' : ''}`}>
+    <div className={['page', wide ? 'wide' : '', layout ?? ''].filter(Boolean).join(' ')}>
       <header className="pagehead">
         {back && (
-          <button className="head-btn" onClick={() => navigate(-1)} aria-label={t('Back')}>
+          <button className={`head-btn${menuPage ? ' menu-back' : ''}`} onClick={() => navigate(-1)} aria-label={t('Back')}>
             <Icon name="back" size={20} />
           </button>
         )}

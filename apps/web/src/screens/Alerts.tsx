@@ -80,7 +80,7 @@ export function Alerts() {
   }, [alerts, seen]);
 
   return (
-    <Page title="Alerts" back>
+    <Page title="Alerts" back layout="narrow">
       {!alerts ? null : alerts.length === 0 ? (
         <Empty>{t('Nothing needs you right now. Low stock, unpaid invoices and old debts show here.')}</Empty>
       ) : (

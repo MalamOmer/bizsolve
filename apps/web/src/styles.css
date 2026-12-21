@@ -102,19 +102,25 @@ input[type='checkbox'], input[type='radio'] { width: 20px; min-height: 20px; hei
   .plancard:hover { color: var(--white); }
   .plancard small { font-size: 12px; color: #b9c7c0; }
   .plancard strong { font-family: var(--head); font-size: 16px; }
-  .page { max-width: 960px; padding: 0 0 48px; margin: 0; }
-  .page.wide { max-width: none; }
-  .pagehead { padding: 28px 32px 16px; background: var(--paper); backdrop-filter: none; }
+  /* The side menu's white and its edge run the full height of long pages */
+  .shell { background: linear-gradient(90deg, var(--white) 0 247px, var(--line) 247px 248px, var(--paper) 248px); }
+  .sidebar { border-right: none; background: transparent; }
+  /* One page width for every page, centred in the space beside the menu */
+  .page, .page.wide { width: 100%; max-width: 1200px; padding: 0 0 48px; margin: 0 auto; }
+  .pagehead { padding: 32px 40px 20px; background: var(--paper); backdrop-filter: none; }
   .pagehead h1 { font-size: 28px; }
-  .content { padding: 4px 32px 32px; gap: 16px; }
+  .content { padding: 0 40px 40px; gap: 20px; }
+  /* The menu is always on screen, so its own pages need no back button */
+  .menu-back { display: none; }
 }
 /* Tablets and small laptops: a narrower side menu leaves room for the page */
 @media (min-width: 768px) and (max-width: 1099px) {
   .shell { grid-template-columns: 216px minmax(0, 1fr); }
   .sidebar { padding: 18px 10px; }
-  .pagehead { padding: 22px 24px 14px; }
+  .shell { background: linear-gradient(90deg, var(--white) 0 215px, var(--line) 215px 216px, var(--paper) 216px); }
+  .pagehead { padding: 24px 24px 16px; }
   .pagehead h1 { font-size: 24px; }
-  .content { padding: 4px 24px 24px; }
+  .content { padding: 0 24px 32px; }
 }
 
 /* Cards and forms */
@@ -382,9 +388,7 @@ h2.sub { margin-top: 0.9rem; }
 .bell { position: relative; color: inherit; }
 .bell-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 999px; background: #C0392B; color: #fff; font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
 .alerts { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
-.alert a { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 14px; color: inherit; text-decoration: none; }
-.alert.warn a { border-left-color: var(--amber); }
-.alert.bad a { border-left-color: #C0392B; }
+.alert a { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; color: inherit; text-decoration: none; }
 .alert .badge { align-self: flex-start; }
 .grow { flex: 1; margin: 0; }
 
@@ -471,11 +475,6 @@ h2.sub { margin-top: 0.9rem; }
 .receipt .doc-head h2 { font-family: var(--head); }
 @media (min-width: 768px) { .receipt { max-width: 420px; } }
 
-/* Lists of people and products read better a little wider apart on a computer */
-@media (min-width: 768px) {
-  .grid2 { max-width: 640px; }
-  .content > .btn.block, .content > .btn.big { max-width: 420px; }
-}
 
 /* Sell: products on the left and the basket on the right on a computer */
 .sell, .sell-pick, .sell-cart { display: flex; flex-direction: column; gap: 14px; }
@@ -541,3 +540,46 @@ h2.sub { margin-top: 0.9rem; }
 /* Receipt sending */
 .send-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .send-row .btn { flex: 1 1 auto; }
+
+/* Space between a card's text and the field or button under it */
+.card:not(.form) > * + .field, .card:not(.form) > p + .btn { margin-top: 14px; }
+
+/* Alerts: a small coloured dot says how urgent, the card stays calm */
+.alerts { margin: 0; gap: 10px; }
+.alert a { position: relative; border-left: 1px solid var(--line); padding: 14px 16px 14px 36px; gap: 4px; }
+.alert a::before { content: ''; position: absolute; left: 16px; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.alert.warn a::before { background: var(--amber); }
+.alert.bad a::before { background: var(--red); }
+.alert a:hover { border-color: var(--green); }
+.alert strong { font-family: var(--head); }
+
+/* Computer pages share one grid: the same edges for headers, cards, stats and lists */
+@media (min-width: 768px) {
+  /* Forms and reading pages keep a comfortable column on the same left edge */
+  .content > form, .content > .card.form, .page.narrow .content > * { width: 100%; max-width: 720px; }
+  /* Main buttons are as wide as their words, not the whole page */
+  .content > .btn.block, .content > .btn.big, .content form > .btn.block, .content form > .btn.big,
+  .card.form > .btn.block, .card.form > .btn.big, .card > .btn.block { align-self: flex-start; width: auto; min-width: 220px; }
+  .card > .btn.block { display: inline-flex; }
+  /* A set of action buttons lines up in one row across the page */
+  .content > .grid2 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .catalogue .row > .btn { flex: 0 0 auto; }
+  .card { padding: 20px; }
+  .card.tight, .list.card { padding: 0 20px; }
+  .card > h2:first-child { margin-bottom: 12px; }
+}
+/* Reports: the summary across the top, the other cards in two columns */
+@media (min-width: 1180px) {
+  .page.columns .content { display: block; columns: 2; column-gap: 20px; }
+  .page.columns .content > * { break-inside: avoid; margin: 0 0 20px; }
+  .page.columns .content > :nth-child(-n+2) { column-span: all; }
+}
+@media (min-width: 768px) {
+  .catalogue .stack > :not(.row) { max-width: 72ch; }
+  .content > .link.center, .content > p.center { text-align: left; }
+}
+/* A one-line link shown as a card, such as what you owe suppliers on the debt book */
+a.line.wide.card { background: var(--white); border: 1px solid var(--line); padding: 14px 16px; }
+a.line.wide.card:hover { border-color: var(--green); }
+@media (min-width: 768px) { a.line.wide.card { padding: 16px 20px; } }
+@media (min-width: 768px) { .card > .row > .btn { flex: 0 0 auto; min-width: 160px; } }

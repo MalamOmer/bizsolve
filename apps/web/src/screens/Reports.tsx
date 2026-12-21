@@ -119,7 +119,7 @@ export function Reports() {
   }
 
   return (
-    <Page title="Reports" back action={<button className="btn small no-print" onClick={() => window.print()}>{t('Print')}</button>}>
+    <Page title="Reports" back layout="columns" action={<button className="btn small no-print" onClick={() => window.print()}>{t('Print')}</button>}>
       <div className="no-print">
         <Choice<Tab>
           value={tab}
