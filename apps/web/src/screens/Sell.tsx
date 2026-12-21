@@ -99,6 +99,9 @@ export function Sell() {
     return (items ?? []).filter((i) => i.name.toLowerCase().includes(q) || (i.code ?? '').toLowerCase() === q);
   }, [items, search, sold]);
 
+  const inBasket = useMemo(() => new Map(lines.filter((l) => l.item_id).map((l) => [l.item_id!, l.qty])), [lines]);
+  const basketCount = lines.reduce((a, l) => a + l.qty, 0);
+
   function add(item: Item) {
     setLines((ls) => {
       const found = ls.find((l) => l.item_id === item.id);
@@ -110,7 +113,9 @@ export function Sell() {
 
   /** A scanned or typed code adds its item straight to the basket. */
   function addByCode(code: string) {
-    const item = (items ?? []).find((i) => i.code && i.code === code.trim());
+    // A barcode or item code first; otherwise Enter adds the only product whose name matches.
+    const item = (items ?? []).find((i) => i.code && i.code === code.trim())
+      ?? (code.trim() && shown.length === 1 ? shown[0] : undefined);
     if (item) {
       add(item);
       setSearch('');
@@ -173,29 +178,36 @@ export function Sell() {
       <div className="sell">
       <div className="sell-pick">
       <div className="row search-row">
-        <input className="search" placeholder={t('Search by name or code…')} value={search} onChange={(e) => setSearch(e.target.value)}
+        <input className="search" type="search" aria-label={t('Search products by name')} placeholder={t('Search products by name')} value={search} onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') addByCode(search); }} />
         {has('barcode') && <ScanButton onCode={addByCode} />}
       </div>
-      {items && items.length === 0 && <Empty>{t('No items yet. Use "Quick sale" below or add items in Stock.')}</Empty>}
+      {items && items.length > 0 && <p className="muted sell-hint">{t('Tap + on a product to add it. Tap again to add one more.')}</p>}
+      {search.trim() !== '' && shown.length === 0 && <p className="muted">{t('No product called "{q}". Use "Add an item not in your list" below.', { q: search.trim() })}</p>}
+      {items && items.length === 0 && <Empty>{t('No items yet. Use "Add an item not in your list" below, or add items in Stock.')}</Empty>}
       <div className="tiles">
         {shown.map((i) => {
           const left = stock?.get(i.id) ?? 0;
           return (
-            <button key={i.id} className="tile" onClick={() => add(i)}>
+            <button key={i.id} type="button" className={inBasket.has(i.id) ? 'tile in' : 'tile'} onClick={() => add(i)}
+              aria-label={t('Add {name}, {price}', { name: i.name, price: naira(i.sell_price) }) + (inBasket.has(i.id) ? `, ${t('{n} in basket', { n: inBasket.get(i.id)! })}` : '')}>
               {i.photo && <img src={i.photo} alt="" className="tile-photo" />}
               <span className="tile-name">{i.name}</span>
               <strong>{naira(i.sell_price)}</strong>
               <small className={left <= i.low_stock_at ? 'warn' : 'muted'}>
                 {t('{n} {unit} left', { n: left, unit: i.unit })}
               </small>
+              <span className="tile-add" aria-hidden="true">
+                {inBasket.has(i.id) ? <span className="tile-count">{inBasket.get(i.id)}</span> : null}
+                <span className="tile-plus"><Icon name="plus" size={18} /></span>
+              </span>
             </button>
           );
         })}
       </div>
 
       <details className="card">
-        <summary>{t('Quick sale (item not in stock list)')}</summary>
+        <summary>{t('Add an item not in your list')}</summary>
         <div className="row">
           <input placeholder={t('What was sold')} value={quick.name} onChange={(e) => setQuick({ ...quick, name: e.target.value })} />
           <input placeholder={t('₦ Amount')} inputMode="decimal" value={quick.amount} onChange={(e) => setQuick({ ...quick, amount: e.target.value })} />
@@ -206,7 +218,7 @@ export function Sell() {
       </div>
       <div className="sell-cart">
       {lines.length > 0 && (
-        <section className="card">
+        <section className="card" id="basket">
           <h2>{t('Basket')}</h2>
           <ul className="list">
             {lines.map((l) => (
@@ -333,6 +345,12 @@ export function Sell() {
       )}
       </div>
       </div>
+      {lines.length > 0 && (
+        <div className="basket-bar">
+          <span>{t('{n} in basket', { n: basketCount })} <strong>{naira(total)}</strong></span>
+          <button type="button" className="btn primary" onClick={() => document.getElementById('basket')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{t('See basket')}</button>
+        </div>
+      )}
     </Page>
   );
 }

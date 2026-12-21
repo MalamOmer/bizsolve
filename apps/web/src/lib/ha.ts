@@ -135,9 +135,16 @@ export const HA: Record<string, string> = {
 
   // Sell
   "Search by name or code…": "Nemo da suna ko lamba…",
-  "No items yet. Use \"Quick sale\" below or add items in Stock.": "Babu kaya tukuna. Yi amfani da \"Ciniki da sauri\" a ƙasa, ko ku ƙara kaya a Kaya.",
+  "No items yet. Use \"Add an item not in your list\" below, or add items in Stock.": "Babu kaya tukuna. Yi amfani da \"Ƙara kayan da ba ya cikin jerinku\" a ƙasa, ko ku ƙara kaya a Kaya.",
   "{n} {unit} left": "{n} {unit} ya rage",
   "Quick sale (item not in stock list)": "Ciniki da sauri (kayan da ba sa cikin jerin kaya)",
+  "Add an item not in your list": "Ƙara kayan da ba ya cikin jerinku",
+  "Search products by name": "Nemo kaya da suna",
+  "Tap + on a product to add it. Tap again to add one more.": "Taɓa + a kan kaya don ƙara shi. Sake taɓawa don ƙara ɗaya.",
+  "No product called \"{q}\". Use \"Add an item not in your list\" below.": "Babu kaya mai suna \"{q}\". Yi amfani da \"Ƙara kayan da ba ya cikin jerinku\" a ƙasa.",
+  "Add {name}, {price}": "Ƙara {name}, {price}",
+  "{n} in basket": "{n} a kwando",
+  "See basket": "Duba kwando",
   "What was sold": "Abin da aka sayar",
   "₦ Amount": "₦ Adadi",
   "Add": "Ƙara",
