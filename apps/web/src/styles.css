@@ -486,6 +486,7 @@ h2.sub { margin-top: 0.9rem; }
 .shop-order { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--white); border-top: 1px solid var(--line); }
 .shop-order .btn { max-width: 528px; margin: 0 auto; }
 .shop-foot { font-size: 13px; }
+.made-mark { display: inline-block; vertical-align: -3px; margin-right: 6px; border-radius: 4px; }
 
 /* Product photos */
 .thumb-sm, .thumb-md { flex: none; object-fit: cover; background: var(--paper); border: 1px solid var(--line); color: var(--muted); display: grid; place-items: center; }

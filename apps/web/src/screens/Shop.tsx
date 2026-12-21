@@ -83,7 +83,7 @@ export function ShopPage({ slug }: { slug: string }) {
           ))}
         </ul>
       )}
-      <p className="muted center shop-foot">Prices from {shop.name}. Made with Kirgasolve.</p>
+      <p className="muted center shop-foot">Prices from {shop.name}. <img src="/favicon.svg" alt="" width={16} height={16} className="made-mark" />Made with Kirgasolve.</p>
       {count > 0 && (
         <div className="shop-order">
           <a className="btn primary big block" href={order} target="_blank" rel="noreferrer">
