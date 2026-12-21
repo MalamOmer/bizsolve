@@ -1,4 +1,4 @@
-<p align="center"><img src="brand/bizsolve-logo.svg" alt="Kirgasolve" width="320"></p>
+<p align="center"><img src="brand/kirgasolve-logo.svg" alt="Kirgasolve" width="320"></p>
 
 # Kirgasolve
 

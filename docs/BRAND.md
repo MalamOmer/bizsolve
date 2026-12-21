@@ -1,75 +1,123 @@
-# Bizsolve brand identity
+# Kirgasolve brand guide
 
-![Brand sheet](../brand/bizsolve-brand-sheet.png)
+![Kirgasolve logo: full colour, reverse on green, one colour, and the app icon at several sizes](../brand/kirgasolve-brand-sheet.png)
 
-## The idea
+Kirgasolve's logo is a lowercase k with an amber counting bead, on Naira Green, beside the wordmark "kirgasolve". Kirga is Hausa for count: the app helps a shop owner count sales, stock, money and debts, and the bead says that in one shape. Colours, fonts and spacing are the ones the app already uses, so only the name and the mark are new.
 
-**Bizsolve: your shop, sorted.**
+## Logo
 
-The mark is a shop receipt with a tick. The receipt stands for the records a business keeps every day. The tick says the work is done and the numbers are right. It reads clearly at small sizes, on a cracked phone screen or printed on a black and white flyer.
+| Part | What it is | Use it for |
+|---|---|---|
+| Mark | White k with an amber bead on a green rounded square | App icon, browser tab, home screen, profile pictures, small spaces |
+| Wordmark | "kirgasolve" in Plus Jakarta Sans ExtraBold, "kirga" in Ink, "solve" in Naira Green | Headers, documents, anywhere the mark is already nearby |
+| Lockup | Mark on the left, wordmark on the right | Sign in screen, web sidebar, website, flyers, slides |
 
-The name is written in lowercase in the logo, **biz** in ink and **solve** in green, so the two parts of the name are easy to read. In sentences, write it as **Bizsolve**, one word, capital B.
+### Versions
 
-## Personality
+| Version | Colours | Use on |
+|---|---|---|
+| Full colour | Green tile, white k, amber bead; Ink and green words | White, Paper (#F7F8F5) or Cream backgrounds |
+| Reverse | Deep green tile, white k, amber bead; white and amber words | Naira Green or other dark backgrounds |
+| One colour | Ink tile, white k and bead; Ink words | Black and white printing, receipt printers, stamps |
+| App icon | Full bleed green square with the k and bead centred | Android and iPhone home screens; the phone rounds the corners itself |
 
-| We are | We are not |
-|---|---|
-| Plain spoken, like a trusted shop assistant | Corporate or full of finance jargon |
-| Warm and respectful to the market woman and the pharmacist alike | Childish or cartoonish |
-| Confident about money | Flashy or get rich quick |
-| Nigerian in tone and examples | A foreign app translated badly |
+### Space and size
 
-Sample lines: "Your shop, sorted." "Know your profit every day." "Who owes you? Bizsolve remembers." "Works even when network no dey."
+- Leave clear space around the logo at least as wide as the k's upright stroke (about one ninth of the tile).
+- Smallest sizes: the mark at 16 px (browser tab), the lockup at 96 px wide on screen or 25 mm wide in print. Below that, use the mark alone.
+- On a photo, put the logo on a calm part of the picture, or use the reverse version on a solid green panel.
+
+### Do not
+
+- Change the colours or swap the bead for another colour.
+- Stretch, squash, rotate, outline or add a shadow to the logo.
+- Retype the wordmark in another font, or write it with a capital K inside the logo.
+- Separate the bead from the k, or move it.
+- Put the full colour logo on Naira Green; use the reverse version there.
+
+## Name
+
+- In sentences, write Kirgasolve as one word with a capital K: "Kirgasolve keeps your records on your phone."
+- The all lowercase "kirgasolve" appears only inside the logo.
+- Never "Kirga Solve" or "KirgaSolve". In Hausa text the name stays the same.
+- Plan names stay as they are: Free, BizBasic, BizSuper, BizPremium.
 
 ## Colours
 
-| Name | Hex | Use |
-|---|---|---|
-| Naira Green | `#0B6E4F` | Main colour, buttons, app bar, the word "solve" |
-| Deep Green | `#08523B` | Pressed buttons, the mark on green backgrounds |
-| Sunrise Amber | `#F4A300` | The tick, highlights, warnings that need attention |
-| Ink | `#14231C` | Text, the word "biz" |
-| Cream | `#FFF8EC` | Page backgrounds |
-| Mint | `#E3F1EA` | Soft fills, selected options |
-| Alert Red | `#C0392B` | Losses and errors only |
+Green means money in and done, amber means look at this soon, red means late or out.
 
-Green on cream and ink on cream both pass WCAG AA contrast for text. Do not put amber text on cream or white, it is hard to read; use amber for shapes and fills.
+| Name | Hex | Where it goes |
+|---|---|---|
+| Naira Green | `#0B6E4F` | Logo tile, main buttons, links, active menu, hero cards |
+| Deep Green | `#08523B` | Reverse logo tile, hover, text on Mint |
+| Sunrise Amber | `#F4A300` | The bead, alert dots, ticks. Shapes only, never text |
+| Ink | `#14231C` | "kirga" in the wordmark, main text |
+| Mint | `#E3F1EA` | Soft panels, active menu pill, icon tiles |
+| Paper | `#F7F8F5` | App background |
+| Cream | `#FFF8EC` | Welcome screen and receipts |
+| Amber Soft | `#FDF1D6` | Low stock and due soon, with text `#7A4F00` |
+| Red | `#C0392B` | Delete and cancel actions |
+| Red Soft | `#FBEAE8` | Overdue and out of stock, with text `#A1301F` |
 
 ## Type
 
-| Use | Typeface |
+| Font | Weight | Use |
+|---|---|---|
+| Plus Jakarta Sans | ExtraBold 800 | Wordmark, money amounts, big numbers |
+| Plus Jakarta Sans | Bold 700 | Page and section titles |
+| Roboto (the phone's own font) | Regular 400, Medium 500 | Body text, buttons, labels |
+| Roboto Mono | Regular 400 | Printed and shared receipts |
+
+The app loads only Plus Jakarta Sans and uses the phone's own font for the rest, so it stays light on cheap phones. The wordmark letters in the logo files are shapes, so the logo looks the same without the font.
+
+## Voice
+
+Kirgasolve talks like a trusted shop assistant who is good with numbers: short, plain and respectful, in English or Hausa.
+
+| Say | Not |
 |---|---|
-| Logo, headings on marketing materials | **Plus Jakarta Sans ExtraBold** (free, Open Font License, on Google Fonts) |
-| Body text on marketing materials | Plus Jakarta Sans Regular or Medium |
-| Inside the app | The phone's own system font (Roboto on Android). No font downloads, which saves data. |
+| They owe you ₦12,500 | Accounts receivable: ₦12,500 |
+| 3 items are running low | Inventory threshold alert triggered |
+| Saved. Your records are safe on this phone | Transaction committed successfully! |
+| Musa paid ₦5,000. He still owes ₦2,000 | Payment posted to customer ledger |
+
+- Use the words a shop owner uses: sell, stock, money, owe, profit.
+- One idea per sentence. Numbers first when the number is the news.
+- Warm, never loud: no hype words, no exclamation marks in the app.
+- Hausa is written for people who read it every day, not translated word for word. A native speaker checks it before launch.
+
+## Where the brand shows
+
+| Place | What shows | File |
+|---|---|---|
+| Browser tab and bookmarks | Mark | `apps/web/public/favicon.svg`, `favicon-32.png` |
+| Phone home screen | Mark, and a full bleed icon Android can mask | `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` |
+| iPhone home screen | Full bleed icon | `apple-touch-icon.png` (180 px) |
+| Opening screen from the home screen | App icon on Paper, name underneath (built by the phone from the manifest) | `vite.config.ts` |
+| Sign in, lock screen and web sidebar | Full colour lockup | `logo.svg` |
+| Online invoices and the shop catalogue | The shop's own logo first; "Made with Kirgasolve" with the small mark at the foot | `favicon.svg` |
+| Phone notifications | App icon | `icon-192.png` |
 
 ## Logo files
 
-| File | Use |
+All files are in the [brand](../brand) folder.
+
+| File | What it is |
 |---|---|
-| `bizsolve-logo.svg` / `bizsolve-logo-1600.png` | Main logo on light backgrounds |
-| `bizsolve-logo-reverse.svg` / `bizsolve-logo-reverse-1600.png` | On Naira Green backgrounds |
-| `bizsolve-logo-mono.svg` / `bizsolve-logo-mono-1600.png` | One colour printing, stamps, receipts |
-| `bizsolve-mark.svg` / `bizsolve-mark-512.png` | Square mark for social media profile pictures and favicons |
-| `app-icon.svg` / `app-icon-512.png` | Android home screen icon (full bleed, safe for round masks) |
-| `bizsolve-brand-sheet.png` | One page summary to share with designers |
-
-The wordmark letters are converted to shapes, so the logo looks the same on every device without the font installed.
-
-## Using the logo
-
-- Leave clear space around the logo at least the height of the letter "b" on every side.
-- Smallest size: 24 px tall on screens, 10 mm wide in print. Below that, use the mark alone.
-- Do not stretch, rotate, recolour, add shadows or outline the logo.
-- Do not put the main logo on busy photos. Use the reverse logo on a green panel instead.
-- Do not change the tick to another symbol or colour.
+| `kirgasolve-logo.svg` / `-1600.png` | Full colour lockup |
+| `kirgasolve-logo-reverse.svg`, `kirgasolve-logo-reverse-on-green.svg` / `-1600.png` | Reverse lockup for dark backgrounds |
+| `kirgasolve-logo-mono.svg` / `-1600.png` | One colour lockup |
+| `kirgasolve-mark.svg` / `-512.png`, `-reverse.svg`, `-mono.svg` | Mark alone |
+| `kirgasolve-wordmark.svg` | Wordmark alone |
+| `app-icon.svg` / `-512.png` | Full bleed app icon |
+| `kirgasolve-brand-sheet.png` | One picture of all of the above |
 
 ## Regenerating the files
 
-The logo is drawn in code in `source/make-brand.mjs`, so it can be changed and rebuilt:
+The logo is drawn in code in `brand/source`, so every size comes from one source:
 
 ```
 mkdir brand-tools && cd brand-tools
 npm init -y && npm install opentype.js @fontsource/plus-jakarta-sans @resvg/resvg-js
-cp ../brand/source/make-brand.mjs . && node make-brand.mjs ../brand ../apps/web/public
+cp ../brand/source/*.mjs . && node final.mjs ../brand ../apps/web/public
 ```
