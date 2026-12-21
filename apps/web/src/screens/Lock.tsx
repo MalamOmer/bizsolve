@@ -16,6 +16,17 @@ export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlo
   // Offer the fingerprint straight away where the browser allows it; the button stays as a fallback.
   useEffect(() => { if (bio) void finger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // On a computer the PIN can be typed on the keyboard as well as tapped.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) void press(e.key);
+      else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1));
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function press(d: string) {
     const next = (pin + d).slice(0, 4);
     setPin(next);

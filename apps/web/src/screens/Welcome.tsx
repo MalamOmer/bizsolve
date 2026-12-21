@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { db, getMeta, setMeta } from '../lib/db';
 import { hashPin, saveSession, type Session } from '../lib/session';
-import { Choice, Field } from '../components';
+import { Choice, Field, Icon } from '../components';
 import { PrivacyNotice } from './Privacy';
 import { getLang, LANGS, setLang, t } from '../lib/i18n';
 
@@ -88,13 +88,23 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
 
   return (
     <div className="welcome">
-      <img src="/logo.svg" alt="Kirgasolve" className="welcome-logo" />
+      <div className="welcome-side">
+        <img src="/logo.svg" alt="Kirgasolve" className="welcome-logo" />
+        <h1 className="welcome-head">{t('Run your shop from one simple app')}</h1>
+        <p className="tagline">{t('Sales, stock, debts and profit in one simple app. Works without network.')}</p>
+        <ul className="welcome-points">
+          <li><Icon name="check" size={18} />{t('Record a sale in seconds and share the receipt.')}</li>
+          <li><Icon name="check" size={18} />{t('Know what is on your shelf and what is running low.')}</li>
+          <li><Icon name="check" size={18} />{t('Keep your debt book and remind customers to pay.')}</li>
+          <li><Icon name="check" size={18} />{t('See your profit every day, on your phone or computer.')}</li>
+        </ul>
+      </div>
+      <div className="welcome-main">
       <div className="lang-pick" role="group" aria-label={t('Language')}>
         {LANGS.map(([l, name]) => (
           <button type="button" key={l} className={l === getLang() ? 'on' : ''} onClick={() => l !== getLang() && setLang(l)}>{name}</button>
         ))}
       </div>
-      <p className="tagline">{t('Sales, stock, debts and profit in one simple app. Works without network.')}</p>
       <Choice value={mode === 'reset' ? 'login' : mode} options={[['register', 'New account'], ['login', 'I have an account']]} onChange={switchMode} />
       <form onSubmit={submit} className="card form">
         {mode === 'register' && (
@@ -160,6 +170,7 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
         </button>
         <small className="muted">{t('You need network once to set up. After that Kirgasolve works without network.')}</small>
       </form>
+      </div>
     </div>
   );
 }

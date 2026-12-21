@@ -493,4 +493,11 @@ export const HA: Record<string, string> = {
   "Text me the day's summary at 8 PM": "Aiko mini taƙaitaccen bayanin rana ta saƙon tes da ƙarfe 8 na dare",
   "{used} of {limit} texts used this month.": "An yi amfani da saƙon tes {used} cikin {limit} a wannan wata.",
   "On. You get a morning note and the day's summary at 8 PM on this phone, even when Kirgasolve is closed, and each alert once while it is open.": "A kunne. Za ku sami saƙon safe da taƙaitaccen bayanin rana da ƙarfe 8 na dare a wannan wayar, ko da Kirgasolve a rufe yake, da kowane faɗakarwa sau ɗaya idan yana buɗe.",
+  "1 invoice overdue": "Takardar kuɗi 1 ta wuce lokaci",
+  "1 invoice to remind today": "Takardar kuɗi 1 da za a tuna yau",
+  "Run your shop from one simple app": "Gudanar da shagonka da manhaja guda mai sauƙi",
+  "Record a sale in seconds and share the receipt.": "Rubuta ciniki cikin daƙiƙa ka tura rasiti.",
+  "Know what is on your shelf and what is running low.": "San abin da ke kan shiryayye da abin da ke ƙarewa.",
+  "Keep your debt book and remind customers to pay.": "Riƙe littafin bashi ka tuna wa abokan ciniki su biya.",
+  "See your profit every day, on your phone or computer.": "Ga ribarka kowace rana, a waya ko kwamfuta.",
 };

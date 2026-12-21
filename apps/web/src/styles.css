@@ -1,4 +1,4 @@
-/* Kirgasolve design system. See docs/DESIGN.md. Phone first; at 1024px and wider the web layout adds a side menu. */
+/* Kirgasolve design system. See docs/DESIGN.md. Phone first; from 768px (tablets, laptops, desktops) the web layout adds a side menu, and from 1024px pages use two columns. */
 @font-face {
   font-family: 'Plus Jakarta Sans';
   font-style: normal;
@@ -77,8 +77,8 @@ input[type='checkbox'], input[type='radio'] { width: 20px; min-height: 20px; hei
 .bottomnav a.active { color: var(--green); font-weight: 700; }
 .bottomnav a.active .pill { background: var(--green-soft); }
 
-/* Web layout: side menu and wider pages */
-@media (min-width: 1024px) {
+/* Web layout: side menu and wider pages, on any screen 768px or wider */
+@media (min-width: 768px) {
   .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
   .bottomnav { display: none; }
   .sidebar { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--white); border-right: 1px solid var(--line); padding: 20px 14px; }
@@ -107,6 +107,14 @@ input[type='checkbox'], input[type='radio'] { width: 20px; min-height: 20px; hei
   .pagehead { padding: 28px 32px 16px; background: var(--paper); backdrop-filter: none; }
   .pagehead h1 { font-size: 28px; }
   .content { padding: 4px 32px 32px; gap: 16px; }
+}
+/* Tablets and small laptops: a narrower side menu leaves room for the page */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .shell { grid-template-columns: 216px minmax(0, 1fr); }
+  .sidebar { padding: 18px 10px; }
+  .pagehead { padding: 22px 24px 14px; }
+  .pagehead h1 { font-size: 24px; }
+  .content { padding: 4px 24px 24px; }
 }
 
 /* Cards and forms */
@@ -168,6 +176,10 @@ input[type='checkbox'], input[type='radio'] { width: 20px; min-height: 20px; hei
 .total strong { font-family: var(--head); font-size: 22px; font-weight: 800; }
 
 .search { margin: 0; }
+/* The search box takes the room; Scan stays a compact button of the same height. */
+.row.search-row { align-items: stretch; flex-wrap: nowrap; margin-top: 0; }
+.row.search-row > .search { flex: 1 1 auto; min-width: 0; }
+.row.search-row > .btn { flex: 0 0 auto; margin: 0; min-height: 44px; padding: 6px 16px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tile { font: inherit; text-align: left; background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; min-height: 92px; color: var(--ink); }
 .tile:hover { border-color: var(--green); }
@@ -193,6 +205,24 @@ details summary { font-weight: 500; cursor: pointer; }
 /* Welcome, sign up and PIN lock: the one place cream is used, with the receipt. */
 .welcome, .lock { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: calc(32px + env(safe-area-inset-top)) 20px 32px; min-height: 100vh; background: var(--cream); max-width: none; }
 .welcome > *, .lock > * { width: 100%; max-width: 420px; }
+.welcome-side, .welcome-main { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.welcome-main > * { width: 100%; }
+.welcome-main > .lang-pick { width: auto; }
+.welcome-head, .welcome-points { display: none; }
+/* Sign-in on a computer: what the app does on the left, the form on the right */
+@media (min-width: 900px) {
+  .welcome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 460px); align-items: start; gap: 64px; padding: 56px max(48px, calc((100vw - 1180px) / 2)); }
+  .welcome > * { max-width: none; }
+  .welcome-side { align-items: flex-start; position: sticky; top: 56px; gap: 20px; padding-top: 8px; }
+  .welcome-side .welcome-logo { width: 220px !important; max-width: none; margin: 0 0 12px; }
+  .welcome .welcome-head { display: block; font-size: 44px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; text-align: left; white-space: normal; max-width: 15ch; }
+  .welcome-side .tagline { text-align: left; margin: 0; font-size: 17px; max-width: 42ch; }
+  .welcome-points { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 8px 0 0; padding: 0; }
+  .welcome-points li { display: flex; align-items: flex-start; gap: 10px; color: var(--ink-2); font-size: 16px; }
+  .welcome-points .icon { flex: none; margin-top: 2px; color: var(--white); background: var(--green); border-radius: 50%; padding: 3px; width: 22px; height: 22px; }
+  .welcome-main { align-items: stretch; }
+  .welcome-main > .lang-pick { align-self: flex-end; margin-bottom: 0; }
+}
 .welcome .card, .lock .card { border-color: #efe6d4; }
 .welcome-logo { width: 200px !important; max-width: 60%; margin-top: 12px; }
 .tagline { margin: -6px 0 6px; color: var(--muted); font-weight: 500; text-align: center; }
@@ -425,7 +455,8 @@ h2.sub { margin-top: 0.9rem; }
 .settings .muted { font-size: 14px; }
 .logout { color: var(--red-text); border-color: var(--line); }
 .logout:hover { color: var(--red); border-color: var(--red); }
-@media (min-width: 1024px) { .tool-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .tool-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .pinpad .key-back { background: transparent; color: var(--ink-2); display: grid; place-items: center; }
 .lock .error, .lock .link { width: auto; }
 .welcome .choice { background: #f1e8d6; }
@@ -438,10 +469,10 @@ h2.sub { margin-top: 0.9rem; }
 .receipt .total { border-top: 1px dashed #b9a988; }
 .receipt .total strong, .receipt strong { font-family: var(--mono); }
 .receipt .doc-head h2 { font-family: var(--head); }
-@media (min-width: 1024px) { .receipt { max-width: 420px; } }
+@media (min-width: 768px) { .receipt { max-width: 420px; } }
 
 /* Lists of people and products read better a little wider apart on a computer */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .grid2 { max-width: 640px; }
   .content > .btn.block, .content > .btn.big { max-width: 420px; }
 }
@@ -466,7 +497,7 @@ h2.sub { margin-top: 0.9rem; }
 .list li a:has(.avatar) > strong { margin-left: auto; }
 .owed-days { display: block; font-size: 13px; }
 .pagehead .btn.small { gap: 4px; padding: 6px 14px 6px 10px; }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
   .stat { padding: 16px 18px; }
   .stat-value { font-size: 24px; }
@@ -505,7 +536,7 @@ h2.sub { margin-top: 0.9rem; }
 .row-btn svg { color: var(--green); }
 .lang-pick { display: inline-flex; align-self: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); margin-bottom: 12px; }
 .lang-pick button { border: 0; background: none; font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; color: var(--ink-2); cursor: pointer; min-height: 32px; }
-.lang-pick button.on { background: var(--mint); color: var(--green-dark); font-weight: 600; }
+.lang-pick button.on { background: var(--green-soft); color: var(--green-dark); font-weight: 600; }
 
 /* Receipt sending */
 .send-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

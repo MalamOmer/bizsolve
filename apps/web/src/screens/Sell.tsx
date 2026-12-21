@@ -172,7 +172,7 @@ export function Sell() {
     <Page title="New sale" wide>
       <div className="sell">
       <div className="sell-pick">
-      <div className="row">
+      <div className="row search-row">
         <input className="search" placeholder={t('Search by name or code…')} value={search} onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') addByCode(search); }} />
         {has('barcode') && <ScanButton onCode={addByCode} />}

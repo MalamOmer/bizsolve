@@ -93,7 +93,7 @@ export function Home() {
   const attention: { to: string; icon: IconName; tone: 'warn' | 'bad' | 'ok'; title: string; body: string }[] = [];
   if (low.length > 0) attention.push({ to: '/stock', icon: 'box', tone: 'warn', title: low.length === 1 ? t('1 product running low') : t('{n} products running low', { n: low.length }), body: low.slice(0, 3).map((i) => i.name).join(', ') });
   if (can('debts') && owed > 0) attention.push({ to: '/debts', icon: 'book', tone: 'bad', title: t('{amount} owed to you', { amount: naira(owed) }), body: owing === 1 ? t('1 customer still owes you') : t('{n} customers still owe you', { n: owing }) });
-  if (can('invoices') && has('invoices') && (overdue.length > 0 || remind > 0)) attention.push({ to: '/invoices', icon: 'file', tone: 'bad', title: overdue.length ? t('{n} invoices overdue', { n: overdue.length }) : t('{n} invoices to remind today', { n: remind }), body: overdue.length ? t('{amount} not yet paid', { amount: naira(overdue.reduce((a, x) => a + x.balance, 0)) }) : t('A short WhatsApp reminder helps') });
+  if (can('invoices') && has('invoices') && (overdue.length > 0 || remind > 0)) attention.push({ to: '/invoices', icon: 'file', tone: 'bad', title: overdue.length ? (overdue.length === 1 ? t('1 invoice overdue') : t('{n} invoices overdue', { n: overdue.length })) : remind === 1 ? t('1 invoice to remind today') : t('{n} invoices to remind today', { n: remind }), body: overdue.length ? t('{amount} not yet paid', { amount: naira(overdue.reduce((a, x) => a + x.balance, 0)) }) : t('A short WhatsApp reminder helps') });
 
   const max = Math.max(1, ...(week?.values ?? [0]));
 

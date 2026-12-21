@@ -74,8 +74,9 @@ Mockups: https://claude.ai/artifact/Aea2aQZ6DR13KbBQKjWvJZ (22 phone screens, 12
 ## Navigation
 
 - Phone: bottom bar, 5 tabs: Today, Sell, Stock, Debts, More. Active tab is green with a mint pill. Everything else lives under More (Expenses, Money, Reports, Invoices, Suppliers, Staff, settings, Your plan).
-- Web (1024 px and wider): 248 px left sidebar with logo, shop switcher, Daily group (Today, Sell, Products and stock, Customers and debts, Expenses), Business group (Money, Reports, Invoices, Suppliers, Staff, Settings), sync status and plan card.
-- Below 1024 px the web version uses the phone layout and bottom bar.
+- Web (768 px and wider, so tablets, laptops and desktops): left sidebar, 248 px wide from 1100 px and 216 px below that, with logo, shop switcher, Daily group (Today, Sell, Products and stock, Customers and debts, Expenses), Business group (Money, Reports, Invoices, Suppliers, Staff, Settings), sync status and plan card.
+- Below 768 px the app uses the phone layout and bottom bar. Today and Sell switch to two columns from 1024 px.
+- Sign in on a computer (900 px and wider): what the app does on the left, the sign-up or log-in form on the right. The PIN lock also takes the keyboard's number keys.
 
 ## Roles
 
