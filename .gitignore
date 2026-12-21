@@ -6,3 +6,4 @@ apps/api/.pgdata/
 .DS_Store
 *.tsbuildinfo
 .vercel/
+.neon
