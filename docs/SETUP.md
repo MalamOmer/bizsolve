@@ -81,7 +81,7 @@ On the first API request the database tables are created and a demo shop is adde
 | `TERMII_BASE_URL` | No | The API address shown in the Termii dashboard. Defaults to `https://v3.api.termii.com`. |
 | `SMS_DAILY_CODE_LIMIT` | No | Most sign-up and PIN codes sent in a day across all numbers, so a flood of fake sign-ups cannot empty the Termii balance. Defaults to 500. |
 | `CRON_SECRET` | Recommended | Vercel sends it to the two daily jobs. Without it anyone can start a job early; each job still runs once a day. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | No | Keys for phone notifications. When unset, the server makes a pair once and keeps it in the database. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | No | Keys for phone notifications. When unset, the server makes a pair once and keeps it in the database, so with Neon connected they stay the same across deploys. |
 | `APP_URL` | No | The app's address, used in links inside texts. Defaults to `https://bizsolve.vercel.app`. |
 
 The website calls the API at `/api` on the same address, so it needs no API setting.

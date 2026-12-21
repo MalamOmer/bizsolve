@@ -84,7 +84,12 @@ export async function buildApp(opts: {
     return reply.code(status).send({ error: status === 500 ? 'Something went wrong' : (err as Error).message });
   });
 
-  app.get('/health', async () => ({ ok: true, service: 'bizsolve-api', storage: opts.storage ?? 'unknown', texts: sms.ready }));
+  app.get('/health', async () => {
+    // A real round trip to the database, so the live site shows whether it can read and write records.
+    let db: 'ok' | 'down' = 'ok';
+    try { await opts.db.query('SELECT 1'); } catch { db = 'down'; }
+    return { ok: db === 'ok', service: 'bizsolve-api', storage: opts.storage ?? 'unknown', db, texts: sms.ready };
+  });
   await app.register(authRoutes, { db: opts.db, sms, codeSecret: opts.jwtSecret });
   await app.register(syncRoutes, { db: opts.db });
   await app.register(staffRoutes, { db: opts.db });
