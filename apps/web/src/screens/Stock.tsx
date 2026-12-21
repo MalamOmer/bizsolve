@@ -49,7 +49,7 @@ export function StockList() {
         <Stat label="Stock value (selling)" value={naira(atPrice)} />
       </div>
       {can('settings') && (items?.length ?? 0) > 0 && <CatalogueCard />}
-      <div className="row">
+      <div className="row search-row">
         <input className="search" placeholder="Search by name or code…" value={search} onChange={(e) => setSearch(e.target.value)} />
         {has('barcode') && <ScanButton onCode={setSearch} />}
       </div>

@@ -47,7 +47,7 @@ export function MoneyHome() {
                 <Link to={`/money/book/${a.id}`}>
                   <span>
                     {a.name}
-                    <small className="muted"> {KIND_LABEL[a.kind]}</small>
+                    {a.name.trim().toLowerCase() !== String(KIND_LABEL[a.kind]).toLowerCase() && <small className="muted"> {KIND_LABEL[a.kind]}</small>}
                   </span>
                   <strong className={b < 0 ? 'bad' : ''}>{naira(b)}</strong>
                 </Link>
@@ -63,7 +63,7 @@ export function MoneyHome() {
         <Link to="/money/move/other_income" className="btn">{t('Other income')}</Link>
         <Link to="/expenses/new" className="btn">{t('Add expense')}</Link>
       </div>
-      <p className="muted">{t('A negative balance means more went out than came in. Check for a sale or expense put in the wrong account, or set the opening balance.')}</p>
+      {accounts?.some((a) => (bal.get(`money:${a.id}`) ?? 0) < 0) && <p className="muted">{t('A negative balance means more went out than came in. Check for a sale or expense put in the wrong account, or set the opening balance.')}</p>}
     </Page>
   );
 }
