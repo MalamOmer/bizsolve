@@ -51,7 +51,7 @@ test('selling: split payment, discount, channel, cancel and returns follow the r
   ]);
   assert.equal(res.json().applied, 4, res.body);
 
-  // A cashier cannot record a return, nor put stock back by itself.
+  // A cashier cannot record a return, nor put stock back, without a manager's yes.
   res = await push(cashier, [
     { table: 'sale_returns', row: { id: randomUUID(), sale_id: discounted.row.id, refund: 1, method: 'cash', returned_on: 9, created_at: 9, updated_at: 9 } },
     { table: 'stock_moves', row: { id: randomUUID(), item_id: itemId, qty_change: 1, reason: 'return', created_at: 9, updated_at: 9 } },

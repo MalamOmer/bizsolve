@@ -37,10 +37,11 @@ interface Biz {
   plan_until: string | null;
   auto_reminders: boolean;
   summary_sms: boolean;
+  weekly_summary?: boolean;
 }
 
 async function businesses(db: Db): Promise<Biz[]> {
-  const { rows } = await db.query<Biz>('SELECT id, name, plan, plan_until, auto_reminders, summary_sms FROM businesses WHERE suspended_at IS NULL ORDER BY created_at');
+  const { rows } = await db.query<Biz>('SELECT id, name, plan, plan_until, auto_reminders, summary_sms, weekly_summary FROM businesses WHERE suspended_at IS NULL ORDER BY created_at');
   return rows;
 }
 
@@ -205,6 +206,26 @@ export async function eveningJob(deps: JobDeps): Promise<JobReport> {
     ].filter(Boolean);
     const body = parts.join(' ');
     report.pushed += await pushToManagers(db, pusher, b.id, { title: `Today at ${b.name}`, body, url: '/reports', tag: 'summary' });
+
+    // On Sunday evening, the week in one line for owners who asked for it.
+    if (b.weekly_summary && new Date(now + 3_600_000).getUTCDay() === 0 && (await claim(db, b.id, 'weekly', now))) {
+      const week = await withTenant(db, b.id, async (tx) => {
+        const from = start - 6 * 86_400_000;
+        const r = await tx.query<{ n: string; total: string; cost: string }>(
+          `SELECT COUNT(*) AS n, COALESCE(SUM(s.total), 0) AS total,
+                  COALESCE((SELECT SUM(i.qty * i.unit_cost) FROM sale_items i JOIN sales x ON x.id = i.sale_id
+                             WHERE NOT x.deleted AND x.cancelled_at IS NULL AND NOT i.deleted AND x.created_at >= $1 AND x.created_at < $2), 0) AS cost
+             FROM sales s WHERE NOT s.deleted AND s.cancelled_at IS NULL AND s.created_at >= $1 AND s.created_at < $2`,
+          [from, start + 86_400_000],
+        );
+        const spent = await tx.query<{ amount: string }>('SELECT COALESCE(SUM(amount), 0) AS amount FROM expenses WHERE NOT deleted AND spent_on >= $1 AND spent_on < $2', [from, start + 86_400_000]);
+        const x = r.rows[0]!;
+        const sold = Number(x.total);
+        return { count: Number(x.n), sold, profit: sold - Math.round(Number(x.cost)) - Number(spent.rows[0]?.amount ?? 0) };
+      });
+      const line = week.count ? `This week: ${week.count} sales, ${naira(week.sold)}. Profit after expenses ${naira(week.profit)}.` : 'No sales this week.';
+      report.pushed += await pushToManagers(db, pusher, b.id, { title: `Your week at ${b.name}`, body: line, url: '/reports', tag: 'weekly' });
+    }
 
     if (b.summary_sms && sms.ready && planOf(plan).texts - (await textsThisMonth(db, b.id, now)) > 0) {
       const owner = (await db.query<{ phone: string }>("SELECT phone FROM users WHERE business_id = $1 AND role = 'owner' AND active LIMIT 1", [b.id])).rows[0];

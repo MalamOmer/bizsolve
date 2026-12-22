@@ -2,18 +2,51 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from '../db.js';
 import { withTenant } from '../tenant.js';
-import { selectColumns, STAMPED_TABLES, syncTableNames, syncTables, type SyncTable } from '../sync-tables.js';
-import { canWrite, hidesCost, readableTables } from '../roles.js';
+import { NOT_COLUMNS, selectColumns, STAMPED_TABLES, syncTableNames, syncTables, type SyncTable } from '../sync-tables.js';
+import { canWrite, hidesCost, needsApproval, readableTables } from '../roles.js';
+import { checkApproval } from './approve.js';
 import { hasFeature, nextPlanWith, planFor, planOf, upgradeNote, type Feature } from '../plans.js';
 
 /** Tables that need a plan feature to write. */
 const TABLE_FEATURE: Partial<Record<SyncTable, Feature>> = {
   money_accounts: 'money', money_moves: 'money',
   suppliers: 'suppliers', purchases: 'suppliers', supplier_payments: 'suppliers',
-  invoices: 'invoices', invoice_items: 'invoices',
+  invoices: 'invoices', invoice_items: 'invoices', credit_notes: 'invoices', payment_proofs: 'invoices',
+  purchase_orders: 'suppliers', purchase_returns: 'suppliers',
+  shifts: 'money', drawer_moves: 'money',
+  batches: 'advanced_stock',
+  customer_groups: 'customer_statements',
+  staff_members: 'payroll', attendance: 'payroll', payslips: 'payroll', salary_advances: 'payroll',
+  documents: 'documents',
+  loans: 'full_reports', loan_repayments: 'full_reports',
+  branches: 'branches', stock_transfers: 'branches',
+  online_orders: 'online_shop', discount_codes: 'online_shop',
 };
+/** Rows too small or too many to be worth a line in the activity log. */
+const QUIET = new Set<SyncTable>(['sale_items', 'invoice_items', 'attendance']);
+const TABLE_WORDS: Partial<Record<SyncTable, string>> = {
+  items: 'product', stock_moves: 'stock change', customers: 'customer', sales: 'sale', payments: 'payment', expenses: 'expense',
+  sale_returns: 'return', suppliers: 'supplier', purchases: 'purchase', supplier_payments: 'supplier payment', money_accounts: 'money account',
+  invoices: 'invoice', money_moves: 'money move', shifts: 'shift', drawer_moves: 'cash drawer move', stock_counts: 'stock count',
+  batches: 'batch', credit_notes: 'credit note', payment_proofs: 'proof of payment', purchase_orders: 'purchase order',
+  purchase_returns: 'goods sent back', customer_groups: 'customer group', staff_members: 'staff record', payslips: 'payslip',
+  salary_advances: 'salary advance', documents: 'document', loans: 'loan', loan_repayments: 'loan repayment', branches: 'branch',
+  stock_transfers: 'stock transfer', online_orders: 'online order', discount_codes: 'discount code',
+};
+
+/** One line for the activity log, such as "sale R-0012 ₦4,500". */
+export function describe(table: SyncTable, row: Record<string, unknown>): string {
+  const name = row.receipt_no ?? row.number ?? row.name ?? row.lender ?? row.code ?? row.category ?? row.reason ?? '';
+  const amount = row.total ?? row.amount ?? row.net ?? row.refund ?? null;
+  const money = typeof amount === 'number' ? ` ₦${(amount / 100).toLocaleString('en-NG')}` : '';
+  return `${TABLE_WORDS[table] ?? table}${name ? ' ' + String(name).slice(0, 60) : ''}${money}`;
+}
 /** Words for the upgrade note when a plan stops a feature. */
-const FEATURE_WORDS: Partial<Record<Feature, string>> = { money: 'money accounts and the cash book', suppliers: 'suppliers and purchases', invoices: 'invoices and quotes' };
+const FEATURE_WORDS: Partial<Record<Feature, string>> = {
+  money: 'money accounts, the cash book and shifts', suppliers: 'suppliers, purchase orders and purchases', invoices: 'invoices, quotes and credit notes',
+  advanced_stock: 'batches and expiry dates', customer_statements: 'customer groups', payroll: 'staff pay and attendance', documents: 'the document vault',
+  full_reports: 'loans', branches: 'branches and transfers', online_shop: 'online orders and discount codes',
+};
 
 const MAX_PUSH = 200;
 const PULL_LIMIT = 500;
@@ -46,7 +79,11 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
           rejected.push({ id: change.row.id, table: change.table, error: parsed.error.issues[0]?.message ?? 'invalid' });
           continue;
         }
-        if (!canWrite(role, change.table, parsed.data)) {
+        let approvedBy: string | null = null;
+        if (needsApproval(role, change.table, parsed.data)) {
+          approvedBy = checkApproval(app, (parsed.data as { approval?: string | null }).approval, businessId);
+        }
+        if (!canWrite(role, change.table, parsed.data, approvedBy !== null)) {
           rejected.push({ id: change.row.id, table: change.table, error: 'Your role cannot make this change.' });
           continue;
         }
@@ -74,7 +111,9 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
           }
         }
         const row: Record<string, unknown> = { ...parsed.data, business_id: businessId };
+        for (const c of NOT_COLUMNS) delete row[c];
         if (STAMPED_TABLES.has(change.table)) row.created_by = uid;
+        if (approvedBy) row.approved_by = approvedBy;
         if (change.table === 'sale_items' && hidesCost(role) && row.item_id) {
           // A cashier's phone never holds buying prices, so the server fills in the cost for profit reports.
           const cost = await tx.query<{ cost_price: string | number }>('SELECT cost_price FROM items WHERE id = $1', [row.item_id]);
@@ -86,7 +125,7 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
         const placeholders = cols.map((_, i) => `$${i + 1}`);
         // created_by keeps the person who first recorded the row.
         const updates = cols
-          .filter((c) => c !== 'id' && c !== 'business_id' && c !== 'created_by')
+          .filter((c) => c !== 'id' && c !== 'business_id' && c !== 'created_by' && c !== 'approved_by')
           .map((c) => `${c} = EXCLUDED.${c}`);
         const sql = `
           INSERT INTO ${change.table} (${cols.join(', ')}, server_seq)
@@ -94,13 +133,23 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
           ON CONFLICT (id) DO UPDATE SET ${updates.join(', ')}, server_seq = nextval('sync_seq')
           WHERE ${change.table}.business_id = EXCLUDED.business_id
             AND ${change.table}.updated_at <= EXCLUDED.updated_at
-          RETURNING id`;
+          RETURNING id, (xmax = 0) AS inserted`;
         // A savepoint per record, so one refused record does not undo the rest of the batch.
         await tx.query('SAVEPOINT rec');
         try {
-          const res = await tx.query(sql, values);
+          const res = await tx.query<{ inserted: boolean }>(sql, values);
           await tx.query('RELEASE SAVEPOINT rec');
-          if (res.rows.length) applied++;
+          if (res.rows.length) {
+            applied++;
+            const quiet = QUIET.has(change.table) || (change.table === 'stock_moves' && row.reason === 'sale');
+            if (!quiet) {
+              const action = row.deleted ? 'deleted' : row.cancelled_at != null ? 'cancelled' : res.rows[0]!.inserted ? 'added' : 'changed';
+              await tx.query(
+                'INSERT INTO activity_log (business_id, user_id, at, table_name, row_id, action, summary) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+                [businessId, uid, Date.now(), change.table, String(row.id), action, describe(change.table, row) + (approvedBy ? ' (approved by a manager)' : '')],
+              );
+            }
+          }
         } catch {
           await tx.query('ROLLBACK TO SAVEPOINT rec');
           rejected.push({ id: row.id, table: change.table, error: 'not allowed' });

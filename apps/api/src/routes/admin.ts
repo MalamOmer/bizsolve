@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { Db } from '../db.js';
+import { withTenant } from '../tenant.js';
 import { PLAN_IDS, PLANS } from '../plans.js';
 
 const planBody = z.object({
@@ -132,5 +133,41 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; adminKey
     );
     if (!res.rows.length) return reply.code(404).send({ error: 'Business not found.' });
     return { business: res.rows[0] };
+  });
+
+  /**
+   * What support sees when the owner has turned on support access: counts and the latest records, read only.
+   * Refused once the owner's time runs out. Every look is written in the business's activity log.
+   */
+  app.get('/admin/businesses/:id/support', { onRequest: guard }, async (req, reply) => {
+    const id = z.string().uuid().parse((req.params as { id: string }).id);
+    const b = (await db.query<any>('SELECT id, name, support_until FROM businesses WHERE id = $1', [id])).rows[0];
+    if (!b) return reply.code(404).send({ error: 'Business not found.' });
+    if (!b.support_until || Number(b.support_until) < Date.now()) return reply.code(403).send({ error: 'The owner has not turned on support access.' });
+    return withTenant(db, id, async (tx) => {
+      await tx.query(
+        "INSERT INTO activity_log (business_id, user_id, at, table_name, row_id, action, summary) VALUES ($1, NULL, $2, 'support', '', 'viewed', 'Kirgasolve support looked at the records')",
+        [id, Date.now()],
+      );
+      const q = async (sql: string) => (await tx.query<any>(sql, [id])).rows;
+      return {
+        business: { id: b.id, name: b.name, support_until: Number(b.support_until) },
+        items: await q('SELECT id, name, sell_price, archived FROM items WHERE business_id = $1 AND NOT deleted ORDER BY updated_at DESC LIMIT 50'),
+        sales: await q('SELECT id, receipt_no, total, paid, payment_method, created_at::float8 AS created_at FROM sales WHERE business_id = $1 AND NOT deleted ORDER BY created_at DESC LIMIT 30'),
+        stock_moves: await q('SELECT id, item_id, qty_change::float8 AS qty_change, reason, created_at::float8 AS created_at FROM stock_moves WHERE business_id = $1 AND NOT deleted ORDER BY created_at DESC LIMIT 30'),
+      };
+    });
+  });
+
+  /** News, grants and short lessons shown to every business under Learn. */
+  app.post('/admin/announcements', { onRequest: guard }, async (req, reply) => {
+    const body = z.object({
+      title: z.string().trim().min(1).max(160),
+      body: z.string().trim().max(4000).default(''),
+      link: z.union([z.literal(''), z.string().url().max(500).refine((u) => u.startsWith('https://'), 'Use an https link')]).default(''),
+      kind: z.enum(['news', 'grant', 'lesson']).default('news'),
+    }).parse(req.body);
+    const { rows } = await db.query('INSERT INTO announcements (title, body, link, kind, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING id', [body.title, body.body, body.link, body.kind, Date.now()]);
+    return reply.code(201).send({ id: rows[0].id });
   });
 }

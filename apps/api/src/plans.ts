@@ -9,9 +9,9 @@ export const FEATURES = [
   // Free: the five everyday tools.
   'sell', 'stock', 'debts', 'expenses', 'dashboard',
   // BizBasic
-  'money', 'reports', 'low_stock_alerts', 'customer_statements', 'whatsapp_reminders', 'receipt_branding', 'daily_summary',
+  'money', 'reports', 'low_stock_alerts', 'customer_statements', 'whatsapp_reminders', 'receipt_branding', 'daily_summary', 'documents',
   // BizSuper
-  'staff_roles', 'invoices', 'suppliers', 'sales_by_staff', 'wholesale_prices', 'barcode', 'import_export', 'full_reports',
+  'staff_roles', 'invoices', 'suppliers', 'sales_by_staff', 'wholesale_prices', 'barcode', 'import_export', 'full_reports', 'advanced_stock',
   // BizPremium
   'accountant_access', 'payroll', 'vat', 'branches', 'online_shop', 'priority_support',
 ] as const;
@@ -36,11 +36,11 @@ export const PLANS: readonly Plan[] = [
   { id: 'free', name: 'Free', price: 0, logins: 1, products: 50, texts: 0, adds: ['sell', 'stock', 'debts', 'expenses', 'dashboard'] },
   {
     id: 'basic', name: 'BizBasic', price: 300_000, logins: 2, products: 500, texts: 30,
-    adds: ['money', 'reports', 'low_stock_alerts', 'customer_statements', 'whatsapp_reminders', 'receipt_branding', 'daily_summary'],
+    adds: ['money', 'reports', 'low_stock_alerts', 'customer_statements', 'whatsapp_reminders', 'receipt_branding', 'daily_summary', 'documents'],
   },
   {
     id: 'super', name: 'BizSuper', price: 500_000, logins: 5, products: 2000, texts: 100,
-    adds: ['staff_roles', 'invoices', 'suppliers', 'sales_by_staff', 'wholesale_prices', 'barcode', 'import_export', 'full_reports'],
+    adds: ['staff_roles', 'invoices', 'suppliers', 'sales_by_staff', 'wholesale_prices', 'barcode', 'import_export', 'full_reports', 'advanced_stock'],
   },
   {
     id: 'premium', name: 'BizPremium', price: 1_000_000, logins: 10, products: Infinity, texts: 300,

@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { withTenant } from '../tenant.js';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { MAX_PHOTO } from '../sync-tables.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_OPEN = { error: 'This invoice link is not open.' };
@@ -79,4 +82,37 @@ export async function publicInvoiceRoutes(app: FastifyInstance, opts: { db: Db }
       items: items.map((i) => ({ name: i.name, qty: Number(i.qty), unit_price: Number(i.unit_price) })),
     };
   });
+
+  /** The customer sends proof that they paid: the amount, who paid and a photo of the transfer slip. */
+  app.post('/public/invoice/:bid/:id/proof', async (req, reply) => {
+    const { bid, id } = req.params as { bid: string; id: string };
+    if (!UUID.test(bid) || !UUID.test(id)) return reply.code(404).send(NOT_OPEN);
+    const body = proofBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? 'Check the details' });
+    const biz = (await db.query<{ suspended_at: string | null }>('SELECT suspended_at FROM businesses WHERE id = $1', [bid])).rows[0];
+    if (!biz || biz.suspended_at) return reply.code(404).send(NOT_OPEN);
+    const ok = await withTenant(db, bid, async (tx) => {
+      const inv = (await tx.query<{ status: string; kind: string }>('SELECT status, kind FROM invoices WHERE id = $1 AND NOT deleted', [id])).rows[0];
+      if (!inv || inv.kind !== 'invoice' || inv.status === 'draft' || inv.status === 'cancelled') return 'closed';
+      const waiting = await tx.query<{ n: string }>("SELECT count(*) AS n FROM payment_proofs WHERE invoice_id = $1 AND status = 'new'", [id]);
+      if (Number(waiting.rows[0]?.n ?? 0) >= 3) return 'many';
+      const now = Date.now();
+      await tx.query(
+        `INSERT INTO payment_proofs (id, business_id, invoice_id, amount, payer, note, photo, status, created_at, updated_at, server_seq)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'new', $8, $8, nextval('sync_seq'))`,
+        [randomUUID(), bid, id, body.data.amount, body.data.payer, body.data.note, body.data.photo ?? null, now],
+      );
+      return 'ok';
+    });
+    if (ok === 'closed') return reply.code(404).send(NOT_OPEN);
+    if (ok === 'many') return reply.code(429).send({ error: 'The business is still checking your earlier proof.' });
+    return reply.code(201).send({ sent: true });
+  });
 }
+
+const proofBody = z.object({
+  amount: z.number().int().min(1, 'Enter the amount you paid').max(1e15),
+  payer: z.string().trim().min(1, 'Enter the name on the payment').max(100),
+  note: z.string().trim().max(500).default(''),
+  photo: z.string().max(MAX_PHOTO, 'The photo is too big.').regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'The photo must be a picture').nullable().optional(),
+});

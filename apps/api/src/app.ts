@@ -6,6 +6,7 @@ import { ZodError } from 'zod';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from './db.js';
 import { authRoutes, PAUSED } from './routes/auth.js';
+import { approveRoutes } from './routes/approve.js';
 import { syncRoutes } from './routes/sync.js';
 import { staffRoutes } from './routes/staff.js';
 import { businessRoutes } from './routes/business.js';
@@ -53,6 +54,8 @@ export async function buildApp(opts: {
   app.decorate('authenticate', async (req: FastifyRequest, reply: FastifyReply) => {
     try {
       await req.jwtVerify();
+      // A manager's approval note is signed with the same key but is never a login.
+      if ((req.user as { kind?: string }).kind) throw new Error('not a login');
     } catch {
       return reply.code(401).send({ error: 'Please log in again.' });
     }
@@ -92,6 +95,7 @@ export async function buildApp(opts: {
   });
   await app.register(authRoutes, { db: opts.db, sms, codeSecret: opts.jwtSecret });
   await app.register(syncRoutes, { db: opts.db });
+  await app.register(approveRoutes, { db: opts.db });
   await app.register(staffRoutes, { db: opts.db });
   await app.register(businessRoutes, { db: opts.db });
   await app.register(shopRoutes, { db: opts.db });

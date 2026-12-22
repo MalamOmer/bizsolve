@@ -33,6 +33,10 @@ const detailsBody = z
     invoice_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Pick a colour'),
     auto_reminders: z.boolean(),
     summary_sms: z.boolean(),
+    weekly_summary: z.boolean(),
+    vat_mode: z.enum(['off', 'inclusive', 'exclusive']),
+    vat_rate: z.number().min(0).max(50),
+    support_until: z.number().int().min(0).nullable(),
   })
   .partial();
 
@@ -43,6 +47,8 @@ export async function businessRoutes(app: FastifyInstance, opts: { db: Db }) {
   app.patch('/business', { onRequest: [app.authenticate, app.ownerOnly] }, async (req, reply) => {
     const parsed = detailsBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? 'Check the details' });
+    // Support access lasts at most 3 days from now, and only the owner turns it on.
+    if (parsed.data.support_until) parsed.data.support_until = Math.min(parsed.data.support_until, Date.now() + 3 * 86_400_000);
     const entries = Object.entries(parsed.data).filter(([, v]) => v !== undefined);
     if (!entries.length) return reply.code(400).send({ error: 'Nothing to change' });
     // Column names come from the schema above, never from the request.
@@ -65,6 +71,7 @@ export async function businessRoutes(app: FastifyInstance, opts: { db: Db }) {
       await tx.query(`SELECT set_config('app.business_id', $1, true)`, [req.user.bid]);
       // Table names come from the code, never from the request.
       for (const t of [...syncTableNames].reverse()) await tx.query('DELETE FROM ' + t + ' WHERE business_id = $1', [req.user.bid]);
+      await tx.query('DELETE FROM activity_log WHERE business_id = $1', [req.user.bid]);
       await tx.query('DELETE FROM users WHERE business_id = $1', [req.user.bid]);
       await tx.query('DELETE FROM businesses WHERE id = $1', [req.user.bid]);
     });

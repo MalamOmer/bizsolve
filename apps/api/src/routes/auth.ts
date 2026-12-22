@@ -48,10 +48,16 @@ const registerBody = z.object({
 /** The business as the phone sees it: plan is the plan in force, so an ended paid plan reads as free. */
 export function businessView(b: any) {
   if (!b) return b;
-  return { ...b, plan: effectivePlan(b), plan_until: b.plan_until == null ? null : Number(b.plan_until) };
+  return {
+    ...b,
+    plan: effectivePlan(b),
+    plan_until: b.plan_until == null ? null : Number(b.plan_until),
+    vat_rate: b.vat_rate == null ? 7.5 : Number(b.vat_rate),
+    support_until: b.support_until == null ? null : Number(b.support_until),
+  };
 }
 
-const loginBody = z.object({ phone, pin });
+const loginBody = z.object({ phone, pin, business_id: z.string().uuid().optional() });
 
 // Simple lockout: 5 wrong PINs locks the number for 15 minutes. Use Redis when running more than one API instance.
 const failures = new Map<string, { count: number; until: number }>();
@@ -116,20 +122,80 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db; sms: SmsS
     if (lock && lock.count >= MAX_TRIES && lock.until > Date.now()) {
       return reply.code(429).send({ error: 'Too many wrong PINs. Try again in 15 minutes.' });
     }
-    const { rows } = await db.query<any>('SELECT * FROM users WHERE phone = $1', [body.phone]);
-    const user = rows[0];
-    const ok = user ? await bcrypt.compare(body.pin, user.pin_hash) : false;
-    if (!ok) {
+    // One phone number can belong to several shops. The PIN is checked against each.
+    const { rows } = await db.query<any>(
+      'SELECT u.*, b.name AS business_name FROM users u JOIN businesses b ON b.id = u.business_id WHERE u.phone = $1 ORDER BY u.created_at',
+      [body.phone],
+    );
+    const matches: any[] = [];
+    for (const u of rows) if (await bcrypt.compare(body.pin, u.pin_hash)) matches.push(u);
+    if (!matches.length) {
       const count = (lock && lock.until > Date.now() ? lock.count : 0) + 1;
       failures.set(body.phone, { count, until: Date.now() + LOCK_MS });
       return reply.code(401).send({ error: 'Phone number or PIN is not correct.' });
     }
     failures.delete(body.phone);
+    const user = body.business_id ? matches.find((u) => u.business_id === body.business_id) : matches.length === 1 ? matches[0] : null;
+    if (!user) {
+      // Several shops: the phone asks which one, then logs in again with its id.
+      return { choose: matches.map((u) => ({ business_id: u.business_id, name: u.business_name, role: asRole(u.role) })) };
+    }
+    return enter(user, reply);
+  });
+
+  /** Logs a person into one business, after the checks every login has. */
+  const enter = async (user: any, reply: any) => {
     if (user.active === false) return reply.code(403).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
     const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [user.business_id])).rows[0];
     if (business.suspended_at) return reply.code(403).send({ error: PAUSED });
     if (!(await hasSeat(db, { ...user, plan: effectivePlan(business) }))) return reply.code(403).send({ error: NO_SEAT });
     return session(user, business);
+  };
+
+  /** The shops this person's phone number belongs to. */
+  app.get('/auth/shops', { onRequest: [app.authenticate] }, async (req) => {
+    const { rows } = await db.query<any>(
+      `SELECT b.id AS business_id, b.name, u.role FROM users u JOIN businesses b ON b.id = u.business_id
+       WHERE u.phone = (SELECT phone FROM users WHERE id = $1) AND u.active ORDER BY u.created_at`,
+      [req.user.uid],
+    );
+    return { shops: rows.map((r) => ({ ...r, role: asRole(r.role), current: r.business_id === req.user.bid })) };
+  });
+
+  /** Moves to another shop on the same phone number without typing the PIN again. */
+  app.post('/auth/switch', { onRequest: [app.authenticate] }, async (req, reply) => {
+    const body = z.object({ business_id: z.string().uuid() }).parse(req.body);
+    const { rows } = await db.query<any>(
+      'SELECT * FROM users WHERE business_id = $2 AND phone = (SELECT phone FROM users WHERE id = $1)',
+      [req.user.uid, body.business_id],
+    );
+    if (!rows[0]) return reply.code(404).send({ error: 'You are not part of that shop.' });
+    return enter(rows[0], reply);
+  });
+
+  /** Opens another shop on the same phone number and PIN, with its own records and plan. */
+  app.post('/auth/shops', { onRequest: [app.authenticate] }, async (req, reply) => {
+    const body = z.object({ businessName: z.string().trim().min(1, 'Enter the shop name').max(120), businessType: z.string().trim().max(40).default('shop') }).parse(req.body);
+    const me = (await db.query<any>('SELECT * FROM users WHERE id = $1', [req.user.uid])).rows[0];
+    const owned = await db.query<{ n: string | number }>("SELECT count(*) AS n FROM users WHERE phone = $1 AND role = 'owner'", [me.phone]);
+    if (Number(owned.rows[0]?.n ?? 0) >= 10) return reply.code(400).send({ error: 'One phone number can own up to 10 shops.' });
+    const now = Date.now();
+    const business = { id: randomUUID(), name: body.businessName, business_type: body.businessType, phone: me.phone, currency: 'NGN', created_at: now };
+    const user = { id: randomUUID(), business_id: business.id, phone: me.phone, email: null, name: me.name, role: 'owner', created_at: now };
+    await db.transaction(async (tx) => {
+      await tx.query('INSERT INTO businesses (id, name, business_type, phone, currency, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+        [business.id, business.name, business.business_type, business.phone, business.currency, now]);
+      await tx.query('INSERT INTO users (id, business_id, phone, email, name, pin_hash, role, created_at, terms_agreed_at) VALUES ($1, $2, $3, NULL, $4, $5, $6, $7, $8)',
+        [user.id, business.id, me.phone, me.name, me.pin_hash, 'owner', now, me.terms_agreed_at ?? null]);
+      await tx.query(`SELECT set_config('app.business_id', $1, true)`, [business.id]);
+      for (const [name, kind] of [['Cash', 'cash'], ['Bank', 'bank'], ['POS', 'pos']]) {
+        await tx.query(
+          `INSERT INTO money_accounts (id, business_id, name, kind, created_at, updated_at, server_seq) VALUES ($1, $2, $3, $4, $5, $5, nextval('sync_seq'))`,
+          [randomUUID(), business.id, name, kind, now],
+        );
+      }
+    });
+    return reply.code(201).send(session(user, business));
   });
 
   /** What sign-up and sign-in can use on this server. */
@@ -151,14 +217,11 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db; sms: SmsS
     const body = z.object({ phone, pin, code: z.string().trim().max(10) }).parse(req.body);
     if (!(await checkCode(db, codeSecret, body.phone, 'pin', body.code))) return reply.code(400).send({ error: 'That code is not correct or has expired. Ask for a new one.' });
     const { rows } = await db.query<any>('UPDATE users SET pin_hash = $2, updated_at = $3 WHERE phone = $1 RETURNING *', [body.phone, await bcrypt.hash(body.pin, 10), Date.now()]);
-    const user = rows[0];
-    if (!user) return reply.code(404).send({ error: 'No Kirgasolve account uses this number.' });
+    if (!rows.length) return reply.code(404).send({ error: 'No Kirgasolve account uses this number.' });
     failures.delete(body.phone);
-    if (user.active === false) return reply.code(403).send({ error: 'Your access to this business has been switched off. Ask the owner.' });
-    const business = (await db.query('SELECT * FROM businesses WHERE id = $1', [user.business_id])).rows[0];
-    if (business.suspended_at) return reply.code(403).send({ error: PAUSED });
-    if (!(await hasSeat(db, { ...user, plan: effectivePlan(business) }))) return reply.code(403).send({ error: NO_SEAT });
-    return session(user, business);
+    // The new PIN works in every shop on this number; the first one that is switched on opens.
+    const user = rows.find((u) => u.active !== false) ?? rows[0];
+    return enter(user, reply);
   });
 
   app.get('/me', { onRequest: [app.authenticate] }, async (req) => {

@@ -7,7 +7,7 @@ import { phone, pin } from './auth.js';
 import { hasFeature, nextPlanWith, planFor, planOf, upgradeNote, type PlanId } from '../plans.js';
 import { loginsInUse } from '../seats.js';
 
-const staffRole = z.enum(['manager', 'cashier', 'storekeeper'], { message: 'Pick manager, cashier or storekeeper' });
+const staffRole = z.enum(['manager', 'cashier', 'storekeeper', 'accountant'], { message: 'Pick manager, cashier, storekeeper or accountant' });
 const addBody = z.object({ name: z.string().trim().min(1, 'Enter a name').max(100), phone, role: staffRole, pin });
 const changeBody = z
   .object({ name: z.string().trim().min(1).max(100), role: staffRole, active: z.boolean(), pin })
@@ -17,6 +17,9 @@ const COLUMNS = 'id, name, phone, role, active, created_at';
 
 /** Why the plan stops this staff change, or nothing when it is allowed. */
 async function planStops(db: Db, businessId: string, plan: PlanId, change: { role?: string; switchingOn: boolean }): Promise<string | null> {
+  if (change.role === 'accountant' && !hasFeature(plan, 'accountant_access')) {
+    return upgradeNote('a login for your accountant', planFor('accountant_access'));
+  }
   if (change.role && change.role !== 'cashier' && !hasFeature(plan, 'staff_roles')) {
     return upgradeNote('the manager and storekeeper roles', planFor('staff_roles'));
   }
@@ -53,8 +56,8 @@ export async function staffRoutes(app: FastifyInstance, opts: { db: Db }) {
 
   app.post('/staff', guard, async (req, reply) => {
     const body = addBody.parse(req.body);
-    const taken = await db.query('SELECT 1 FROM users WHERE phone = $1', [body.phone]);
-    if (taken.rows.length) return reply.code(409).send({ error: 'This phone number already has a Kirgasolve account. Use another number.' });
+    const taken = await db.query('SELECT 1 FROM users WHERE phone = $1 AND business_id = $2', [body.phone, req.user.bid]);
+    if (taken.rows.length) return reply.code(409).send({ error: 'This phone number is already on your team.' });
     const stop = await planStops(db, req.user.bid, req.user.plan, { role: body.role, switchingOn: true });
     if (stop) return reply.code(403).send({ error: stop });
     const now = Date.now();
