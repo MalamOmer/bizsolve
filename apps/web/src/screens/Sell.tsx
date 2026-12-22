@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AccountPicker, Choice, Empty, Field, Icon, Page, ScanButton } from '../components';
 import { db, getMeta, newId, save, setMeta, type Channel, type Item, type SalePart, type SaleMethod } from '../lib/db';
 import { fromKobo, naira, toKobo } from '../lib/money';
-import { can, has } from '../lib/session';
-import { priceFor } from '../lib/prices';
-import { useItems, useStock } from '../lib/queries';
+import { can, has, loadSession, roleOf } from '../lib/session';
+import { codeDiscount, priceFor, vatOf } from '../lib/prices';
+import { useBalances, useItems, useStock } from '../lib/queries';
 import { t } from '../lib/i18n';
+import { deviceBranch, heldCarts, openShift, setHeldCarts, type HeldCart } from '../lib/device';
+import { useApproval } from '../parts';
+import { syncNow } from '../lib/sync';
 
 interface Line { key: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number; manual?: boolean; wholesale?: boolean }
 
@@ -51,7 +54,21 @@ export function Sell() {
   const [note, setNote] = useState('');
   const [parts, setParts] = useState<Part[]>([{ method: 'cash', amount: '', account_id: null }, { method: 'transfer', amount: '', account_id: null }]);
   const [editing, setEditing] = useState<string | null>(null);
-  const mayDiscount = can('discount');
+  const cashier = roleOf(loadSession()) === 'cashier';
+  // A cashier may give a discount once the owner or a manager types their PIN.
+  const mayDiscount = can('discount') || cashier;
+  const mayPrice = can('discount');
+  const balances = useBalances();
+  const groups = useLiveQuery(() => db.customer_groups.toArray());
+  const codes = useLiveQuery(() => db.discount_codes.toArray());
+  const [codeText, setCodeText] = useState('');
+  const [held, setHeld] = useState<HeldCart[]>([]);
+  const [resumed, setResumed] = useState<string | null>(null);
+  useEffect(() => { void heldCarts().then(setHeld); }, []);
+  const approval = useApproval();
+  const business = loadSession()?.business;
+  const chosen = customers?.find((c) => c.id === customerId);
+  const groupPct = chosen?.group_id ? groups?.find((g) => g.id === chosen.group_id && !g.deleted)?.discount_pct ?? 0 : 0;
   const wholesaleOn = has('wholesale_prices');
   const byId = useMemo(() => new Map((items ?? []).map((i) => [i.id, i])), [items]);
   // How often each item sold in the last 30 days, so the best sellers come first.
@@ -67,13 +84,22 @@ export function Sell() {
   const withQty = (l: Line, qty: number): Line => {
     const item = l.item_id ? byId.get(l.item_id) : undefined;
     if (!item || l.manual) return { ...l, qty };
-    const p = priceFor(item, qty, wholesaleOn);
+    const p = priceFor(item, qty, wholesaleOn, groupPct);
     return { ...l, qty, unit_price: p.price, wholesale: p.wholesale };
   };
+  // A customer in a group with a lower price: reprice the basket when they are chosen.
+  useEffect(() => { setLines((ls) => ls.map((l) => withQty(l, l.qty))); }, [groupPct]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const subtotal = lines.reduce((a, l) => a + Math.round(l.qty * l.unit_price), 0);
-  const off = mayDiscount && discount ? toKobo(discount) ?? 0 : 0;
-  const total = Math.max(0, subtotal - off);
+  const typedOff = mayDiscount && discount ? toKobo(discount) ?? 0 : 0;
+  const code = codeText.trim() ? codes?.find((c) => !c.deleted && c.code.toUpperCase() === codeText.trim().toUpperCase()) : undefined;
+  const codeResult = code ? codeDiscount(code, subtotal) : null;
+  const codeOff = codeResult && 'off' in codeResult ? codeResult.off : 0;
+  const usingCode = codeOff > 0 && codeOff >= typedOff;
+  const off = usingCode ? codeOff : typedOff;
+  const { vat, total } = vatOf(Math.max(0, subtotal - off), business?.vat_mode, business?.vat_rate);
+  const needsOk = cashier && off > 0 && !usingCode;
+  const owedNow = customerId ? balances?.get(customerId) ?? 0 : 0;
   const partsSum = parts.reduce((a, p) => a + (toKobo(p.amount) ?? 0), 0);
 
   function setPart(i: number, change: Partial<Part>) {
@@ -106,7 +132,7 @@ export function Sell() {
     setLines((ls) => {
       const found = ls.find((l) => l.item_id === item.id);
       if (found) return ls.map((l) => (l === found ? withQty(l, l.qty + 1) : l));
-      const p = priceFor(item, 1, wholesaleOn);
+      const p = priceFor(item, 1, wholesaleOn, groupPct);
       return [...ls, { key: item.id, item_id: item.id, name: item.name, qty: 1, unit_price: p.price, unit_cost: item.cost_price, wholesale: p.wholesale }];
     });
   }
@@ -150,8 +176,21 @@ export function Sell() {
       const p = paidNow ? toKobo(paidNow) : 0;
       if (p === null || p > total) return setError(t('Amount paid now is not correct.'));
       paid = p;
+      const limit = chosen?.credit_limit ?? 0;
+      if (custId && limit > 0 && owedNow + total - paid > limit) {
+        const msg = t('This takes {name} to {owed}, over their limit of {limit}.', { name: chosen!.name, owed: naira(owedNow + total - paid), limit: naira(limit) });
+        if (cashier) return setError(`${msg} ${t('Ask the owner or a manager.')}`);
+        if (!confirm(`${msg} ${t('Sell on credit anyway?')}`)) return;
+      }
+    }
+    let ok: { approval: string } | null = null;
+    if (needsOk) {
+      ok = await approval.request(t('A discount of {off} on this sale.', { off: naira(off) }));
+      if (!ok) return;
     }
     setBusy(true);
+    const shift = await openShift();
+    const branch = await deviceBranch();
     const saleId = newId();
     const receipt_no = await nextReceiptNo();
     const customerRows = [];
@@ -164,17 +203,67 @@ export function Sell() {
       sales: [{
         id: saleId, receipt_no, customer_id: custId, total, paid, payment_method: method, account_id: method === 'split' ? null : accountId,
         note: note.trim(), discount: off, channel, parts: saleParts, cancelled_at: null,
+        vat, code_id: usingCode ? code!.id : null, branch_id: branch, shift_id: shift?.id ?? null, ...(ok ? { approval: ok.approval } : {}),
       }],
       sale_items: lines.map((l) => ({ sale_id: saleId, item_id: l.item_id, name: l.name, qty: l.qty, unit_price: l.unit_price, unit_cost: l.unit_cost })),
       stock_moves: lines
         .filter((l) => l.item_id)
-        .map((l) => ({ item_id: l.item_id!, qty_change: -l.qty, reason: 'sale' as const, sale_id: saleId, note: '' })),
+        .map((l) => ({ item_id: l.item_id!, qty_change: -l.qty, reason: 'sale' as const, sale_id: saleId, note: '', branch_id: branch })),
     });
+    if (resumed) await dropHeld(resumed);
+    // A manager's yes lasts a few minutes, so send the sale now.
+    if (ok) void syncNow();
     navigate(`/receipt/${saleId}`, { replace: true });
   }
 
+  async function dropHeld(id: string) {
+    const next = (await heldCarts()).filter((c) => c.id !== id);
+    await setHeldCarts(next);
+    setHeld(next);
+  }
+
+  /** Parks the basket so the counter can serve the next person, and empties it. */
+  async function park() {
+    if (!lines.length) return;
+    const label = chosen?.name || newCustomer.name.trim() || t('Sale {n}', { n: held.length + 1 });
+    const next = [...(await heldCarts()).filter((c) => c.id !== resumed), { id: resumed ?? newId(), label, saved_at: Date.now(), customer_id: customerId, lines }];
+    await setHeldCarts(next);
+    setHeld(next);
+    setLines([]);
+    setResumed(null);
+    setCustomerId('');
+    setDiscount('');
+    setCodeText('');
+  }
+
+  function resume(cart: HeldCart) {
+    if (lines.length && !confirm(t('Replace the basket with the parked sale?'))) return;
+    setLines(cart.lines);
+    setCustomerId(cart.customer_id);
+    setResumed(cart.id);
+  }
+
+  // A desk barcode scanner types the code fast and presses Enter. Catch it anywhere on the screen.
+  const typed = useRef({ text: '', at: 0 });
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
+      const now = Date.now();
+      if (now - typed.current.at > 80) typed.current.text = '';
+      typed.current.at = now;
+      if (e.key === 'Enter') {
+        if (typed.current.text.length >= 3) addByCode(typed.current.text);
+        typed.current.text = '';
+      } else if (e.key.length === 1) typed.current.text += e.key;
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   return (
     <Page title="New sale" wide>
+      {approval.sheet}
       <div className="sell">
       <div className="sell-pick">
       <div className="row search-row">
@@ -182,6 +271,15 @@ export function Sell() {
           onKeyDown={(e) => { if (e.key === 'Enter') addByCode(search); }} />
         {has('barcode') && <ScanButton onCode={addByCode} />}
       </div>
+      {held.length > 0 && (
+        <div className="chips held" aria-label={t('Parked sales')}>
+          {held.map((c) => (
+            <button key={c.id} type="button" className={c.id === resumed ? 'chip on' : 'chip'} onClick={() => resume(c)}>
+              {t('Parked: {label}', { label: c.label })} <small>{naira(c.lines.reduce((a, l) => a + Math.round(l.qty * l.unit_price), 0))}</small>
+            </button>
+          ))}
+        </div>
+      )}
       {items && items.length > 0 && <p className="muted sell-hint">{t('Tap + on a product to add it. Tap again to add one more.')}</p>}
       {search.trim() !== '' && shown.length === 0 && <p className="muted">{t('No product called "{q}". Use "Add an item not in your list" below.', { q: search.trim() })}</p>}
       {items && items.length === 0 && <Empty>{t('No items yet. Use "Add an item not in your list" below, or add items in Stock.')}</Empty>}
@@ -226,11 +324,12 @@ export function Sell() {
                 <span>
                   {l.name}
                   {l.wholesale && <small className="tag"> {t('wholesale')}</small>}
+                  {groupPct > 0 && l.item_id && l.unit_price < (byId.get(l.item_id)?.sell_price ?? 0) && !l.wholesale && <small className="tag"> {t('{pct}% off', { pct: groupPct })}</small>}
                   {editing === l.key ? (
                     <input className="price-edit" inputMode="decimal" autoFocus defaultValue={fromKobo(l.unit_price)}
                       onBlur={(e) => { setPrice(l.key, e.target.value); setEditing(null); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-                  ) : mayDiscount ? (
+                  ) : mayPrice ? (
                     <button type="button" className="link small" onClick={() => setEditing(l.key)}> × {naira(l.unit_price)} ✎</button>
                   ) : (
                     <small className="muted"> × {naira(l.unit_price)}</small>
@@ -252,7 +351,22 @@ export function Sell() {
           {mayDiscount && (
             <div className="line">
               <span>{t('Discount')}</span>
-              <input className="price-edit" inputMode="decimal" placeholder="₦0" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+              <input className="price-edit" inputMode="decimal" placeholder="₦0" value={usingCode ? fromKobo(codeOff) : discount} disabled={usingCode} onChange={(e) => setDiscount(e.target.value)} />
+            </div>
+          )}
+          {needsOk && <p className="muted small">{t('A manager or the owner types their PIN to allow this discount.')}</p>}
+          {codes && codes.some((c) => !c.deleted && c.active) && (
+            <div className="line">
+              <span>{t('Discount code')}</span>
+              <input className="price-edit" value={codeText} onChange={(e) => setCodeText(e.target.value.toUpperCase())} placeholder="CODE" aria-label={t('Discount code')} />
+            </div>
+          )}
+          {codeText.trim() && !code && <p className="warn">{t('No discount code called {code}.', { code: codeText.trim() })}</p>}
+          {codeResult && 'why' in codeResult && <p className="warn">{t(codeResult.why)}</p>}
+          {vat > 0 && (
+            <div className="line muted">
+              <span>{business?.vat_mode === 'inclusive' ? t('VAT inside the price ({rate}%)', { rate: business?.vat_rate ?? 7.5 }) : t('VAT ({rate}%)', { rate: business?.vat_rate ?? 7.5 })}</span>
+              <span>{naira(vat)}</span>
             </div>
           )}
           <div className="total">
@@ -325,6 +439,8 @@ export function Sell() {
                   <input placeholder={t('Phone (optional)')} inputMode="tel" value={newCustomer.phone} onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
                 </div>
               )}
+              {owedNow < 0 && <p className="good">{t('{name} has {amount} paid ahead. This sale uses it first.', { name: chosen?.name ?? '', amount: naira(-owedNow) })}</p>}
+              {owedNow > 0 && <p className="muted">{t('Already owes {amount}.', { amount: naira(owedNow) })}{chosen?.credit_limit ? ` ${t('Limit {limit}.', { limit: naira(chosen.credit_limit) })}` : ''}</p>}
               <Field label="Amount paid now (if any)">
                 <input inputMode="decimal" placeholder="₦0" value={paidNow} onChange={(e) => setPaidNow(e.target.value)} />
               </Field>
@@ -341,6 +457,7 @@ export function Sell() {
           <button className="btn primary big block" onClick={complete} disabled={busy}>
             {t('Save sale · {total}', { total: naira(total) })}
           </button>
+          <button type="button" className="btn block" onClick={park}>{t('Park this sale')}</button>
         </section>
       )}
       </div>

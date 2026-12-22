@@ -3,10 +3,12 @@ import { hashPin, type Session } from '../lib/session';
 import { Icon } from '../components';
 import { t } from '../lib/i18n';
 import { bioOn, bioUnlock } from '../lib/biometric';
+import { SwitchPerson } from './Shops';
 
 /** PIN pad shown when the app opens. Works offline. */
-export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlock: () => void; onLogout: () => void }) {
+export function Lock({ session, onUnlock, onLogout, onSwitched }: { session: Session; onUnlock: () => void; onLogout: () => void; onSwitched: () => void }) {
   const [pin, setPin] = useState('');
+  const [switching, setSwitching] = useState(false);
   const [error, setError] = useState(false);
   const bio = bioOn(session.user.id);
 
@@ -19,6 +21,7 @@ export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlo
   // On a computer the PIN can be typed on the keyboard as well as tapped.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (switching) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (/^[0-9]$/.test(e.key)) void press(e.key);
       else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1));
@@ -38,6 +41,15 @@ export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlo
         setPin('');
       }
     }
+  }
+
+  if (switching) {
+    return (
+      <div className="lock">
+        <img src="/logo.svg" alt="Kirgasolve" className="welcome-logo" />
+        <SwitchPerson onDone={onSwitched} onCancel={() => setSwitching(false)} />
+      </div>
+    );
   }
 
   return (
@@ -62,6 +74,9 @@ export function Lock({ session, onUnlock, onLogout }: { session: Session; onUnlo
           ),
         )}
       </div>
+      <button className="link center" onClick={() => setSwitching(true)}>
+        {t('Someone else on this phone? Switch person')}
+      </button>
       <button className="link center" onClick={onLogout}>
         {t('Not you? Log out')}
       </button>

@@ -27,6 +27,11 @@ import { AlertNotifier, Alerts } from './screens/Alerts';
 import { AccountForm, CashBookScreen, MoneyHome, MoneyMoveForm } from './screens/Money';
 import { Language } from './screens/Language';
 import { InvoiceOnline } from './screens/InvoiceOnline';
+import { ShiftScreen } from './screens/Shift';
+import { Activity } from './screens/Activity';
+import { Shops } from './screens/Shops';
+import { Expiry, Labels, StockCount, Transfers } from './screens/StockTools';
+import { DeliveryNote } from './screens/Delivery';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
@@ -45,11 +50,15 @@ export function App() {
     // Records stay on the phone, so anything not yet sent goes up after the next log in.
     const signedOut = () => logout();
     const roleChanged = () => setSession(loadSession());
+    // Another shop or another person took over this phone, after typing their PIN.
+    const switched = () => { setSession(loadSession()); setUnlocked(true); };
     window.addEventListener('bizsolve:signed-out', signedOut);
     window.addEventListener('bizsolve:role-changed', roleChanged);
+    window.addEventListener('bizsolve:switched', switched);
     return () => {
       window.removeEventListener('bizsolve:signed-out', signedOut);
       window.removeEventListener('bizsolve:role-changed', roleChanged);
+      window.removeEventListener('bizsolve:switched', switched);
     };
   }, []);
 
@@ -62,10 +71,10 @@ export function App() {
   const online = window.location.pathname.match(/^\/i\/([0-9a-f-]{36})\/([0-9a-f-]{36})\/?$/i);
   if (online) return <InvoiceOnline businessId={online[1]!} invoiceId={online[2]!} />;
   if (!session) return <Welcome onReady={(s) => { setSession(s); setUnlocked(true); }} />;
-  if (!unlocked) return <Lock session={session} onUnlock={() => setUnlocked(true)} onLogout={logout} />;
+  if (!unlocked) return <Lock session={session} onUnlock={() => setUnlocked(true)} onLogout={logout} onSwitched={() => { setSession(loadSession()); setUnlocked(true); }} />;
 
   return (
-    <BrowserRouter key={`${session.user.role}-${session.business.plan ?? "free"}`}>
+    <BrowserRouter key={`${session.business.id}-${session.user.id}-${session.user.role}-${session.business.plan ?? "free"}`}>
       <div className="shell">
       <Sidebar />
       <div className="main">
@@ -73,7 +82,16 @@ export function App() {
         <Route path="/" element={<Home />} />
         <Route path="/sell" element={<Need permission="sell"><Sell /></Need>} />
         <Route path="/receipt/:id" element={<Receipt />} />
-        <Route path="/receipt/:id/return" element={<Need permission="discount"><ReturnForm /></Need>} />
+        <Route path="/receipt/:id/return" element={<Need permission="sell"><ReturnForm /></Need>} />
+        <Route path="/receipt/:id/delivery" element={<DeliveryNote from="sale" />} />
+        <Route path="/shift" element={<Need permission="shift" feature="money"><ShiftScreen /></Need>} />
+        <Route path="/activity" element={<Need permission="activity" feature="staff_roles"><Activity /></Need>} />
+        <Route path="/shops" element={<Shops />} />
+        <Route path="/stock/count" element={<Need permission="stock.count"><StockCount /></Need>} />
+        <Route path="/stock/labels" element={<Need permission="stock.edit" feature="barcode"><Labels /></Need>} />
+        <Route path="/stock/expiry" element={<Need permission="stock.edit" feature="advanced_stock"><Expiry /></Need>} />
+        <Route path="/transfers" element={<Need permission="branches" feature="branches"><Transfers /></Need>} />
+        <Route path="/invoices/:id/delivery" element={<Need permission="invoices" feature="invoices"><DeliveryNote from="invoice" /></Need>} />
         <Route path="/stock" element={<StockList />} />
         <Route path="/stock/import" element={<Need permission="stock.edit"><StockImport /></Need>} />
         <Route path="/stock/new" element={<Need permission="stock.edit"><ItemForm /></Need>} />

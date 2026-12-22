@@ -31,6 +31,7 @@ export interface StockMove extends Synced {
   purchase_id?: string | null; unit_cost?: number | null;
   branch_id?: string | null; count_id?: string | null; transfer_id?: string | null;
   created_by?: string | null;
+  approval?: string | null;
 }
 export interface Supplier extends Synced { name: string; phone: string; note: string; opening_balance: number }
 /** Goods bought. What is not paid now is owed to the supplier. */
@@ -56,10 +57,12 @@ export interface Sale extends Synced {
   code_id?: string | null;
   /** Who allowed a cashier's discount or cancel. Set by the server. */
   approved_by?: string | null;
+  /** A manager's signed yes, sent once with the change. The server checks it and keeps only approved_by. */
+  approval?: string | null;
 }
 export type ReturnMethod = 'cash' | 'transfer' | 'pos' | 'credit';
 /** Goods brought back from a sale. refund is money paid back, or with method credit, taken off what the customer owes. */
-export interface SaleReturn extends Synced { sale_id: string; refund: number; method: ReturnMethod; account_id: string | null; note: string; returned_on: number; created_by?: string | null }
+export interface SaleReturn extends Synced { sale_id: string; refund: number; method: ReturnMethod; account_id: string | null; note: string; returned_on: number; created_by?: string | null; approval?: string | null; approved_by?: string | null }
 export interface SaleItem extends Synced { sale_id: string; item_id: string | null; name: string; qty: number; unit_price: number; unit_cost: number }
 export type PayMethod = 'cash' | 'transfer' | 'pos';
 export type InvoiceKind = 'invoice' | 'quote' | 'order';

@@ -110,7 +110,10 @@ export function canBluetooth(): boolean {
 }
 
 /** Asks which printer to use, then sends the receipt. Throws with a plain message when it cannot. */
-export async function printBluetooth(doc: PrintDoc): Promise<void> {
+/** ESC/POS: open a cash drawer plugged into the printer's drawer port. */
+export const DRAWER_KICK = new Uint8Array([ESC, 0x70, 0x00, 0x19, 0xfa]);
+
+export async function printBluetooth(doc: PrintDoc, opts: { drawer?: boolean } = {}): Promise<void> {
   const ble = (navigator as unknown as { bluetooth?: Ble }).bluetooth;
   if (!ble) throw new Error('This browser cannot reach Bluetooth printers. Use Chrome on Android.');
   const device = await ble.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
@@ -128,7 +131,8 @@ export async function printBluetooth(doc: PrintDoc): Promise<void> {
       }
     }
     if (!target) throw new Error('This printer is not one Kirgasolve can print to yet.');
-    const data = encode(doc);
+    const body = encode(doc);
+    const data = opts.drawer ? new Uint8Array([...body, ...DRAWER_KICK]) : body;
     for (let i = 0; i < data.length; i += 100) {
       const chunk = data.slice(i, i + 100);
       if (target.properties.writeWithoutResponse && target.writeValueWithoutResponse) await target.writeValueWithoutResponse(chunk);

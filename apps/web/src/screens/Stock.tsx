@@ -1,11 +1,13 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Choice, Empty, Field, Icon, Page, ScanButton, Stat } from '../components';
 import { CatalogueCard } from './Shop';
 import { MAX_ITEM_PHOTO, shrinkImage } from '../lib/images';
 import { db, newId, save, type Item, type MoveReason } from '../lib/db';
-import { shortDate } from '../lib/dates';
+import { fromDateInput, shortDate, toDateInput } from '../lib/dates';
+import { promoFor } from '../lib/prices';
+import { useMoveNames } from './StockTools';
 import { MOVE_LABEL } from '../lib/ledger';
 import { fromKobo, naira, toKobo } from '../lib/money';
 import { PRODUCT_COLUMNS, readProducts, toCsv } from '../lib/csv';
@@ -62,6 +64,14 @@ export function StockList() {
           ))}
         </div>
       )}
+      {(can('stock.count') || has('advanced_stock') || has('barcode') || has('branches')) && (
+        <div className="chips">
+          {can('stock.count') && <Link to="/stock/count" className="chip">{t('Count stock')}</Link>}
+          {has('barcode') && can('stock.edit') && <Link to="/stock/labels" className="chip">{t('Barcode labels')}</Link>}
+          {has('advanced_stock') && <Link to="/stock/expiry" className="chip">{t('Expiry dates')}</Link>}
+          {has('branches') && can('stock.edit') && <Link to="/transfers" className="chip">{t('Branch transfers')}</Link>}
+        </div>
+      )}
       {lowOnly && low.length > 0 && (
         <a className="btn block" href={`https://wa.me/?text=${encodeURIComponent(reorder)}`} target="_blank" rel="noreferrer">{t('Share the list of items to buy')}</a>
       )}
@@ -73,7 +83,7 @@ export function StockList() {
               {i.photo ? <img src={i.photo} alt="" className="thumb-sm" /> : <span className="thumb-sm"><Icon name="box" size={18} /></span>}
               <span className="stack grow">
                 <span>{i.name}</span>
-                <small className="muted">{naira(i.sell_price)}{i.category ? `, ${i.category}` : ''}</small>
+                <small className="muted">{promoFor(i) !== null ? <><s>{naira(i.sell_price)}</s> {naira(promoFor(i)!)}</> : naira(i.sell_price)}{i.category ? `, ${i.category}` : ''}</small>
               </span>
               <span className={`level ${left(i) <= 0 ? 'bad' : left(i) <= i.low_stock_at ? 'low' : 'ok'}`}>
                 {left(i) <= 0 ? t('Sold out') : `${left(i)} ${i.unit}`}
@@ -91,12 +101,17 @@ export function StockList() {
   );
 }
 
-type ItemFields = { name: string; code: string; category: string; unit: string; cost: string; price: string; qty: string; low: string; packUnit: string; packSize: string; wholesale: string; wholesaleMin: string };
+type ItemFields = { name: string; code: string; category: string; unit: string; cost: string; price: string; qty: string; low: string; packUnit: string; packSize: string; wholesale: string; wholesaleMin: string;
+  promo: string; promoUntil: string; supplier: string; expiry: boolean; variant: string };
 
 export function ItemForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const parentId = params.get('parent');
   const existing = useLiveQuery(async () => (id ? await db.items.get(id) : undefined), [id]);
+  const parent = useLiveQuery(async () => (parentId ? await db.items.get(parentId) : undefined), [parentId]);
+  const suppliers = useLiveQuery(async () => (await db.suppliers.orderBy('name').toArray()).filter((x) => !x.deleted));
   const categories = useLiveQuery(async () => [...new Set((await db.items.toArray()).map((i) => i.category ?? '').filter(Boolean))].sort());
   const editing = Boolean(id);
   const [form, setForm] = useState<ItemFields | null>(null);
@@ -112,8 +127,18 @@ export function ItemForm() {
         cost: fromKobo(existing.cost_price), price: fromKobo(existing.sell_price), qty: '', low: String(existing.low_stock_at),
         packUnit: existing.pack_unit ?? '', packSize: existing.pack_size ? String(existing.pack_size) : '',
         wholesale: existing.wholesale_price ? fromKobo(existing.wholesale_price) : '', wholesaleMin: existing.wholesale_min ? String(existing.wholesale_min) : '',
+        promo: existing.promo_price ? fromKobo(existing.promo_price) : '', promoUntil: existing.promo_until ? toDateInput(existing.promo_until) : '',
+        supplier: existing.supplier_id ?? '', expiry: Boolean(existing.track_expiry), variant: existing.variant ?? '',
       }
-    : { name: '', code: '', category: '', unit: 'pcs', cost: '', price: '', qty: '', low: '5', packUnit: '', packSize: '', wholesale: '', wholesaleMin: '' });
+    : parent
+    ? {
+        // A new size or colour starts from its main product.
+        name: parent.name, code: '', category: parent.category ?? '', unit: parent.unit, cost: fromKobo(parent.cost_price), price: fromKobo(parent.sell_price), qty: '', low: String(parent.low_stock_at),
+        packUnit: parent.pack_unit ?? '', packSize: parent.pack_size ? String(parent.pack_size) : '', wholesale: parent.wholesale_price ? fromKobo(parent.wholesale_price) : '', wholesaleMin: parent.wholesale_min ? String(parent.wholesale_min) : '',
+        promo: '', promoUntil: '', supplier: parent.supplier_id ?? '', expiry: Boolean(parent.track_expiry), variant: '',
+      }
+    : { name: '', code: '', category: '', unit: 'pcs', cost: '', price: '', qty: '', low: '5', packUnit: '', packSize: '', wholesale: '', wholesaleMin: '', promo: '', promoUntil: '', supplier: '', expiry: false, variant: '' });
+  const parentOf = existing?.parent_id ?? parentId ?? null;
   const set = (k: keyof ItemFields) => (e: { target: { value: string } }) => setForm({ ...f, [k]: e.target.value });
 
   async function submit(e: FormEvent) {
@@ -130,6 +155,9 @@ export function ItemForm() {
     if (!Number.isFinite(packSize) || packSize < 0 || (f.packUnit.trim() && packSize < 2)) return setError('Say how many are in one pack.');
     if (!Number.isFinite(wholesaleMin) || wholesaleMin < 0) return setError('Check the wholesale quantity.');
     if (whole > 0 && wholesaleMin <= 0) return setError('Say how many a customer buys to get the wholesale price.');
+    const promo = toKobo(f.promo || '0');
+    if (promo === null || (promo > 0 && promo >= price)) return setError('The sale price must be below the selling price.');
+    if (parentOf && !f.variant.trim()) return setError('Say which size or colour this is.');
     const code = f.code.trim();
     if (code) {
       const clash = (await db.items.where('code').equals(code).toArray()).find((i) => i.id !== id && !i.deleted && !i.archived);
@@ -141,6 +169,8 @@ export function ItemForm() {
         ...(existing ?? {}), id: itemId, name: f.name.trim(), unit: f.unit || 'pcs', cost_price: cost, sell_price: price, low_stock_at: Number(f.low) || 0, archived: false,
         code, category: f.category.trim(), pack_unit: f.packUnit.trim(), pack_size: f.packUnit.trim() ? packSize : 0,
         wholesale_price: whole, wholesale_min: whole ? wholesaleMin : 0, photo: shownPhoto,
+        promo_price: promo, promo_until: promo ? fromDateInput(f.promoUntil) : null, supplier_id: f.supplier || null, track_expiry: f.expiry,
+        parent_id: parentOf, variant: parentOf ? f.variant.trim() : '',
       }],
       stock_moves: qty > 0 ? [{ item_id: itemId, qty_change: qty, reason: 'restock', sale_id: null, note: editing ? 'Restock' : 'Opening stock' }] : [],
     });
@@ -149,7 +179,7 @@ export function ItemForm() {
 
   if (editing && existing === undefined) return null;
   return (
-    <Page title={editing ? 'Edit item' : 'New item'} back>
+    <Page title={editing ? 'Edit item' : parentOf ? 'New size or colour' : 'New item'} back>
       <form className="card form" onSubmit={submit}>
         <div className="photo-pick">
           {shownPhoto ? <img src={shownPhoto} alt="" className="item-photo" /> : <span className="item-photo empty-photo"><Icon name="box" size={28} /></span>}
@@ -169,6 +199,11 @@ export function ItemForm() {
         <Field label="Item name">
           <input value={f.name} onChange={set('name')} placeholder="Peak Milk (tin)" required />
         </Field>
+        {parentOf && (
+          <Field label="Size or colour" hint="Each size or colour keeps its own stock.">
+            <input value={f.variant} onChange={set('variant')} placeholder="Large, red, 1 litre…" required />
+          </Field>
+        )}
         <div className="grid2">
           <Field label="Unit" hint="pcs, bag, kg, litre…">
             <input value={f.unit} onChange={set('unit')} />
@@ -223,6 +258,31 @@ export function ItemForm() {
             <p className="muted">{t('Wholesale prices come with BizSuper.')} <Link to="/plan">{t('See the plans')}</Link></p>
           )}
         </details>
+        <details className="inset" open={Boolean(f.promo || f.supplier || f.expiry)}>
+          <summary>{t('Sale price, supplier and expiry')}</summary>
+          <div className="grid2">
+            <Field label="Sale price (₦)" hint="Shows at the counter and on your shop page.">
+              <input inputMode="decimal" value={f.promo} onChange={set('promo')} placeholder="450" />
+            </Field>
+            <Field label="Sale ends on" hint="Leave empty to keep it until you change it.">
+              <input type="date" value={f.promoUntil} onChange={set('promoUntil')} />
+            </Field>
+          </div>
+          {has('suppliers') && (
+            <Field label="Usual supplier" hint="To order more on WhatsApp when it runs low.">
+              <select value={f.supplier} onChange={set('supplier')}>
+                <option value="">{t('None')}</option>
+                {suppliers?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </Field>
+          )}
+          {has('advanced_stock') && (
+            <label className="check">
+              <input type="checkbox" checked={f.expiry} onChange={(e) => setForm({ ...f, expiry: e.target.checked })} />
+              <span>{t('Track batches and expiry dates for this item')}</span>
+            </label>
+          )}
+        </details>
         {error && <p className="error">{error}</p>}
         <button className="btn primary big">{t('Save item')}</button>
       </form>
@@ -242,6 +302,12 @@ export function ItemDetail() {
   const item = useLiveQuery(() => db.items.get(id), [id]);
   const stock = useStock();
   const moves = useLiveQuery(() => db.stock_moves.where('item_id').equals(id).filter((m) => !m.deleted).reverse().sortBy('created_at'), [id]);
+  const variants = useLiveQuery(() => db.items.where('parent_id').equals(id).filter((i) => !i.deleted && !i.archived).toArray(), [id]);
+  const parentItem = useLiveQuery(async () => { const i = await db.items.get(id); return i?.parent_id ? db.items.get(i.parent_id) : undefined; }, [id]);
+  const supplier = useLiveQuery(async () => { const i = await db.items.get(id); return i?.supplier_id ? db.suppliers.get(i.supplier_id) : undefined; }, [id]);
+  const batches = useLiveQuery(() => db.batches.where('item_id').equals(id).filter((b) => !b.deleted && !b.cleared).toArray(), [id]);
+  const names = useMoveNames();
+  const [allMoves, setAllMoves] = useState(false);
   const [reason, setReason] = useState('restock');
   const [qty, setQty] = useState('');
   const [packs, setPacks] = useState(false);
@@ -273,12 +339,14 @@ export function ItemDetail() {
   }
 
   const packText = inPacks(left, item);
+  const promo = promoFor(item);
+  const orderText = `Hello${supplier ? ` ${supplier.name}` : ''}, please send ${Math.max(item.low_stock_at * 2 - left, 1)} ${item.unit} of ${item.name} to ${loadSession()?.business.name ?? 'my shop'}. Thank you.`;
   return (
     <Page title={item.name} back action={can('stock.edit') && <Link to={`/stock/${id}/edit`} className="btn small">{t('Edit')}</Link>}>
       {item.photo && <img src={item.photo} alt={item.name} className="item-hero" />}
       <div className="stats">
         <Stat label="In stock" value={`${left} ${item.unit}`} tone={left <= item.low_stock_at ? 'warn' : undefined} />
-        <Stat label="Sells for" value={naira(item.sell_price)} />
+        <Stat label="Sells for" value={naira(promo ?? item.sell_price)} />
         {can('cost') && <Stat label="Costs" value={naira(item.cost_price)} />}
         {can('profit') && <Stat label="Profit each" value={naira(item.sell_price - item.cost_price)} tone="good" />}
       </div>
@@ -291,6 +359,34 @@ export function ItemDetail() {
           {item.category && <p className="line"><span>{t('Category')}</span><strong>{item.category}</strong></p>}
         </section>
       ) : null}
+      {promo !== null && <p className="notice">{t('On sale at {price} instead of {was}', { price: naira(promo), was: naira(item.sell_price) })}{item.promo_until ? ` ${t('until {date}', { date: shortDate(item.promo_until) })}` : ''}</p>}
+      {parentItem && <p className="muted">{t('A size or colour of')} <Link to={`/stock/${parentItem.id}`}>{parentItem.name}</Link></p>}
+      {!item.parent_id && (variants?.length || (can('stock.edit') && has('advanced_stock'))) ? (
+        <section className="card">
+          <div className="section-head"><h2>{t('Sizes and colours')}</h2>{can('stock.edit') && has('advanced_stock') && <Link to={`/stock/new?parent=${id}`} className="btn small"><Icon name="plus" size={16} />{t('Add')}</Link>}</div>
+          {variants?.length ? (
+            <ul className="list">
+              {variants.map((v) => (
+                <li key={v.id}><Link to={`/stock/${v.id}`} className="line"><span>{v.variant || v.name}</span><span className="muted">{stock?.get(v.id) ?? 0} {v.unit}</span></Link></li>
+              ))}
+            </ul>
+          ) : <p className="muted">{t('Sell one product in several sizes or colours, each with its own stock.')}</p>}
+        </section>
+      ) : null}
+      {(item.track_expiry || (batches?.length ?? 0) > 0) && (
+        <section className="card">
+          <div className="section-head"><h2>{t('Batches and expiry')}</h2><Link to="/stock/expiry" className="btn small">{t('Manage')}</Link></div>
+          <ul className="list">
+            {batches?.map((b) => <li key={b.id} className="line"><span>{b.batch_no || t('Batch')}</span><span className={b.expires_on && b.expires_on < Date.now() ? 'bad' : 'muted'}>{b.qty} · {b.expires_on ? shortDate(b.expires_on) : ''}</span></li>)}
+          </ul>
+        </section>
+      )}
+      {(left <= item.low_stock_at && supplier?.phone) ? (
+        <a className="btn block" href={`https://wa.me/${supplier.phone.replace(/\D/g, '').replace(/^0/, '234')}?text=${encodeURIComponent(orderText)}`} target="_blank" rel="noreferrer">
+          <Icon name="whatsapp" size={18} />{t('Order more from {name} on WhatsApp', { name: supplier.name })}
+        </a>
+      ) : null}
+      {has('barcode') && can('stock.edit') && <Link to={`/stock/labels?item=${id}`} className="btn block">{t('Print barcode labels')}</Link>}
       {can('stock.edit') && <form className="card form" onSubmit={move}>
         <h2>{t('Change stock')}</h2>
         <Choice value={reason} onChange={(r) => { setReason(r); setError(''); }} options={REASON_CHOICES} />
@@ -309,16 +405,17 @@ export function ItemDetail() {
       <section className="card">
         <h2>{t('History')}</h2>
         <ul className="list">
-          {moves?.slice(0, 30).map((m) => (
+          {moves?.slice(0, allMoves ? undefined : 30).map((m) => (
             <li key={m.id} className="line">
               <span>
-                {shortDate(m.created_at)} <small className="muted">{MOVE_LABEL[m.reason]}{m.note ? `: ${m.note}` : ''}</small>
+                {shortDate(m.created_at)} <small className="muted">{MOVE_LABEL[m.reason]}{m.note ? `: ${m.note}` : ''}{m.created_by && names.get(m.created_by) ? `, ${names.get(m.created_by)}` : ''}</small>
               </span>
               <strong className={m.qty_change < 0 ? 'bad' : 'good'}>{m.qty_change > 0 ? `+${m.qty_change}` : m.qty_change}</strong>
             </li>
           ))}
         </ul>
       </section>
+      {(moves?.length ?? 0) > 30 && !allMoves && <button className="link" onClick={() => setAllMoves(true)}>{t('Show all {n} changes', { n: moves!.length })}</button>}
       {can('stock.edit') && <button className="link danger" onClick={archive}>{t('Stop selling this item')}</button>}
     </Page>
   );

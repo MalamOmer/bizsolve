@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
-import { db, getMeta, setMeta } from '../lib/db';
-import { hashPin, saveSession, type Session } from '../lib/session';
+import { type Session } from '../lib/session';
+import { enterBusiness, type ShopChoice } from '../lib/device';
 import { Choice, Field, Icon } from '../components';
 import { PrivacyNotice } from './Privacy';
 import { getLang, LANGS, setLang, t } from '../lib/i18n';
@@ -34,6 +34,8 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  // One phone number can own or work in several shops: the server asks which one.
+  const [choices, setChoices] = useState<ShopChoice[] | null>(null);
 
   useEffect(() => {
     api<{ codes: boolean }>('/auth/options').then((o) => setCodes(o.codes)).catch(() => setCodes(false));
@@ -61,8 +63,8 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
     setCodeNote('');
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function submit(e: FormEvent | null, businessId?: string) {
+    e?.preventDefault();
     setError('');
     if (mode === 'register' && !agreed) return setError(t('Tick the box to agree to the terms and privacy notice.'));
     setBusy(true);
@@ -70,15 +72,14 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
       const body =
         mode === 'register' ? { phone, email, pin, ownerName, businessName, businessType, agreed, ...(codes ? { code } : {}) }
         : mode === 'reset' ? { phone, pin, code }
-        : { phone, pin };
-      const res = await api<Omit<Session, 'pinCheck'>>(mode === 'reset' ? '/auth/pin/reset' : `/auth/${mode}`, { body });
-      // One phone, one workspace: if this phone held another business's records, clear them first.
-      const previous = await getMeta<string | null>('business_id', null);
-      if (previous && previous !== res.business.id) await Promise.all(db.tables.map((t) => t.clear()));
-      await setMeta('business_id', res.business.id);
-      const session = { ...res, pinCheck: await hashPin(pin, res.user.id) };
-      saveSession(session);
-      onReady(session);
+        : { phone, pin, ...(businessId ? { business_id: businessId } : {}) };
+      const res = await api<Omit<Session, 'pinCheck'> & { choose?: ShopChoice[] }>(mode === 'reset' ? '/auth/pin/reset' : `/auth/${mode}`, { body });
+      if (res.choose) {
+        setChoices(res.choose);
+        return;
+      }
+      // One phone, one workspace: if this phone held another business's records, they are cleared first.
+      onReady(await enterBusiness(res, pin));
     } catch (err) {
       setError(t((err as Error).message));
     } finally {
@@ -163,6 +164,14 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
             </label>
             {showTerms && <PrivacyNotice />}
           </>
+        )}
+        {choices && (
+          <div className="stack">
+            <p>{t('Which shop do you want to open?')}</p>
+            {choices.map((c) => (
+              <button type="button" key={c.business_id} className="btn block" disabled={busy} onClick={() => submit(null, c.business_id)}>{c.name}</button>
+            ))}
+          </div>
         )}
         {error && <p className="error">{error}</p>}
         <button className="btn primary big" disabled={busy}>

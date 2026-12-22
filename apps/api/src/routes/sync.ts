@@ -58,6 +58,22 @@ const pushBody = z.object({
     .max(MAX_PUSH),
 });
 
+/** Whether a sale's discount is no more than its discount code gives. */
+async function codeAllows(tx: { query: Db['query'] }, sale: { code_id?: string | null; discount?: number; total?: number; cancelled_at?: number | null }): Promise<boolean> {
+  if (!sale.code_id || sale.cancelled_at != null) return false;
+  const { rows } = await tx.query<{ kind: string; value: string | number; min_total: string | number; ends_on: string | number | null; active: boolean; deleted: boolean }>(
+    'SELECT kind, value, min_total, ends_on, active, deleted FROM discount_codes WHERE id = $1',
+    [sale.code_id],
+  );
+  const c = rows[0];
+  if (!c || !c.active || c.deleted) return false;
+  if (c.ends_on != null && Number(c.ends_on) < Date.now()) return false;
+  const before = Number(sale.total ?? 0) + Number(sale.discount ?? 0);
+  if (before < Number(c.min_total)) return false;
+  const allowed = c.kind === 'percent' ? Math.round((before * Number(c.value)) / 100) : Number(c.value);
+  return Number(sale.discount ?? 0) <= allowed;
+}
+
 export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
   const { db } = opts;
 
@@ -83,7 +99,12 @@ export async function syncRoutes(app: FastifyInstance, opts: { db: Db }) {
         if (needsApproval(role, change.table, parsed.data)) {
           approvedBy = checkApproval(app, (parsed.data as { approval?: string | null }).approval, businessId);
         }
-        if (!canWrite(role, change.table, parsed.data, approvedBy !== null)) {
+        // A cashier may give the discount a live discount code allows without a manager.
+        let codeOk = false;
+        if (approvedBy === null && change.table === 'sales' && needsApproval(role, change.table, parsed.data)) {
+          codeOk = await codeAllows(tx, parsed.data as { code_id?: string | null; discount?: number; total?: number; cancelled_at?: number | null });
+        }
+        if (!canWrite(role, change.table, parsed.data, approvedBy !== null || codeOk)) {
           rejected.push({ id: change.row.id, table: change.table, error: 'Your role cannot make this change.' });
           continue;
         }

@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AccountPicker, Choice, Field, Icon, Page } from '../components';
-import { db, newId, save, type ReturnMethod } from '../lib/db';
+import { db, getMeta, newId, save, type ReturnMethod } from '../lib/db';
 import { dateTime } from '../lib/dates';
 import { fromKobo, naira, toKobo } from '../lib/money';
-import { can, has, loadSession } from '../lib/session';
+import { can, has, loadSession, roleOf } from '../lib/session';
+import { useApproval } from '../parts';
+import { syncNow } from '../lib/sync';
 import { DocHeader } from './Invoices';
 import { canBluetooth, printBluetooth } from '../lib/printer';
 import { t } from '../lib/i18n';
@@ -33,6 +35,8 @@ export function Receipt() {
   const data = useSale(id);
   const [confirming, setConfirming] = useState(false);
   const [printMsg, setPrintMsg] = useState('');
+  const approval = useApproval();
+  const cashier = roleOf(session) === 'cashier';
 
   if (data === undefined) return null;
   if (data === null) return <Page title="Receipt" back><p>{t('Receipt not found.')}</p></Page>;
@@ -90,12 +94,13 @@ export function Receipt() {
         totals: [
           { left: 'Total', right: naira(sale.total) },
           ...(discount ? [{ left: 'Discount', right: naira(discount) }] : []),
+          ...(sale.vat ? [{ left: 'VAT included', right: naira(sale.vat) }] : []),
           { left: `Paid (${paidHow})`, right: naira(sale.paid) },
           ...(balance > 0 ? [{ left: 'Balance owing', right: naira(balance) }] : []),
           ...(refunded ? [{ left: 'Returned', right: naira(refunded) }] : []),
         ],
         foot: [thanks],
-      });
+      }, { drawer: (await getMeta<boolean>('cash_drawer', false)) && (sale.payment_method === 'cash' || (sale.parts ?? []).some((p) => p.method === 'cash')) });
       setPrintMsg('Printed.');
     } catch (e) {
       const m = (e as Error).message;
@@ -105,14 +110,19 @@ export function Receipt() {
   }
 
   async function cancel() {
-    await save({ sales: [{ ...sale, cancelled_at: Date.now() }] });
+    // A cashier's cancel needs the owner or a manager to type their PIN.
+    const ok = cashier ? await approval.request(t('Cancel receipt {no} for {total}.', { no: sale.receipt_no, total: naira(sale.total) })) : null;
+    if (cashier && !ok) return;
+    await save({ sales: [{ ...sale, cancelled_at: Date.now(), ...(ok ? { approval: ok.approval } : {}) }] });
+    if (ok) void syncNow();
     setConfirming(false);
   }
 
-  const mayChange = can('discount') && !sale.cancelled_at;
+  const mayChange = (can('discount') || cashier) && !sale.cancelled_at;
 
   return (
     <Page title="Receipt" back>
+      {approval.sheet}
       <article className="receipt card">
         <DocHeader business={business} branded={branded} />
         <p className="muted">
@@ -151,6 +161,7 @@ export function Receipt() {
           </p>
         ))}
         {sale.note && <p className="muted">Note: {sale.note}</p>}
+        {(sale.vat ?? 0) > 0 && <p className="muted">VAT included: {naira(sale.vat!)}</p>}
         {sale.invoice_id && <p className="no-print">{t('This sale is')} <Link to={`/invoices/${sale.invoice_id}`}>invoice {sale.receipt_no}</Link>.</p>}
         <p className="muted center">{thanks}</p>
       </article>
@@ -173,6 +184,7 @@ export function Receipt() {
         </div>
       )}
       {confirming && <p className="muted no-print">{t('The goods go back into stock and the sale stops counting in sales, money and debts. It stays on record as cancelled.')}</p>}
+      <Link to={`/receipt/${sale.id}/delivery`} className="btn block no-print">{t('Delivery note')}</Link>
       <Link to="/sell" className="btn big block no-print">{t('New sale')}</Link>
     </Page>
   );
@@ -189,6 +201,7 @@ export function ReturnForm() {
   const [accountId, setAccountId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const approval = useApproval();
 
   if (!data) return null;
   const { sale, lines, customer, returned } = data;
@@ -207,18 +220,24 @@ export function ReturnForm() {
     if (!chosen.length) return setError('Choose what was brought back.');
     const k = toKobo(refundText || '0');
     if (k === null) return setError('The amount paid back is not correct.');
+    const cashier = roleOf(loadSession()) === 'cashier';
+    const ok = cashier ? await approval.request(t('Goods returned on receipt {no}, {refund} paid back.', { no: sale.receipt_no, refund: naira(k) })) : null;
+    if (cashier && !ok) return;
+    const signed = ok ? { approval: ok.approval } : {};
     const returnId = newId();
     await save({
-      sale_returns: [{ id: returnId, sale_id: sale.id, refund: k, method, account_id: method === 'credit' ? null : accountId, note: note.trim(), returned_on: Date.now() }],
+      sale_returns: [{ id: returnId, sale_id: sale.id, refund: k, method, account_id: method === 'credit' ? null : accountId, note: note.trim(), returned_on: Date.now(), ...signed }],
       stock_moves: chosen
         .filter((l) => l.item_id)
-        .map((l) => ({ item_id: l.item_id!, qty_change: qty[l.id]!, reason: 'return' as const, sale_id: sale.id, return_id: returnId, note: '' })),
+        .map((l) => ({ item_id: l.item_id!, qty_change: qty[l.id]!, reason: 'return' as const, sale_id: sale.id, return_id: returnId, note: '', ...signed })),
     });
+    if (ok) void syncNow();
     navigate(`/receipt/${sale.id}`, { replace: true });
   }
 
   return (
     <Page title="Goods returned" back>
+      {approval.sheet}
       <p className="muted">Receipt {sale.receipt_no}. Choose what the customer brought back.</p>
       <ul className="list card">
         {lines.map((l) => {
