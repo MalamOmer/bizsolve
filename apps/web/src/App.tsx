@@ -33,6 +33,8 @@ import { Shops } from './screens/Shops';
 import { Expiry, Labels, StockCount, Transfers } from './screens/StockTools';
 import { DeliveryNote } from './screens/Delivery';
 import { StaffPay, Team } from './screens/Team';
+import { Documents, Vat } from './screens/Tax';
+import { CashFlow, Insights, LoanReady, Loans } from './screens/Finance';
 import { BulkMessage, Groups } from './screens/CustomerTools';
 import { CreditNoteForm, CreditNotes } from './screens/InvoiceExtras';
 import { PurchaseOrderForm, PurchaseOrders, PurchaseOrderView, PurchaseReturnForm } from './screens/PurchaseOrders';
@@ -102,6 +104,12 @@ export function App() {
         <Route path="/suppliers/:id/return" element={<Need permission="suppliers" feature="suppliers"><PurchaseReturnForm /></Need>} />
         <Route path="/customers/groups" element={<Need permission="discount" feature="customer_statements"><Groups /></Need>} />
         <Route path="/customers/message" element={<Need permission="discount" feature="customer_statements"><BulkMessage /></Need>} />
+        <Route path="/vat" element={<Need permission="reports" feature="vat"><Vat /></Need>} />
+        <Route path="/documents" element={<Need permission="documents" feature="documents"><Documents /></Need>} />
+        <Route path="/loans" element={<Need permission="loans" feature="full_reports"><Loans /></Need>} />
+        <Route path="/cash-flow" element={<Need permission="money" feature="full_reports"><CashFlow /></Need>} />
+        <Route path="/loan-ready" element={<Need permission="profit" feature="full_reports"><LoanReady /></Need>} />
+        <Route path="/insights" element={<Need permission="reports" feature="full_reports"><Insights /></Need>} />
         <Route path="/team" element={<Need permission="attendance" feature="payroll"><Team /></Need>} />
         <Route path="/staff-pay/:id" element={<Need permission="payroll" feature="payroll"><StaffPay /></Need>} />
         <Route path="/credit-notes" element={<Need permission="invoices" feature="invoices"><CreditNotes /></Need>} />
