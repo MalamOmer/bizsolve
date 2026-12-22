@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BottomNav, Need, Sidebar } from './components';
-import { clearSession, loadSession, type Session } from './lib/session';
+import { clearSession, loadSession, readOnly, type Session } from './lib/session';
 import { startAutoSync } from './lib/sync';
 import { Welcome } from './screens/Welcome';
 import { Lock } from './screens/Lock';
@@ -32,6 +32,7 @@ import { Activity } from './screens/Activity';
 import { Shops } from './screens/Shops';
 import { Expiry, Labels, StockCount, Transfers } from './screens/StockTools';
 import { DeliveryNote } from './screens/Delivery';
+import { StaffPay, Team } from './screens/Team';
 import { BulkMessage, Groups } from './screens/CustomerTools';
 import { CreditNoteForm, CreditNotes } from './screens/InvoiceExtras';
 import { PurchaseOrderForm, PurchaseOrders, PurchaseOrderView, PurchaseReturnForm } from './screens/PurchaseOrders';
@@ -81,6 +82,7 @@ export function App() {
       <div className="shell">
       <Sidebar />
       <div className="main">
+      {readOnly(session) && <p className="notice readonly-bar no-print">You are signed in as the accountant. You can look at every record and report, but not change them.</p>}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/sell" element={<Need permission="sell"><Sell /></Need>} />
@@ -100,6 +102,8 @@ export function App() {
         <Route path="/suppliers/:id/return" element={<Need permission="suppliers" feature="suppliers"><PurchaseReturnForm /></Need>} />
         <Route path="/customers/groups" element={<Need permission="discount" feature="customer_statements"><Groups /></Need>} />
         <Route path="/customers/message" element={<Need permission="discount" feature="customer_statements"><BulkMessage /></Need>} />
+        <Route path="/team" element={<Need permission="attendance" feature="payroll"><Team /></Need>} />
+        <Route path="/staff-pay/:id" element={<Need permission="payroll" feature="payroll"><StaffPay /></Need>} />
         <Route path="/credit-notes" element={<Need permission="invoices" feature="invoices"><CreditNotes /></Need>} />
         <Route path="/credit-notes/new" element={<Need permission="invoices" feature="invoices"><CreditNoteForm /></Need>} />
         <Route path="/invoices/:id/delivery" element={<Need permission="invoices" feature="invoices"><DeliveryNote from="invoice" /></Need>} />

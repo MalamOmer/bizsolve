@@ -14,11 +14,13 @@ const ALL_ROLES: [StaffRole, string][] = [
   ['cashier', 'Cashier'],
   ['storekeeper', 'Storekeeper'],
   ['manager', 'Manager'],
+  ['accountant', 'Accountant'],
 ];
 
 /** Manager and storekeeper come with BizSuper; before that every staff member is a cashier. */
 function roleOptions(): [StaffRole, string][] {
-  return has('staff_roles') ? ALL_ROLES : ALL_ROLES.slice(0, 1);
+  if (!has('staff_roles')) return ALL_ROLES.slice(0, 1);
+  return has('accountant_access') ? ALL_ROLES : ALL_ROLES.slice(0, 3);
 }
 
 /** Shows 0803 123 4567 instead of +2348031234567. */
