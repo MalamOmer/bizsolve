@@ -1,6 +1,6 @@
 import { effectivePlan, hasFeature, type Feature, type PlanId } from './plans';
 
-export type Role = 'owner' | 'manager' | 'cashier' | 'storekeeper';
+export type Role = 'owner' | 'manager' | 'cashier' | 'storekeeper' | 'accountant';
 
 /** The business and the details printed on its receipts, invoices and statements. */
 export interface Business {
@@ -12,7 +12,11 @@ export interface Business {
   /** The WhatsApp catalogue link: its short name and whether it is open. */
   shop_slug?: string | null; shop_on?: boolean;
   /** Texts the server sends: invoice reminders to customers, and the day's summary to the owner. */
-  auto_reminders?: boolean; summary_sms?: boolean;
+  auto_reminders?: boolean; summary_sms?: boolean; weekly_summary?: boolean;
+  /** VAT: off, inside prices or added on top, at vat_rate percent. */
+  vat_mode?: 'off' | 'inclusive' | 'exclusive'; vat_rate?: number;
+  /** Kirgasolve support may look at the records until this time, when the owner turned it on. */
+  support_until?: number | null;
 }
 
 export interface Session {
@@ -27,29 +31,35 @@ export const ROLE_LABEL: Record<Role, string> = {
   manager: 'Manager',
   cashier: 'Cashier',
   storekeeper: 'Storekeeper',
+  accountant: 'Accountant',
 };
 
 export const ROLE_HELP: Record<Exclude<Role, 'owner'>, string> = {
   manager: 'Can do everything except manage staff.',
   cashier: 'Sells, takes payments and adds customers. Cannot see buying prices or profit.',
   storekeeper: 'Adds items and records stock. Cannot sell or see money.',
+  accountant: 'Reads the books, reports and VAT. Cannot change anything.',
 };
 
 /**
  * What each role can see and do on the phone. The server enforces the same rules,
  * so hiding a button here is for a clean screen, not for safety.
  */
-export type Permission = 'sell' | 'discount' | 'stock.edit' | 'cost' | 'profit' | 'debts' | 'expenses' | 'money' | 'reports' | 'staff' | 'suppliers' | 'invoices' | 'settings';
+export type Permission =
+  | 'sell' | 'discount' | 'stock.edit' | 'cost' | 'profit' | 'debts' | 'expenses' | 'money' | 'reports' | 'staff' | 'suppliers' | 'invoices' | 'settings'
+  | 'shift' | 'activity' | 'payroll' | 'attendance' | 'branches' | 'online' | 'loans' | 'documents' | 'stock.count';
 const PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'staff', 'suppliers', 'invoices', 'settings'],
-  manager: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'suppliers', 'invoices'],
-  cashier: ['sell', 'debts'],
-  storekeeper: ['stock.edit', 'cost'],
+  owner: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'staff', 'suppliers', 'invoices', 'settings', 'shift', 'activity', 'payroll', 'attendance', 'branches', 'online', 'loans', 'documents', 'stock.count'],
+  manager: ['sell', 'discount', 'stock.edit', 'cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'suppliers', 'invoices', 'shift', 'activity', 'attendance', 'branches', 'online', 'documents', 'stock.count'],
+  cashier: ['sell', 'debts', 'shift'],
+  storekeeper: ['stock.edit', 'cost', 'stock.count'],
+  // The accountant sees the books and changes nothing: save() refuses on this login.
+  accountant: ['cost', 'profit', 'debts', 'expenses', 'money', 'reports', 'suppliers', 'invoices', 'activity', 'loans', 'documents'],
 };
 
 export function roleOf(session: Session | null): Role {
   const r = session?.user.role;
-  return r === 'owner' || r === 'manager' || r === 'storekeeper' ? r : 'cashier';
+  return r === 'owner' || r === 'manager' || r === 'storekeeper' || r === 'accountant' ? r : 'cashier';
 }
 
 export function can(permission: Permission, session: Session | null = loadSession()): boolean {
@@ -64,6 +74,11 @@ export function planId(session: Session | null = loadSession()): PlanId {
 /** Whether the business's plan has a feature. The server checks the same, so this keeps screens tidy. */
 export function has(feature: Feature, session: Session | null = loadSession()): boolean {
   return hasFeature(planId(session), feature);
+}
+
+/** True on a login that may look but not change anything. */
+export function readOnly(session: Session | null = loadSession()): boolean {
+  return roleOf(session) === 'accountant';
 }
 
 const KEY = 'bizsolve.session';

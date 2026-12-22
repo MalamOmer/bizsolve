@@ -8,10 +8,13 @@
  * The ledger is worked out from the records each time, never stored, so it can never drift from them
  * and there is nothing extra to sync. Amounts are kobo. A positive line is a debit, a negative line a credit.
  */
-import type { AccountKind, Customer, Expense, Item, MoneyAccount, MoneyMove, Payment, Purchase, Sale, SaleItem, SaleReturn, StockMove, Supplier, SupplierPayment } from './db';
+import type {
+  AccountKind, CreditNote, Customer, DrawerMove, Expense, Item, Loan, LoanRepayment, MoneyAccount, MoneyMove, Payment, Payslip, Purchase,
+  PurchaseReturn, SalaryAdvance, Sale, SaleItem, SaleReturn, StockMove, Supplier, SupplierPayment,
+} from './db';
 
 export interface Line { account: string; amount: number }
-export type Source = 'opening' | 'sale' | 'return' | 'payment' | 'expense' | 'stock' | 'money' | 'purchase' | 'supplier';
+export type Source = 'opening' | 'sale' | 'return' | 'payment' | 'expense' | 'stock' | 'money' | 'purchase' | 'supplier' | 'till' | 'credit' | 'payroll' | 'loan';
 export interface Entry { id: string; at: number; source: Source; sourceId: string; memo: string; lines: Line[]; link?: string }
 
 export interface LedgerInput {
@@ -28,6 +31,13 @@ export interface LedgerInput {
   suppliers?: Supplier[];
   purchases?: Purchase[];
   supplierPayments?: SupplierPayment[];
+  drawerMoves?: DrawerMove[];
+  creditNotes?: CreditNote[];
+  purchaseReturns?: PurchaseReturn[];
+  payslips?: Payslip[];
+  salaryAdvances?: SalaryAdvance[];
+  loans?: Loan[];
+  loanRepayments?: LoanRepayment[];
 }
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
@@ -45,6 +55,9 @@ export const ACCOUNTS: Record<string, { name: string; type: AccountType }> = {
   other_income: { name: 'Other income', type: 'income' },
   cogs: { name: 'Cost of goods sold', type: 'expense' },
   stock_loss: { name: 'Stock lost, damaged or miscounted', type: 'expense' },
+  vat: { name: 'VAT to pay', type: 'liability' },
+  advances: { name: 'Salary advances given', type: 'asset' },
+  loans: { name: 'Loans to pay back', type: 'liability' },
 };
 
 export function accountType(key: string): AccountType {
@@ -79,7 +92,8 @@ export function accountFor(method: string, accountId: string | null | undefined,
 /** Plain words for each kind of stock change. */
 export const MOVE_LABEL: Record<StockMove['reason'], string> = {
   restock: 'Restock', sale: 'Sold', adjust: 'Stock count fix', damage: 'Damaged', return: 'Returned', purchase: 'Bought',
-  expired: 'Expired', theft: 'Stolen', gift: 'Given away', other: 'Other',
+  expired: 'Expired', theft: 'Stolen', gift: 'Given away', other: 'Other', count: 'Stock count', transfer: 'Moved between branches',
+  supplier_return: 'Sent back to supplier',
 };
 
 const nonZero = (lines: Line[]) => lines.filter((l) => l.amount !== 0);
@@ -126,7 +140,8 @@ export function buildJournal(input: LedgerInput): Entry[] {
       lines: [
         ...money,
         { account: 'receivable', amount: s.total - paid },
-        { account: 'sales', amount: -s.total },
+        { account: 'sales', amount: -(s.total - (s.vat ?? 0)) },
+        { account: 'vat', amount: -(s.vat ?? 0) },
         { account: 'cogs', amount: cost },
         { account: 'stock', amount: -cost },
       ],
@@ -184,7 +199,8 @@ export function buildJournal(input: LedgerInput): Entry[] {
       id: `purchase:${p.id}`, at: p.bought_on, source: 'purchase', sourceId: p.id, link: `/purchases/${p.id}`,
       memo: `Goods bought${who ? ` from ${who}` : ''}${p.ref ? ` (${p.ref})` : ''}`,
       lines: [
-        { account: 'stock', amount: p.total },
+        { account: 'stock', amount: p.total - (p.vat ?? 0) },
+        { account: 'vat', amount: p.vat ?? 0 },
         { account: accountFor(p.method, p.account_id, accounts), amount: -p.paid },
         { account: 'payable', amount: -(p.total - p.paid) },
       ],
@@ -201,6 +217,7 @@ export function buildJournal(input: LedgerInput): Entry[] {
 
   for (const m of live(input.stockMoves)) {
     if (m.reason === 'sale') continue; // the sale itself posts its cost
+    if (m.reason === 'transfer' || m.reason === 'supplier_return') continue; // a move between branches changes nothing; a return to a supplier posts below
     if (m.reason === 'purchase' && m.purchase_id && purchaseIds.has(m.purchase_id)) continue; // the purchase posts its cost
     if (m.sale_id && !saleIds.has(m.sale_id)) continue; // goods back from a cancelled sale
     const item = items.get(m.item_id);
@@ -233,6 +250,77 @@ export function buildJournal(input: LedgerInput): Entry[] {
     } else if (m.kind === 'other_income') {
       push({ ...base, memo: `${m.category || 'Other income'}${note}`, lines: [{ account: from, amount: m.amount }, { account: 'other_income', amount: -m.amount }] });
     }
+  }
+
+  // Cash put into or taken out of the till during a shift.
+  for (const d of live(input.drawerMoves ?? [])) {
+    const till = accountFor('cash', d.account_id, accounts);
+    const note = d.reason ? `: ${d.reason}` : '';
+    push({
+      id: `till:${d.id}`, at: d.happened_on, source: 'till', sourceId: d.id, link: '/shift',
+      memo: d.kind === 'in' ? `Cash put in the till${note}` : `Cash taken from the till${note}`,
+      lines: d.kind === 'in'
+        ? [{ account: till, amount: d.amount }, { account: 'capital', amount: -d.amount }]
+        : [{ account: 'drawings', amount: d.amount }, { account: till, amount: -d.amount }],
+    });
+  }
+
+  for (const c of live(input.creditNotes ?? [])) {
+    const who = customers.get(c.customer_id)?.name;
+    push({
+      id: `credit:${c.id}`, at: c.issued_on, source: 'credit', sourceId: c.id, link: `/debts/${c.customer_id}`,
+      memo: `Credit note ${c.number}${who ? `, ${who}` : ''}${c.reason ? `: ${c.reason}` : ''}`,
+      lines: [{ account: 'sales', amount: c.amount }, { account: 'receivable', amount: -c.amount }],
+    });
+  }
+
+  for (const r of live(input.purchaseReturns ?? [])) {
+    push({
+      id: `supplier-return:${r.id}`, at: r.returned_on, source: 'supplier', sourceId: r.id, link: `/suppliers/${r.supplier_id}`,
+      memo: `Goods sent back to ${supplierName.get(r.supplier_id) ?? 'supplier'}${r.note ? `: ${r.note}` : ''}`,
+      lines: [{ account: 'payable', amount: r.amount }, { account: 'stock', amount: -r.amount }],
+    });
+  }
+
+  for (const a of live(input.salaryAdvances ?? [])) {
+    push({
+      id: `advance:${a.id}`, at: a.given_on, source: 'payroll', sourceId: a.id, link: `/staff-pay/${a.staff_id}`,
+      memo: `Salary advance${a.note ? `: ${a.note}` : ''}`,
+      lines: [{ account: 'advances', amount: a.amount }, { account: accountFor(a.method, a.account_id, accounts), amount: -a.amount }],
+    });
+  }
+  for (const p of live(input.payslips ?? [])) {
+    push({
+      id: `payslip:${p.id}`, at: p.paid_on, source: 'payroll', sourceId: p.id, link: `/staff-pay/${p.staff_id}`,
+      memo: `Pay for ${p.period}`,
+      lines: [
+        { account: 'expense:Salaries', amount: p.gross + p.commission },
+        { account: 'advances', amount: -p.advance },
+        { account: accountFor(p.method, p.account_id, accounts), amount: -p.net },
+      ],
+    });
+  }
+
+  const loanBy = new Map(live(input.loans ?? []).map((l) => [l.id, l]));
+  for (const l of loanBy.values()) {
+    push({
+      id: `loan:${l.id}`, at: l.received_on, source: 'loan', sourceId: l.id, link: '/loans',
+      memo: `Loan from ${l.lender}`,
+      lines: [{ account: accountFor('transfer', l.account_id, accounts), amount: l.amount }, { account: 'loans', amount: -l.amount }],
+    });
+  }
+  for (const r of live(input.loanRepayments ?? [])) {
+    const loan = loanBy.get(r.loan_id);
+    if (!loan) continue;
+    push({
+      id: `loan-pay:${r.id}`, at: r.paid_on, source: 'loan', sourceId: r.id, link: '/loans',
+      memo: `Loan repayment to ${loan.lender}`,
+      lines: [
+        { account: 'loans', amount: r.principal },
+        { account: 'expense:Loan interest', amount: r.interest },
+        { account: accountFor('transfer', r.account_id, accounts), amount: -(r.principal + r.interest) },
+      ],
+    });
   }
 
   return entries.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));

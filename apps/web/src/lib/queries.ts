@@ -37,6 +37,8 @@ export function useBalances(): Map<string, number> | undefined {
       const s = byId.get(r.sale_id);
       if (r.method === 'credit' && s?.customer_id) map.set(s.customer_id, (map.get(s.customer_id) ?? 0) - r.refund);
     }
+    // Credit notes come off what the customer owes. A balance below zero is credit the customer can spend.
+    for (const c of live(await db.credit_notes.toArray())) map.set(c.customer_id, (map.get(c.customer_id) ?? 0) - c.amount);
     return map;
   });
 }
@@ -141,6 +143,13 @@ export function useJournal(): Entry[] | undefined {
       purchases: await db.purchases.toArray(),
       supplierPayments: await db.supplier_payments.toArray(),
       customers: await db.customers.toArray(),
+      drawerMoves: await db.drawer_moves.toArray(),
+      creditNotes: await db.credit_notes.toArray(),
+      purchaseReturns: await db.purchase_returns.toArray(),
+      payslips: await db.payslips.toArray(),
+      salaryAdvances: await db.salary_advances.toArray(),
+      loans: await db.loans.toArray(),
+      loanRepayments: await db.loan_repayments.toArray(),
     }),
   );
 }
@@ -154,6 +163,7 @@ export function useSupplierBalances(): Map<string, number> | undefined {
       if (p.supplier_id) map.set(p.supplier_id, (map.get(p.supplier_id) ?? 0) + p.total - p.paid);
     }
     for (const p of live(await db.supplier_payments.toArray())) map.set(p.supplier_id, (map.get(p.supplier_id) ?? 0) - p.amount);
+    for (const r of live(await db.purchase_returns.toArray())) map.set(r.supplier_id, (map.get(r.supplier_id) ?? 0) - r.amount);
     return map;
   });
 }
