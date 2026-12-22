@@ -6,7 +6,7 @@ import { db } from '../lib/db';
 import { dateTime } from '../lib/dates';
 import { usePendingCount } from '../lib/queries';
 import { can, has, loadSession, planId, ROLE_LABEL, roleOf } from '../lib/session';
-import { planOf } from '../lib/plans';
+import { planFor, planOf, type Feature } from '../lib/plans';
 import { syncNow } from '../lib/sync';
 import { downloadCsv, exportRows, EXPORTS } from '../lib/export';
 import { getLang, LANGS, t } from '../lib/i18n';
@@ -57,17 +57,48 @@ export function More({ onLogout }: { onLogout: () => void }) {
   }
 
   const plan = planOf(planId(session));
+  const lock = (f: Feature) => (has(f) ? null : planFor(f).name);
   const tools: [string, IconName, string, boolean, string | null][] = [
     ['/expenses', 'wallet', 'Expenses', can('expenses'), null],
-    ['/money', 'bank', 'Money', can('money'), has('money') ? null : 'BizBasic'],
-    ['/reports', 'chart', 'Reports', can('reports'), has('reports') ? null : 'BizBasic'],
-    ['/invoices', 'file', 'Invoices', can('invoices'), has('invoices') ? null : 'BizSuper'],
-    ['/suppliers', 'truck', 'Suppliers', can('suppliers'), has('suppliers') ? null : 'BizSuper'],
+    ['/money', 'bank', 'Money', can('money'), lock('money')],
+    ['/reports', 'chart', 'Reports', can('reports'), lock('reports')],
+    ['/invoices', 'file', 'Invoices', can('invoices'), lock('invoices')],
+    ['/suppliers', 'truck', 'Suppliers', can('suppliers'), lock('suppliers')],
     ['/staff', 'users', 'Staff', can('staff'), null],
+  ];
+  const groups: [string, [string, IconName, string, boolean, string | null][]][] = [
+    ['Selling', [
+      ['/shift', 'cash', 'Till and shifts', can('shift'), lock('money')],
+      ['/online-orders', 'whatsapp', 'Online orders', can('online'), lock('online_shop')],
+      ['/discount-codes', 'tag', 'Discount codes', can('discount'), lock('online_shop')],
+      ['/marketing', 'share', 'Card, flyer and QR', can('settings') || can('sell'), null],
+    ]],
+    ['Stock and branches', [
+      ['/stock/expiry', 'calendar', 'Expiry dates', can('stock.edit'), lock('advanced_stock')],
+      ['/branches', 'home', 'Branches', can('branches'), lock('branches')],
+      ['/transfers', 'truck', 'Move stock', can('branches'), lock('branches')],
+      ['/purchase-orders', 'file', 'Purchase orders', can('suppliers'), lock('suppliers')],
+    ]],
+    ['People', [
+      ['/team', 'user', 'Staff records and pay', can('attendance'), lock('payroll')],
+      ['/activity', 'book', 'Who did what', can('activity'), lock('staff_roles')],
+    ]],
+    ['Money and tax', [
+      ['/insights', 'trend', 'Insights', can('reports'), lock('full_reports')],
+      ['/cash-flow', 'bank', 'Cash flow', can('money'), lock('full_reports')],
+      ['/loans', 'debts', 'Loans', can('loans'), lock('full_reports')],
+      ['/loan-ready', 'download', 'Record for a loan', can('profit'), lock('full_reports')],
+      ['/vat', 'receipt', 'VAT', can('reports'), lock('vat')],
+      ['/documents', 'shield', 'Documents', can('documents'), lock('documents')],
+    ]],
   ];
   const rows: [string, IconName, string, string][] = [
     ...(can('settings') ? [['/business', 'receipt', 'Business, receipt and logo', ''] as [string, IconName, string, string]] : []),
     ['/alerts', 'bell', 'Alerts and notifications', ''],
+    ['/shops', 'home', 'Your shops', ''],
+    ...(can('sell') ? [['/hardware', 'print', 'Printer and scanner', ''] as [string, IconName, string, string]] : []),
+    ...(can('settings') ? [['/support-access', 'lock', 'Support access', ''] as [string, IconName, string, string]] : []),
+    ['/learn', 'star', 'Learn and grow', ''],
     ['/plan', 'star', 'Your plan', plan.name],
     ['/language', 'globe', 'Language', LANGS.find(([l]) => l === getLang())![1]],
     ['/help', 'phone', 'Help', ''],
@@ -98,6 +129,21 @@ export function More({ onLogout }: { onLogout: () => void }) {
           ))}
         </div>
       </section>
+
+      {groups.map(([title, list]) => list.some(([, , , ok]) => ok) && (
+        <section key={title}>
+          <h2>{t(title)}</h2>
+          <div className="tool-grid">
+            {list.filter(([, , , ok]) => ok).map(([to, icon, label, , locked]) => (
+              <Link key={to} to={to} className="tool">
+                <span className="tint ok"><Icon name={icon} size={20} /></span>
+                <span>{t(label)}</span>
+                {locked && <small className="plan-pill">{locked}</small>}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section>
         <h2>{t('Settings')}</h2>

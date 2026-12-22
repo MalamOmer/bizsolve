@@ -37,7 +37,18 @@ export function useAlerts(): Alert[] | undefined {
       customerId: a.customerId, name: names.get(a.customerId) ?? 'A customer', days: a.days, balance: a.balance,
     }));
   });
-  if (!items || !stock || !balances || !invoices || !pending || !debts || summaryHour === undefined) return undefined;
+  const extra = useLiveQuery(async () => {
+    const names = new Map((await db.items.toArray()).map((i) => [i.id, i.name]));
+    const batches = can('stock.edit') && has('advanced_stock')
+      ? (await db.batches.toArray()).filter((b) => !b.deleted && !b.cleared && b.expires_on != null).map((b) => ({ id: b.id, item: names.get(b.item_id) ?? 'An item', batch: b.batch_no, qty: b.qty, expires: b.expires_on! }))
+      : [];
+    const documents = can('documents') && has('documents')
+      ? (await db.documents.toArray()).filter((d) => !d.deleted && d.expires_on != null).map((d) => ({ id: d.id, name: d.name, expires: d.expires_on! }))
+      : [];
+    const newOrders = can('online') && has('online_shop') ? (await db.online_orders.toArray()).filter((o) => !o.deleted && o.status === 'new').length : 0;
+    return { batches, documents, newOrders };
+  });
+  if (!items || !stock || !balances || !invoices || !pending || !debts || !extra || summaryHour === undefined) return undefined;
   return buildAlerts({
     now: Date.now(),
     lowStock: has('low_stock_alerts')
@@ -50,6 +61,7 @@ export function useAlerts(): Alert[] | undefined {
     pending,
     summaryHour: can('reports') && has('daily_summary') ? summaryHour : null,
     todaySales: today?.sales ?? 0,
+    ...extra,
   });
 }
 

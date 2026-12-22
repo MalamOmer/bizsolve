@@ -13,6 +13,12 @@ export interface AlertInput {
   /** Evening hour (0 to 23) to suggest sending the day's summary; null when not wanted or not on the plan. */
   summaryHour?: number | null;
   todaySales?: number;
+  /** Stock batches with an expiry date, and how many are left in each. */
+  batches?: { id: string; item: string; batch: string; qty: number; expires: number }[];
+  /** Business documents with a date they run out. */
+  documents?: { id: string; name: string; expires: number }[];
+  /** Orders from the shop page not yet accepted. */
+  newOrders?: number;
 }
 
 const DAY = 86_400_000;
@@ -55,6 +61,36 @@ export function buildAlerts(input: AlertInput): Alert[] {
       title: `${d.name} has owed you for over ${mark} days`, body: `${naira(d.balance)} is still unpaid.`,
     });
   }
+
+  // Goods that expire within two weeks, raised once a week until sold or cleared.
+  const week = Math.floor(now / (7 * DAY));
+  const expiring = (input.batches ?? []).filter((b) => b.qty > 0 && b.expires - now <= 14 * DAY);
+  const gone = expiring.filter((b) => b.expires < now);
+  const soon = expiring.filter((b) => b.expires >= now);
+  if (gone.length) out.push({
+    id: `expired:${week}:${gone.length}`, tone: 'bad', link: '/stock/expiry',
+    title: `${gone.length} batch${gone.length === 1 ? ' has' : 'es have'} expired`, body: `${list(gone.map((b) => b.item))}. Take them off the shelf.`,
+  });
+  if (soon.length) out.push({
+    id: `expiring:${week}:${soon.length}`, tone: 'warn', link: '/stock/expiry',
+    title: `${soon.length} batch${soon.length === 1 ? '' : 'es'} expire within two weeks`, body: `${list(soon.map((b) => b.item))}. Sell them first or give a discount.`,
+  });
+
+  // A document is raised at 30 days, 7 days and once it has run out.
+  for (const d of input.documents ?? []) {
+    const left = Math.ceil((d.expires - now) / DAY);
+    const mark = left < 0 ? 'over' : left <= 7 ? '7' : left <= 30 ? '30' : '';
+    if (!mark) continue;
+    out.push({
+      id: `doc:${d.id}:${mark}`, tone: mark === 'over' ? 'bad' : 'warn', link: '/documents',
+      title: mark === 'over' ? `${d.name} has run out` : `${d.name} runs out in ${left} day${left === 1 ? '' : 's'}`, body: 'Renew it so the business stays in good standing.',
+    });
+  }
+
+  if ((input.newOrders ?? 0) > 0) out.push({
+    id: `orders:${today}:${input.newOrders}`, tone: 'warn', link: '/online-orders',
+    title: `${input.newOrders} new online order${input.newOrders === 1 ? '' : 's'}`, body: 'Accept or decline each one so the customer knows.',
+  });
 
   const p = input.pending;
   if (p && p.count > 0 && p.oldest != null && now - p.oldest > DAY) out.push({

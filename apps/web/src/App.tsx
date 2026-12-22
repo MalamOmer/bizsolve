@@ -35,6 +35,8 @@ import { DeliveryNote } from './screens/Delivery';
 import { StaffPay, Team } from './screens/Team';
 import { Documents, Vat } from './screens/Tax';
 import { CashFlow, Insights, LoanReady, Loans } from './screens/Finance';
+import { Branches, Hardware, Learn, SupportAccess } from './screens/Platform';
+import { DiscountCodes, Marketing, OnlineOrders } from './screens/Online';
 import { BulkMessage, Groups } from './screens/CustomerTools';
 import { CreditNoteForm, CreditNotes } from './screens/InvoiceExtras';
 import { PurchaseOrderForm, PurchaseOrders, PurchaseOrderView, PurchaseReturnForm } from './screens/PurchaseOrders';
@@ -104,6 +106,13 @@ export function App() {
         <Route path="/suppliers/:id/return" element={<Need permission="suppliers" feature="suppliers"><PurchaseReturnForm /></Need>} />
         <Route path="/customers/groups" element={<Need permission="discount" feature="customer_statements"><Groups /></Need>} />
         <Route path="/customers/message" element={<Need permission="discount" feature="customer_statements"><BulkMessage /></Need>} />
+        <Route path="/branches" element={<Need permission="branches" feature="branches"><Branches /></Need>} />
+        <Route path="/support-access" element={<Need permission="settings"><SupportAccess /></Need>} />
+        <Route path="/hardware" element={<Need permission="sell"><Hardware /></Need>} />
+        <Route path="/learn" element={<Learn />} />
+        <Route path="/online-orders" element={<Need permission="online" feature="online_shop"><OnlineOrders /></Need>} />
+        <Route path="/discount-codes" element={<Need permission="discount" feature="online_shop"><DiscountCodes /></Need>} />
+        <Route path="/marketing" element={<Marketing />} />
         <Route path="/vat" element={<Need permission="reports" feature="vat"><Vat /></Need>} />
         <Route path="/documents" element={<Need permission="documents" feature="documents"><Documents /></Need>} />
         <Route path="/loans" element={<Need permission="loans" feature="full_reports"><Loans /></Need>} />

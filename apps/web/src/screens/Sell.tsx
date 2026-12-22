@@ -19,7 +19,7 @@ interface Part { method: SalePart['method']; amount: string; account_id: string 
 const CHANNELS: [Channel, string][] = [['shop', 'Shop'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['phone', 'Phone call'], ['market', 'Market'], ['other', 'Other']];
 const PAY_OPTIONS: [SalePart['method'], string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS'], ['ussd', 'USSD']];
 
-async function nextReceiptNo(): Promise<string> {
+export async function nextReceiptNo(): Promise<string> {
   // Device code + date + counter, so two phones in one shop never clash.
   let device = await getMeta<string>('device', '');
   if (!device) {
