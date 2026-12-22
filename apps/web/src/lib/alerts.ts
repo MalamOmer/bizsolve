@@ -73,7 +73,7 @@ export function buildAlerts(input: AlertInput): Alert[] {
   });
   if (soon.length) out.push({
     id: `expiring:${week}:${soon.length}`, tone: 'warn', link: '/stock/expiry',
-    title: `${soon.length} batch${soon.length === 1 ? '' : 'es'} expire within two weeks`, body: `${list(soon.map((b) => b.item))}. Sell them first or give a discount.`,
+    title: `${soon.length} batch${soon.length === 1 ? ' expires' : 'es expire'} within two weeks`, body: `${list(soon.map((b) => b.item))}. Sell them first or give a discount.`,
   });
 
   // A document is raised at 30 days, 7 days and once it has run out.

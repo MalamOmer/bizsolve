@@ -32,6 +32,8 @@ Every business that signs up gets its own private workspace and dashboard. Its r
 | Phase 2 | In the first months after launch, once the core is stable (57 features) |
 | Later | For bigger businesses, special trades, or features that need partners or licences (57 features) |
 
+**Phase 2 status, 22 December 2026:** 50 of the 57 phase 2 features are built and live, and the business QR code works for ordering. The other six take or move money (subscription billing, pay-now link, payment links, transfer confirmation, payment alerts on WhatsApp and online checkout), so they wait for a payment partner such as Paystack.
+
 "Seen in" names the apps whose feature pages offer it. "Kirgasolve idea" means none of them offers it, but Nigerian SMEs need it. The stages are a starting point for planning, and any feature can move up or down.
 
 Three decisions shape the plan:
@@ -60,13 +62,13 @@ Three decisions shape the plan:
 | Privacy controls | Consent at sign-up, data download and account deletion, in line with Nigeria’s data protection law | Khatabook, Kirgasolve idea | **Launch** |
 | Kirgasolve plans and limits | Free and paid plans, each with limits on staff, branches, products and SMS | Vyapar, Wave, Shopify POS | **Launch** |
 | Kirgasolve admin console | Kirgasolve team sees all businesses, plans, usage and issues, and can suspend accounts | Kirgasolve idea | **Launch** |
-| Several businesses, one login | Switch between shops owned by the same person | Kippa, Khatabook, Catlog, Vyapar | Phase 2 |
-| Branches | Several locations under one business, each with its own stock, sales and staff | Moniebook, Loyverse, Square, Shopify POS | Phase 2 |
-| Staff PIN switching | Staff switch quickly on one shared phone or tablet | Shopify POS, Square | Phase 2 |
-| Manager approval | Discounts, refunds and deletes above a limit need a manager’s PIN | Shopify POS, Vyapar | Phase 2 |
-| Activity log | Shows who did what and when, so missing money or stock can be traced | Loyverse, Zoho Books | Phase 2 |
-| Subscription billing | Businesses pay for Kirgasolve monthly or yearly by card, transfer or USSD, with renewal reminders and a grace period | Shopify POS, Wave | Phase 2 |
-| Support access with consent | Kirgasolve support can view a business only after the owner allows it, and every visit is logged | Kirgasolve idea | Phase 2 |
+| Several businesses, one login | Switch between shops owned by the same person | Kippa, Khatabook, Catlog, Vyapar | Phase 2, built |
+| Branches | Several locations under one business, each with its own stock, sales and staff | Moniebook, Loyverse, Square, Shopify POS | Phase 2, built |
+| Staff PIN switching | Staff switch quickly on one shared phone or tablet | Shopify POS, Square | Phase 2, built |
+| Manager approval | Discounts, refunds and deletes above a limit need a manager’s PIN | Shopify POS, Vyapar | Phase 2, built |
+| Activity log | Shows who did what and when, so missing money or stock can be traced | Loyverse, Zoho Books | Phase 2, built |
+| Subscription billing | Businesses pay for Kirgasolve monthly or yearly by card, transfer or USSD, with renewal reminders and a grace period | Shopify POS, Wave | Phase 2, waits for a payment partner |
+| Support access with consent | Kirgasolve support can view a business only after the owner allows it, and every visit is logged | Kirgasolve idea | Phase 2, built |
 | Referral rewards | Businesses earn credit for bringing other businesses | Khatabook, Vyapar | Later |
 | Public API and webhooks | Other systems can read and send Kirgasolve data | Loyverse, Bumpa | Later |
 | Integrations marketplace | Connect accounting, delivery and marketing tools | Loyverse, Square, Zoho Books | Later |
@@ -89,10 +91,10 @@ Three decisions shape the plan:
 | Cancel a sale | Void a sale with a reason, kept in the record | Shopify POS | **Launch** |
 | Notes and customer on a sale | Attach a customer and a note to any sale | Shopify POS | **Launch** |
 | Offline selling | Keep selling with no network, and sync when it returns | Loyverse, Square | **Launch** |
-| Saved carts | Park an order and finish it later | Loyverse, Shopify POS | Phase 2 |
-| Shift open and close | Count cash at the start and end of a shift and show any shortage | Loyverse, Shopify POS | Phase 2 |
-| Cash in and out | Record petty cash taken from or added to the drawer | Loyverse | Phase 2 |
-| More hardware | Desk scanners, cash drawers and label printers | Loyverse, Square, Shopify POS | Phase 2 |
+| Saved carts | Park an order and finish it later | Loyverse, Shopify POS | Phase 2, built |
+| Shift open and close | Count cash at the start and end of a shift and show any shortage | Loyverse, Shopify POS | Phase 2, built |
+| Cash in and out | Record petty cash taken from or added to the drawer | Loyverse | Phase 2, built |
+| More hardware | Desk scanners, cash drawers and label printers | Loyverse, Square, Shopify POS | Phase 2, built |
 | Customer display | A second screen showing the customer their items and total | Loyverse, Shopify POS | Later |
 
 ### 3. Invoices, quotes and getting paid (13)
@@ -105,12 +107,12 @@ Three decisions shape the plan:
 | Part payments | Record several payments against one invoice | Kippa, Vyapar | **Launch** |
 | Payment reminders | Send reminders by WhatsApp, SMS or email, by hand or on a set date | Kippa, Khatabook, Vyapar, Wave | **Launch** |
 | Templates and numbering | Choose invoice design, number format and default terms | Vyapar, Zoho Books | **Launch** |
-| Sales orders | Take an order now, deliver and invoice later | Zoho Books, Vyapar | Phase 2 |
-| Delivery notes | Waybill for goods sent, without prices if needed | Vyapar | Phase 2 |
-| Recurring invoices | Invoices that repeat every week or month by themselves | Zoho Books, Wave | Phase 2 |
-| Pay-now link | Customer pays the invoice online by card, transfer or USSD | Wave, Catlog, Bumpa | Phase 2 |
-| Credit notes | Reduce what a customer owes after a return or overcharge | Vyapar | Phase 2 |
-| Proof of payment | Customer uploads a transfer receipt for staff to confirm | Bumpa | Phase 2 |
+| Sales orders | Take an order now, deliver and invoice later | Zoho Books, Vyapar | Phase 2, built |
+| Delivery notes | Waybill for goods sent, without prices if needed | Vyapar | Phase 2, built |
+| Recurring invoices | Invoices that repeat every week or month by themselves | Zoho Books, Wave | Phase 2, built |
+| Pay-now link | Customer pays the invoice online by card, transfer or USSD | Wave, Catlog, Bumpa | Phase 2, waits for a payment partner |
+| Credit notes | Reduce what a customer owes after a return or overcharge | Vyapar | Phase 2, built |
+| Proof of payment | Customer uploads a transfer receipt for staff to confirm | Bumpa | Phase 2, built |
 | Customer portal | Customers see all their invoices and pay in one place | Zoho Books | Later |
 
 ### 4. Inventory and products (18)
@@ -126,12 +128,12 @@ Three decisions shape the plan:
 | Stock adjustments | Record damage, loss, expiry, theft or gifts, with a reason | Loyverse, Zoho Books | **Launch** |
 | Stock value | What all the stock is worth at cost and at selling price | Loyverse, Vyapar | **Launch** |
 | Bulk import and export | Load or download the whole catalogue from Excel | Loyverse, Square, Vyapar | **Launch** |
-| Variants | One product in several sizes or colours, each with its own stock | Loyverse, Shopify POS, Catlog | Phase 2 |
-| Stock count | Count stock with the phone and fix differences | Loyverse, Square, Shopify POS | Phase 2 |
-| Expiry and batches | Track batch and expiry dates, with near-expiry alerts | Vyapar | Phase 2 |
-| Barcode labels | Create and print barcodes for items that have none | Loyverse, Vyapar, Shopify POS | Phase 2 |
-| Branch transfers | Move stock between branches and see what is on the way | Loyverse, Square, Shopify POS | Phase 2 |
-| Stock history | Every movement of an item, with who made it | Loyverse | Phase 2 |
+| Variants | One product in several sizes or colours, each with its own stock | Loyverse, Shopify POS, Catlog | Phase 2, built |
+| Stock count | Count stock with the phone and fix differences | Loyverse, Square, Shopify POS | Phase 2, built |
+| Expiry and batches | Track batch and expiry dates, with near-expiry alerts | Vyapar | Phase 2, built |
+| Barcode labels | Create and print barcodes for items that have none | Loyverse, Vyapar, Shopify POS | Phase 2, built |
+| Branch transfers | Move stock between branches and see what is on the way | Loyverse, Square, Shopify POS | Phase 2, built |
+| Stock history | Every movement of an item, with who made it | Loyverse | Phase 2, built |
 | Recipes and bundles | Build items from ingredients or sell packs of several items | Loyverse | Later |
 | Reorder suggestions | Suggests what to buy and how much, from how fast items sell | Shopify POS, Moniebook | Later |
 | Serial numbers | Track each phone or appliance by its serial number | Vyapar | Later |
@@ -143,9 +145,9 @@ Three decisions shape the plan:
 | Supplier records | Each supplier with contact, items supplied and balance | Loyverse, Kippa, Zoho Books | **Launch** |
 | Purchase recording | Record goods bought, cost and supplier, which updates stock and cost price | Vyapar, Zoho Books | **Launch** |
 | Supplier balances | What the business owes each supplier and when it is due | Zoho Books, Wave, Vyapar | **Launch** |
-| Purchase orders | Send an order to a supplier and receive it in full or in parts | Loyverse, Square, Zoho Books, Vyapar | Phase 2 |
-| Purchase returns | Send goods back and reduce what is owed | Vyapar | Phase 2 |
-| WhatsApp reorder | Message the supplier from the app when stock runs low | Kippa | Phase 2 |
+| Purchase orders | Send an order to a supplier and receive it in full or in parts | Loyverse, Square, Zoho Books, Vyapar | Phase 2, built |
+| Purchase returns | Send goods back and reduce what is owed | Vyapar | Phase 2, built |
+| WhatsApp reorder | Message the supplier from the app when stock runs low | Kippa | Phase 2, built |
 | Extra purchase costs | Add transport and loading costs into the cost of goods | Vyapar, Kirgasolve idea | Later |
 | Supplier price history | See how a supplier’s prices changed over time | Kirgasolve idea | Later |
 | Pay suppliers in the app | Pay one or many suppliers by bank transfer | Prospa | Later |
@@ -165,9 +167,9 @@ Three decisions shape the plan:
 | Owner money | Record money the owner puts in or takes out | Kirgasolve idea | **Launch** |
 | Profit and loss | Simple profit for any day, week, month or year | Kippa, Vyapar, Wave, Zoho Books | **Launch** |
 | Full ledger behind the scenes | Proper double-entry records, hidden from the owner, so every report adds up | Wave, Zoho Books | **Launch** |
-| Cash flow | Where money came from and went over a period | Vyapar, Wave | Phase 2 |
-| Loans | Record loans taken and each repayment | Vyapar | Phase 2 |
-| Accountant access | Invite an accountant with a read and adjust role | Zoho Books | Phase 2 |
+| Cash flow | Where money came from and went over a period | Vyapar, Wave | Phase 2, built |
+| Loans | Record loans taken and each repayment | Vyapar | Phase 2, built |
+| Accountant access | Invite an accountant with a read and adjust role | Zoho Books | Phase 2, built |
 | Balance sheet | What the business owns and owes on a date | Vyapar, Wave, Zoho Books | Later |
 | Bank matching | Import bank statements and match them to records | Zoho Books, Wave | Later |
 | Receipt reading | Read the amount and seller from a receipt photo by itself | Wave | Later |
@@ -185,10 +187,10 @@ Three decisions shape the plan:
 | Purchase history | Everything a customer has bought and paid | Bumpa, Loyverse, Shopify POS | **Launch** |
 | Credit sales | Sell on credit and track each customer’s balance | Khatabook, Kippa | **Launch** |
 | Customer statement | A PDF of a customer’s account, shared on WhatsApp | Khatabook | **Launch** |
-| Credit limit | Stop or warn when a customer’s debt passes a set amount | Kirgasolve idea | Phase 2 |
-| Customer groups | Groups such as wholesale buyers or regulars, for prices and messages | Vyapar, Shopify POS | Phase 2 |
-| Deposits and store credit | Hold money a customer paid ahead and use it on later sales | Shopify POS | Phase 2 |
-| Bulk messages | Send offers or notices to many customers by SMS, WhatsApp or email | Bumpa, Square | Phase 2 |
+| Credit limit | Stop or warn when a customer’s debt passes a set amount | Kirgasolve idea | Phase 2, built |
+| Customer groups | Groups such as wholesale buyers or regulars, for prices and messages | Vyapar, Shopify POS | Phase 2, built |
+| Deposits and store credit | Hold money a customer paid ahead and use it on later sales | Shopify POS | Phase 2, built |
+| Bulk messages | Send offers or notices to many customers by SMS, WhatsApp or email | Bumpa, Square | Phase 2, built |
 | Loyalty points | Customers earn points on purchases and spend them later | Loyverse, Square | Later |
 | Gift cards | Sell and accept gift cards | Square, Shopify POS | Later |
 | Birthday messages | Automatic greetings and offers on special days | Kirgasolve idea | Later |
@@ -200,10 +202,10 @@ Three decisions shape the plan:
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
 | Payment method on every sale | Mark each sale as cash, transfer, POS or USSD, so each balance is right | Moniebook, Vyapar | **Launch** |
-| Payment links | Create a link a customer can pay by card, transfer or USSD | Catlog, Prospa, Wave | Phase 2 |
-| Business QR code | A QR code customers scan to pay | Khatabook, Bumpa | Phase 2 |
-| Transfer confirmation | A dedicated account number per business, so staff see a transfer has truly arrived before releasing goods | Moniebook, Bumpa | Phase 2 |
-| Payment alerts on WhatsApp | Owner and staff get a WhatsApp message for each payment received | Bumpa | Phase 2 |
+| Payment links | Create a link a customer can pay by card, transfer or USSD | Catlog, Prospa, Wave | Phase 2, waits for a payment partner |
+| Business QR code | A QR code customers scan to pay | Khatabook, Bumpa | Phase 2, built for ordering; paying by QR waits for a payment partner |
+| Transfer confirmation | A dedicated account number per business, so staff see a transfer has truly arrived before releasing goods | Moniebook, Bumpa | Phase 2, waits for a payment partner |
+| Payment alerts on WhatsApp | Owner and staff get a WhatsApp message for each payment received | Bumpa | Phase 2, waits for a payment partner |
 | POS terminal link | Card terminal payments appear in Kirgasolve by themselves | Moniebook | Later |
 | Settlements and disputes | See payouts, refunds and disputed payments from the payment partner | Paystack | Later |
 | Bank balances | Link bank accounts and see balances in the app | Khatabook, Zoho Books | Later |
@@ -216,11 +218,11 @@ Three decisions shape the plan:
 
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
-| Staff records | Name, phone, role, salary and start date for each worker | Odoo | Phase 2 |
-| Sales and commission | Sales per staff member and the commission earned | Loyverse, Moniebook, Shopify POS | Phase 2 |
-| Attendance | Staff clock in and out, with hours added up | Loyverse, Square | Phase 2 |
-| Simple payroll | Monthly salary with deductions and a payslip to share | QuickBooks, Wave | Phase 2 |
-| Salary advances | Record advances and take them off the next salary | Kirgasolve idea | Phase 2 |
+| Staff records | Name, phone, role, salary and start date for each worker | Odoo | Phase 2, built |
+| Sales and commission | Sales per staff member and the commission earned | Loyverse, Moniebook, Shopify POS | Phase 2, built |
+| Attendance | Staff clock in and out, with hours added up | Loyverse, Square | Phase 2, built |
+| Simple payroll | Monthly salary with deductions and a payslip to share | QuickBooks, Wave | Phase 2, built |
+| Salary advances | Record advances and take them off the next salary | Kirgasolve idea | Phase 2, built |
 | Shift rota | Plan who works which days and hours | Square | Later |
 | PAYE and pension | Work out income tax and pension on salaries | Kirgasolve idea | Later |
 | Leave | Track days off and leave balances | Odoo | Later |
@@ -231,9 +233,9 @@ Three decisions shape the plan:
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
 | TIN and CAC number | Show the business TIN and CAC number on invoices and receipts | Kirgasolve idea | **Launch** |
-| VAT settings | Turn VAT on or off, set prices with or without VAT | Zoho Books, Vyapar, Shopify POS | Phase 2 |
-| VAT summary | VAT collected on sales and paid on purchases for any period | Loyverse, Vyapar | Phase 2 |
-| Document vault | Store CAC papers, TIN, permits and levy receipts, with renewal reminders | Zoho Books, Kirgasolve idea | Phase 2 |
+| VAT settings | Turn VAT on or off, set prices with or without VAT | Zoho Books, Vyapar, Shopify POS | Phase 2, built |
+| VAT summary | VAT collected on sales and paid on purchases for any period | Loyverse, Vyapar | Phase 2, built |
+| Document vault | Store CAC papers, TIN, permits and levy receipts, with renewal reminders | Zoho Books, Kirgasolve idea | Phase 2, built |
 | NRS e-invoicing | Send invoices to the NRS system through an accredited provider | Kirgasolve idea | Later |
 | Withholding tax | Track tax deducted by big customers on invoices | Kirgasolve idea | Later |
 | Levies and permits | Track state and local government levies and when they fall due | Kirgasolve idea | Later |
@@ -244,11 +246,11 @@ Three decisions shape the plan:
 | Feature | What it does | Seen in | Stage |
 |---|---|---|---|
 | WhatsApp catalogue link | Share a link to products with photos and prices on WhatsApp status and chats | Vyapar, Catlog | **Launch** |
-| Online shop page | A simple shop page with its own Kirgasolve link | Bumpa, Catlog, Vyapar, Square | Phase 2 |
-| Online orders | Orders from the shop page land in sales, with status updates sent to the buyer | Bumpa, Vyapar, Catlog | Phase 2 |
-| Online checkout | Buyers pay on the shop page by card, transfer or USSD | Bumpa, Catlog | Phase 2 |
-| Discount codes and sales | Codes and time-limited sales that end by themselves | Bumpa, Catlog | Phase 2 |
-| Business card and flyers | Make a digital business card or product flyer to share | Khatabook | Phase 2 |
+| Online shop page | A simple shop page with its own Kirgasolve link | Bumpa, Catlog, Vyapar, Square | Phase 2, built |
+| Online orders | Orders from the shop page land in sales, with status updates sent to the buyer | Bumpa, Vyapar, Catlog | Phase 2, built |
+| Online checkout | Buyers pay on the shop page by card, transfer or USSD | Bumpa, Catlog | Phase 2, waits for a payment partner |
+| Discount codes and sales | Codes and time-limited sales that end by themselves | Bumpa, Catlog | Phase 2, built |
+| Business card and flyers | Make a digital business card or product flyer to share | Khatabook | Phase 2, built |
 | Own domain | Use the business’s own web address for the shop | Bumpa, Catlog | Later |
 | Instagram import | Turn Instagram posts into products | Catlog, Bumpa | Later |
 | Delivery booking | Book and compare couriers from inside an order | Catlog, Bumpa | Later |
@@ -270,11 +272,11 @@ Three decisions shape the plan:
 | Expense breakdown | Spending by category | Vyapar | **Launch** |
 | Debtors and creditors | Who owes and is owed, and for how long | Vyapar, Wave | **Launch** |
 | Daily WhatsApp summary | A short message to the owner each night with the day’s figures | Bumpa, Kirgasolve idea | **Launch** |
-| Peak hours | Busiest hours and days | Moniebook, Loyverse | Phase 2 |
-| Profit per product | Margin on each item and category | Vyapar, Square | Phase 2 |
-| Branch comparison | Sales, stock and staff side by side for each branch | Moniebook, Shopify POS | Phase 2 |
-| Top customers | Customers ranked by spending and visits | Loyverse, Shopify POS | Phase 2 |
-| Scheduled reports | Download reports or have them sent on a set day | Zoho Books, Loyverse | Phase 2 |
+| Peak hours | Busiest hours and days | Moniebook, Loyverse | Phase 2, built |
+| Profit per product | Margin on each item and category | Vyapar, Square | Phase 2, built |
+| Branch comparison | Sales, stock and staff side by side for each branch | Moniebook, Shopify POS | Phase 2, built |
+| Top customers | Customers ranked by spending and visits | Loyverse, Shopify POS | Phase 2, built |
+| Scheduled reports | Download reports or have them sent on a set day | Zoho Books, Loyverse | Phase 2, built |
 | Custom reports | Build a report from chosen fields | Zoho Books | Later |
 | Ask your business | Ask questions in plain Hausa or English and get answers from the records | Zoho Books, QuickBooks | Later |
 
@@ -285,8 +287,8 @@ Three decisions shape the plan:
 | Hausa and English | The whole app, receipts and messages in Hausa or English | Khatabook, Zoho Books | **Launch** |
 | Light, offline-first app | Android app that runs on low-cost phones and small data, plus a web version | Loyverse, Square, Zoho Books | **Launch** |
 | Naira and local formats | Naira amounts, Nigerian dates and phone numbers by default | Vyapar | **Launch** |
-| Loan-ready record | A clean summary of sales and profit that supports a loan application | Square, Prospa, Kirgasolve idea | Phase 2 |
-| Learning and grant updates | Short business lessons and news of grants and programmes | Bumpa | Phase 2 |
+| Loan-ready record | A clean summary of sales and profit that supports a loan application | Square, Prospa, Kirgasolve idea | Phase 2, built |
+| Learning and grant updates | Short business lessons and news of grants and programmes | Bumpa | Phase 2, built |
 | More languages | Yoruba, Igbo and Pidgin | Khatabook, Zoho Books | Later |
 | Voice input | Record a sale or expense by speaking, for owners who read little | Kirgasolve idea | Later |
 | USSD or SMS fallback | Basic records from a feature phone | Kirgasolve idea | Later |
