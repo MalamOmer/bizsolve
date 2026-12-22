@@ -690,3 +690,4 @@ a.line.wide.card:hover { border-color: var(--green); }
   .label { border: 0.2mm dashed #999; }
   .sheet-back { display: none; }
 }
+.proof-img { display: block; max-width: 160px; max-height: 200px; border-radius: 8px; border: 1px solid var(--line); margin-top: 6px; object-fit: cover; }

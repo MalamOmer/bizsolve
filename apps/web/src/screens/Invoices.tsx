@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AccountPicker, Choice, Empty, Field, Page, Stat } from '../components';
@@ -7,8 +7,10 @@ import { addDays, fromDateInput, longDate, startOf, toDateInput } from '../lib/d
 import { fromKobo, naira, toKobo } from '../lib/money';
 import { invoiceLink, lineTotal, nextNumber, paidOn, reminderDue, reminderText, shareText, stateOf, STATE_LABEL, STATE_TONE, totals, type State } from '../lib/invoices';
 import { useItems } from '../lib/queries';
-import { loadSession, type Business } from '../lib/session';
+import { can, loadSession, type Business } from '../lib/session';
 import { syncNow } from '../lib/sync';
+import { runRecurring, nextRepeat } from '../lib/recurring';
+import { ProofsCard } from './InvoiceExtras';
 import { t } from '../lib/i18n';
 
 const METHODS: [PayMethod, string][] = [['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']];
@@ -45,7 +47,9 @@ export function InvoiceList() {
   const all = useInvoices();
   const [kind, setKind] = useState<InvoiceKind>('invoice');
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'overdue' | 'paid' | 'draft'>('all');
+  useEffect(() => { const s = loadSession(); if (s && can('invoices')) void runRecurring(s.business); }, []);
   if (!all) return null;
+  const repeats = all.filter((x) => x.inv.repeat_of && x.inv.status === 'draft');
   const mine = all.filter((x) => x.inv.kind === kind);
   const unpaid = all.filter((x) => x.inv.kind === 'invoice' && (x.state === 'sent' || x.state === 'viewed' || x.state === 'part_paid' || x.state === 'overdue'));
   const overdue = unpaid.filter((x) => x.state === 'overdue');
@@ -58,7 +62,8 @@ export function InvoiceList() {
             : x.state === 'draft');
 
   return (
-    <Page title="Invoices and quotes" back action={<Link className="btn small primary" to={`/invoices/new?kind=${kind}`}>+ {kind === 'quote' ? 'Quote' : 'Invoice'}</Link>}>
+    <Page title="Invoices and quotes" back action={<Link className="btn small primary" to={`/invoices/new?kind=${kind}`}>+ {t(kind === 'quote' ? 'Quote' : kind === 'order' ? 'Order' : 'Invoice')}</Link>}>
+      {repeats.length > 0 && <p className="notice">{t('{n} repeat invoices are ready. Check each one and send it.', { n: repeats.length })}</p>}
       <div className="stats">
         <Stat label="Waiting to be paid" value={naira(unpaid.reduce((a, x) => a + x.balance, 0))} tone={unpaid.length ? 'warn' : undefined} />
         <Stat label="Overdue" value={naira(overdue.reduce((a, x) => a + x.balance, 0))} tone={overdue.length ? 'bad' : undefined} />
@@ -73,7 +78,7 @@ export function InvoiceList() {
           </ul>
         </section>
       )}
-      <Choice value={kind} onChange={(k) => { setKind(k); setFilter('all'); }} options={[['invoice', 'Invoices'], ['quote', 'Quotes']]} />
+      <Choice value={kind} onChange={(k) => { setKind(k); setFilter('all'); }} options={[['invoice', 'Invoices'], ['quote', 'Quotes'], ['order', 'Orders']]} />
       {kind === 'invoice' && (
         <div className="chips">
           {([['all', 'All'], ['unpaid', 'Unpaid'], ['overdue', 'Overdue'], ['paid', 'Paid'], ['draft', 'Drafts']] as const).map(([k, label]) => (
@@ -82,7 +87,7 @@ export function InvoiceList() {
         </div>
       )}
       {shown.length === 0 && (
-        <Empty>{kind === 'quote' ? 'Send a customer a price offer, then turn it into an invoice in one tap.' : 'Make an invoice for goods or work you give now and get paid for later.'}</Empty>
+        <Empty>{t(kind === 'quote' ? 'Send a customer a price offer, then turn it into an invoice in one tap.' : kind === 'order' ? 'Write down what a customer ordered before you deliver. Send a delivery note, then turn it into an invoice.' : 'Make an invoice for goods or work you give now and get paid for later.')}</Empty>
       )}
       <ul className="list card">
         {shown.map((x) => (
@@ -90,7 +95,7 @@ export function InvoiceList() {
             <Link to={`/invoices/${x.inv.id}`}>
               <span>
                 {x.inv.number} · {x.customer?.name ?? 'Customer'}
-                <br /><small className="muted">{longDate(x.inv.issued_on)}</small> <Tag state={x.state} />
+                <br /><small className="muted">{longDate(x.inv.issued_on)}{x.inv.repeat && x.inv.repeat !== 'none' ? ` · ${t(x.inv.repeat === 'weekly' ? 'Every week' : 'Every month')}` : ''}</small> <Tag state={x.state} />
               </span>
               <strong>{naira(x.state === 'part_paid' || x.state === 'overdue' ? x.balance : x.inv.total)}</strong>
             </Link>
@@ -115,7 +120,7 @@ function saleTimeFor(issuedOn: number): number {
 async function issue(inv: Invoice): Promise<void> {
   if (inv.status !== 'draft') return;
   const now = Date.now();
-  if (inv.kind === 'quote') {
+  if (inv.kind !== 'invoice') {
     await save({ invoices: [{ ...inv, status: 'sent', sent_at: now }] });
     return;
   }
@@ -154,7 +159,7 @@ export function InvoiceForm() {
   }
   return (
     <InvoiceEditor key={id ?? 'new'} business={business} items={items} customers={customers} numbers={numbers} existing={existing}
-      kind={(existing?.inv.kind ?? (params.get('kind') === 'quote' ? 'quote' : 'invoice'))} customerId={params.get('customer') ?? ''}
+      kind={(existing?.inv.kind ?? (params.get('kind') === 'quote' ? 'quote' : params.get('kind') === 'order' ? 'order' : 'invoice'))} customerId={params.get('customer') ?? ''}
       onDone={(invId) => navigate(`/invoices/${invId}`, { replace: true })} />
   );
 }
@@ -165,7 +170,8 @@ function InvoiceEditor(props: {
 }) {
   const { business, items, customers, numbers, existing, kind } = props;
   const today = startOf('today');
-  const defaultDays = kind === 'quote' ? 14 : business.invoice_due_days ?? 7;
+  const defaultDays = kind === 'quote' ? 14 : kind === 'order' ? 3 : business.invoice_due_days ?? 7;
+  const [repeat, setRepeat] = useState<'none' | 'weekly' | 'monthly'>(existing?.inv.repeat ?? 'none');
   const [customerId, setCustomerId] = useState(existing?.inv.customer_id ?? props.customerId);
   const [newCustomer, setNewCustomer] = useState<{ name: string; phone: string } | null>(null);
   const [issued, setIssued] = useState(toDateInput(existing?.inv.issued_on ?? today));
@@ -202,7 +208,7 @@ function InvoiceEditor(props: {
     if (issuedOn === null) return setError('Pick the date.');
     const dueOn = due ? fromDateInput(due) : null;
     if (due && dueOn === null) return setError('Check the due date.');
-    if (dueOn !== null && dueOn < issuedOn) return setError(kind === 'quote' ? 'The "good until" date cannot be before the quote date.' : 'The due date cannot be before the invoice date.');
+    if (dueOn !== null && dueOn < issuedOn) return setError(kind === 'quote' ? 'The "good until" date cannot be before the quote date.' : kind === 'order' ? 'The delivery date cannot be before the order date.' : 'The due date cannot be before the invoice date.');
     if (toKobo(discount || '0') === null) return setError('Check the discount.');
 
     let cid = customerId;
@@ -211,12 +217,14 @@ function InvoiceEditor(props: {
       await save({ customers: [{ id: cid, name: newCustomer.name.trim(), phone: newCustomer.phone.trim(), note: '' }] });
     }
     const invId = existing?.inv.id ?? newId();
-    const prefix = kind === 'quote' ? business.quote_prefix || 'QT' : business.invoice_prefix || 'INV';
+    const prefix = kind === 'quote' ? business.quote_prefix || 'QT' : kind === 'order' ? 'SO' : business.invoice_prefix || 'INV';
     const row: Invoice = {
       ...(existing?.inv ?? { created_at: Date.now(), updated_at: Date.now(), deleted: false, sent_at: null, sale_id: null, quote_id: null, reminded_at: null }),
       id: invId, kind, number: existing?.inv.number ?? nextNumber(prefix, numbers), customer_id: cid, issued_on: issuedOn, due_on: dueOn,
       discount: sums.discount, total: sums.total, note: note.trim(), terms: terms.trim(), status: 'draft',
       remind_on: kind === 'invoice' && remind ? dueOn ?? issuedOn : null,
+      repeat: kind === 'invoice' ? repeat : 'none',
+      next_on: kind === 'invoice' && repeat !== 'none' ? existing?.inv.next_on ?? nextRepeat(issuedOn, repeat) : null,
     };
     const keep = new Set(used.map((l) => l.key));
     await save({
@@ -231,7 +239,7 @@ function InvoiceEditor(props: {
     props.onDone(invId);
   }
 
-  const word = kind === 'quote' ? 'quote' : 'invoice';
+  const word = kind === 'quote' ? 'quote' : kind === 'order' ? 'order' : 'invoice';
   return (
     <Page title={existing ? `Change ${existing.inv.number}` : `New ${word}`} back>
       <form className="card form" onSubmit={(e: FormEvent) => { e.preventDefault(); void submit(true); }}>
@@ -251,8 +259,8 @@ function InvoiceEditor(props: {
           </div>
         )}
         <div className="grid2">
-          <Field label={kind === 'quote' ? 'Quote date' : 'Invoice date'}><input type="date" value={issued} onChange={(e) => setIssued(e.target.value)} /></Field>
-          <Field label={kind === 'quote' ? 'Price good until' : 'Pay by'}><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+          <Field label={kind === 'quote' ? 'Quote date' : kind === 'order' ? 'Order date' : 'Invoice date'}><input type="date" value={issued} onChange={(e) => setIssued(e.target.value)} /></Field>
+          <Field label={kind === 'quote' ? 'Price good until' : kind === 'order' ? 'Deliver by' : 'Pay by'}><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
         </div>
 
         <datalist id="invoice-items">{items.map((i) => <option key={i.id} value={i.name} />)}</datalist>
@@ -279,8 +287,17 @@ function InvoiceEditor(props: {
         {kind === 'invoice' && (
           <label className="check"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> {t('Remind me on the pay-by date if it is not paid')}</label>
         )}
+        {kind === 'invoice' && (
+          <Field label="Repeat" hint={repeat === 'none' ? undefined : t('A new draft is made for you each time. You check it and send it.')}>
+            <select value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)}>
+              <option value="none">{t('Does not repeat')}</option>
+              <option value="weekly">{t('Every week')}</option>
+              <option value="monthly">{t('Every month')}</option>
+            </select>
+          </Field>
+        )}
         {error && <p className="error">{error}</p>}
-        <button className="btn primary big">{kind === 'quote' ? 'Save quote' : 'Save invoice'}</button>
+        <button className="btn primary big">{t(kind === 'quote' ? 'Save quote' : kind === 'order' ? 'Save order' : 'Save invoice')}</button>
         <button type="button" className="btn" onClick={() => void submit(false)}>{t('Save as draft')}</button>
         {kind === 'invoice' && <p className="muted">{t('Saving the invoice takes the goods out of stock and adds the total to what the customer owes.')}</p>}
       </form>
@@ -317,7 +334,7 @@ export function InvoiceView() {
     const sale = inv.sale_id ? await db.sales.get(inv.sale_id) : undefined;
     const payments = sale ? (await db.payments.filter((p) => p.sale_id === sale.id && !p.deleted).toArray()) : [];
     const returns = sale ? await db.sale_returns.where('sale_id').equals(sale.id).toArray() : [];
-    const made = inv.kind === 'quote' ? await db.invoices.filter((x) => x.quote_id === inv.id && !x.deleted).first() : undefined;
+    const made = inv.kind !== 'invoice' ? await db.invoices.filter((x) => x.quote_id === inv.id && !x.deleted).first() : undefined;
     const from = inv.quote_id ? await db.invoices.get(inv.quote_id) : undefined;
     return { inv, lines, customer, sale, payments, returns, made, from };
   }, [id]);
@@ -333,7 +350,7 @@ export function InvoiceView() {
   const paid = paidOn(sale, payments, returns);
   const { state, balance } = stateOf(inv, paid);
   const sums = totals(lines, inv.discount);
-  const word = inv.kind === 'quote' ? 'Quote' : 'Invoice';
+  const word = inv.kind === 'quote' ? 'Quote' : inv.kind === 'order' ? 'Sales order' : 'Invoice';
   const name = customer?.name ?? 'Customer';
   const link = invoiceLink(business.id, inv.id);
   const text = shareText(inv, lines, business, name, balance, link);
@@ -463,8 +480,18 @@ export function InvoiceView() {
         {inv.viewed_at ? <p className="good">The customer opened the online copy on {longDate(inv.viewed_at)}.</p> : inv.status === 'sent' ? <p className="muted">{t('You will see here when the customer opens the online copy.')}</p> : null}
         {inv.status === 'draft' && <p className="muted">Sending a draft saves it as sent first{inv.kind === 'invoice' ? ', so the goods come out of stock and the customer owes the total' : ''}.</p>}
 
-        {inv.kind === 'quote' && inv.status === 'sent' && (
+        {inv.kind !== 'invoice' && inv.status === 'sent' && (
           <button className="btn primary block" onClick={() => void makeInvoice()}>{t('Make it an invoice')}</button>
+        )}
+        {inv.kind !== 'quote' && inv.status !== 'draft' && inv.status !== 'cancelled' && (
+          <div className="row">
+            <Link className="btn" to={`/invoices/${inv.id}/delivery`}>{t('Delivery note')}</Link>
+            {inv.kind === 'invoice' && can('invoices') && <Link className="btn" to={`/credit-notes/new?invoice=${inv.id}`}>{t('Credit note')}</Link>}
+          </div>
+        )}
+        {inv.kind === 'invoice' && <ProofsCard inv={inv} sale={sale} balance={balance} />}
+        {inv.repeat && inv.repeat !== 'none' && inv.status !== 'cancelled' && (
+          <p className="muted">{t(inv.repeat === 'weekly' ? 'Repeats every week.' : 'Repeats every month.')} {inv.next_on ? t('Next draft on {date}.', { date: longDate(inv.next_on) }) : ''} <button className="link" onClick={() => void save({ invoices: [{ ...inv, repeat: 'none', next_on: null }] })}>{t('Stop repeating')}</button></p>
         )}
 
         {open && (
@@ -510,7 +537,7 @@ export function InvoiceView() {
           <>
             <p className="muted">{inv.kind === 'invoice'
               ? `The goods go back into stock and ${name} no longer owes this total.${paid > 0 ? ` The ${naira(paid)} already paid stays on their account as money paid ahead.` : ''} It stays on record as cancelled.`
-              : 'The quote stays on record as cancelled.'}</p>
+              : `The ${word.toLowerCase()} stays on record as cancelled.`}</p>
             <button className="btn danger" onClick={() => void cancel()}>{t('Yes, cancel it')}</button>
           </>
         )}

@@ -37,7 +37,10 @@ export function SupplierList() {
         <Stat label="You owe suppliers" value={naira(total)} tone={total > 0 ? 'warn' : undefined} />
         <Stat label="Suppliers" value={String(rows.length)} />
       </div>
-      <Link to="/purchases/new" className="btn primary block">{t('Record goods bought')}</Link>
+      <div className="grid2">
+        <Link to="/purchases/new" className="btn primary">{t('Record goods bought')}</Link>
+        <Link to="/purchase-orders" className="btn">{t('Purchase orders')}</Link>
+      </div>
       {adding && (
         <form className="card form" onSubmit={add}>
           <Field label="Name"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Alhaji Bello Wholesale" required /></Field>
@@ -104,6 +107,10 @@ export function SupplierDetail() {
       <div className="grid2">
         <Link to={`/purchases/new?supplier=${id}`} className="btn primary">{t('Goods bought')}</Link>
         {supplier.phone ? <a className="btn" href={telLink(supplier.phone)}>{t('Call')}</a> : <span />}
+      </div>
+      <div className="chips">
+        <Link className="chip" to={`/purchase-orders/new?supplier=${id}`}>{t('Order goods')}</Link>
+        <Link className="chip" to={`/suppliers/${id}/return`}>{t('Send goods back')}</Link>
       </div>
       {balance > 0 && (
         <form className="card form" onSubmit={pay}>

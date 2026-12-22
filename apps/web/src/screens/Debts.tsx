@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { AccountPicker, Choice, Empty, Field, Icon, Page, Stat } from '../components';
 import { db, newId, save, type PayMethod } from '../lib/db';
 import { shortDate } from '../lib/dates';
-import { naira, toKobo } from '../lib/money';
+import { fromKobo, naira, toKobo } from '../lib/money';
 import { useBalances, useSupplierBalances } from '../lib/queries';
 import { liveSales } from '../lib/ledger';
 import { debtAges } from '../lib/reports';
@@ -61,6 +61,13 @@ export function Debts() {
         <Stat label="Total owed to you" value={naira(total)} tone={total > 0 ? 'warn' : undefined} />
         <Stat label="Customers owing" value={String(owing.filter((c) => c.balance > 0).length)} />
       </div>
+      {has('customer_statements') && can('discount') && (
+        <div className="chips">
+          <Link className="chip" to="/customers/message">{t('Message customers')}</Link>
+          <Link className="chip" to="/customers/groups">{t('Price groups')}</Link>
+          {can('invoices') && has('invoices') && <Link className="chip" to="/credit-notes">{t('Credit notes')}</Link>}
+        </div>
+      )}
       {can('suppliers') && has('suppliers') && (
         <Link to="/suppliers" className="line wide card"><span>{t('You owe suppliers')}</span><strong className={iOwe > 0 ? 'warn' : 'muted'}>{naira(iOwe)} ›</strong></Link>
       )}
@@ -82,7 +89,7 @@ export function Debts() {
             <Link to={`/debts/${c.id}`}>
               <span className="avatar">{c.name.trim().slice(0, 1).toUpperCase()}</span>
               <span className="stack grow"><span>{c.name}</span>{c.balance > 0 && days?.has(c.id) && <small className={`muted owed-days ${(days.get(c.id) ?? 0) > 90 ? 'bad' : ''}`}>{days.get(c.id) === 0 ? 'since today' : `${days.get(c.id)} days`}</small>}</span>
-              <strong className={c.balance > 0 ? 'warn' : 'muted'}>{c.balance > 0 ? naira(c.balance) : 'Cleared'}</strong>
+              <strong className={c.balance > 0 ? 'warn' : 'muted'}>{c.balance > 0 ? naira(c.balance) : c.balance < 0 ? t('{amount} credit', { amount: naira(-c.balance) }) : 'Cleared'}</strong>
             </Link>
           </li>
         ))}
@@ -103,6 +110,7 @@ export function CustomerDetail() {
       ? (await db.sale_returns.where('sale_id').anyOf(sales.map((s) => s.id)).toArray()).filter((r) => !r.deleted && r.method === 'credit')
       : [];
     const receiptOf = new Map(sales.map((s) => [s.id, s.receipt_no]));
+    const notes = (await db.credit_notes.where('customer_id').equals(id).toArray()).filter((c) => !c.deleted);
     return [
       ...sales.map((s) => {
         const doc = s.invoice_id ? `invoice ${s.receipt_no}` : `receipt ${s.receipt_no}`;
@@ -112,13 +120,16 @@ export function CustomerDetail() {
           : { id: s.id, at: s.created_at, label: `Bought (${doc})`, amount: s.total - s.paid, link };
       }),
       ...credited.map((r) => ({ id: r.id, at: r.returned_on, label: `Goods returned (receipt ${receiptOf.get(r.sale_id)})`, amount: -r.refund, link: `/receipt/${r.sale_id}` })),
-      ...payments.map((p) => ({ id: p.id, at: p.created_at, label: `Paid by ${p.method}`, amount: -p.amount, link: '' })),
+      ...payments.map((p) => ({ id: p.id, at: p.created_at, label: p.sale_id ? `Paid by ${p.method}` : `Paid by ${p.method}${p.note ? ` (${p.note})` : ''}`, amount: -p.amount, link: '' })),
+      ...notes.map((c) => ({ id: c.id, at: c.issued_on, label: `Credit note ${c.number}${c.reason ? ` (${c.reason})` : ''}`, amount: -c.amount, link: '' })),
     ].sort((a, b) => b.at - a.at);
   }, [id]);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PayMethod>('cash');
   const [accountId, setAccountId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ name: string; phone: string; address: string; email: string; note: string } | null>(null);
+  const [editing, setEditing] = useState<{ name: string; phone: string; address: string; email: string; note: string; limit: string; group: string } | null>(null);
+  const [payNote, setPayNote] = useState('');
+  const groups = useLiveQuery(async () => (await db.customer_groups.toArray()).filter((g) => !g.deleted).sort((a, b) => a.name.localeCompare(b.name)));
 
   if (!customer) return null;
   const invoicing = can('invoices') && has('invoices');
@@ -126,7 +137,9 @@ export function CustomerDetail() {
   async function saveDetails(e: FormEvent) {
     e.preventDefault();
     if (!editing || !editing.name.trim() || !customer) return;
-    await save({ customers: [{ ...customer, name: editing.name.trim(), phone: editing.phone.trim(), address: editing.address.trim(), email: editing.email.trim(), note: editing.note.trim() }] });
+    const limit = editing.limit.trim() ? toKobo(editing.limit) : 0;
+    if (limit === null) return;
+    await save({ customers: [{ ...customer, name: editing.name.trim(), phone: editing.phone.trim(), address: editing.address.trim(), email: editing.email.trim(), note: editing.note.trim(), credit_limit: limit, group_id: editing.group || null }] });
     setEditing(null);
   }
   const balance = balances?.get(id) ?? 0;
@@ -135,8 +148,9 @@ export function CustomerDetail() {
     e.preventDefault();
     const k = toKobo(amount);
     if (!k) return;
-    await save({ payments: [{ customer_id: id, sale_id: null, amount: k, method, account_id: accountId, note: '' }] });
+    await save({ payments: [{ customer_id: id, sale_id: null, amount: k, method, account_id: accountId, note: balance > 0 ? '' : payNote.trim() || 'Deposit' }] });
     setAmount('');
+    setPayNote('');
   }
 
   const reminder = `Hello ${customer.name}, this is a kind reminder from ${session?.business.name}. Your balance is ${naira(balance)}. Thank you.`;
@@ -145,11 +159,15 @@ export function CustomerDetail() {
   return (
     <Page title={customer.name} back>
       <div className="stats">
-        <Stat label="Owes you" value={naira(Math.max(balance, 0))} tone={balance > 0 ? 'warn' : 'good'} />
+        {balance < 0
+          ? <Stat label="Credit to spend" value={naira(-balance)} tone="good" />
+          : <Stat label="Owes you" value={naira(Math.max(balance, 0))} tone={balance > 0 ? 'warn' : 'good'} />}
         <Stat label="Phone" value={customer.phone || 'none'} />
       </div>
-      {(customer.address || customer.email || customer.note) && !editing && (
+      {(customer.address || customer.email || customer.note || customer.credit_limit || customer.group_id) && !editing && (
         <section className="card">
+          {customer.group_id && <p>{t('Group')}: {groups?.find((g) => g.id === customer.group_id)?.name}</p>}
+          {customer.credit_limit ? <p>{t('Credit limit {amount}', { amount: naira(customer.credit_limit) })}</p> : null}
           {customer.address && <p>{customer.address}</p>}
           {customer.email && <p>{customer.email}</p>}
           {customer.note && <p className="muted">{customer.note}</p>}
@@ -162,11 +180,22 @@ export function CustomerDetail() {
           <Field label="Address"><input value={editing.address} onChange={(e) => setEditing({ ...editing, address: e.target.value })} /></Field>
           <Field label="Email"><input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></Field>
           <Field label="Note"><textarea rows={2} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></Field>
+          {can('discount') && (
+            <div className="grid2">
+              <Field label="Credit limit (₦)" hint={t('Leave empty for no limit.')}><input inputMode="decimal" value={editing.limit} onChange={(e) => setEditing({ ...editing, limit: e.target.value })} /></Field>
+              <Field label="Price group">
+                <select value={editing.group} onChange={(e) => setEditing({ ...editing, group: e.target.value })}>
+                  <option value="">{t('No group')}</option>
+                  {groups?.map((g) => <option key={g.id} value={g.id}>{g.name}{g.discount_pct ? ` (${g.discount_pct}% off)` : ''}</option>)}
+                </select>
+              </Field>
+            </div>
+          )}
           <div className="row"><button type="button" className="btn" onClick={() => setEditing(null)}>{t('Back')}</button><button className="btn primary">{t('Save')}</button></div>
         </form>
       ) : (
         <div className="row">
-          <button className="btn" onClick={() => setEditing({ name: customer.name, phone: customer.phone, address: customer.address ?? '', email: customer.email ?? '', note: customer.note })}>{t('Change details')}</button>
+          <button className="btn" onClick={() => setEditing({ name: customer.name, phone: customer.phone, address: customer.address ?? '', email: customer.email ?? '', note: customer.note, limit: customer.credit_limit ? fromKobo(customer.credit_limit) : '', group: customer.group_id ?? '' })}>{t('Change details')}</button>
           {has('customer_statements')
             ? <Link className="btn" to={`/customers/${id}/statement`}>{t('Statement')}</Link>
             : <Link className="btn" to="/plan">{t('Statement')} <small className="plan-pill">{t('BizBasic')}</small></Link>}
@@ -177,6 +206,17 @@ export function CustomerDetail() {
           <Link className="btn" to={`/invoices/new?customer=${id}`}>{t('New invoice')}</Link>
           <Link className="btn" to={`/invoices/new?kind=quote&customer=${id}`}>{t('New quote')}</Link>
         </div>
+      )}
+      {balance <= 0 && (
+        <form className="card form" onSubmit={pay}>
+          <h2>{t('Take a deposit')}</h2>
+          <p className="muted">{t('Money paid ahead stays as credit. It is used first on their next sale.')}</p>
+          <Field label="Amount (₦)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></Field>
+          <Field label="For"><input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder={t('Deposit for an order')} /></Field>
+          <Choice value={method} onChange={(m) => { setMethod(m); setAccountId(null); }} options={[['cash', 'Cash'], ['transfer', 'Transfer'], ['pos', 'POS']]} />
+          <AccountPicker method={method} value={accountId} onChange={setAccountId} />
+          <button className="btn primary">{t('Save deposit')}</button>
+        </form>
       )}
       {balance > 0 && (
         <>

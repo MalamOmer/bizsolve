@@ -32,6 +32,9 @@ import { Activity } from './screens/Activity';
 import { Shops } from './screens/Shops';
 import { Expiry, Labels, StockCount, Transfers } from './screens/StockTools';
 import { DeliveryNote } from './screens/Delivery';
+import { BulkMessage, Groups } from './screens/CustomerTools';
+import { CreditNoteForm, CreditNotes } from './screens/InvoiceExtras';
+import { PurchaseOrderForm, PurchaseOrders, PurchaseOrderView, PurchaseReturnForm } from './screens/PurchaseOrders';
 
 export function App() {
   const [session, setSession] = useState<Session | null>(loadSession);
@@ -91,6 +94,14 @@ export function App() {
         <Route path="/stock/labels" element={<Need permission="stock.edit" feature="barcode"><Labels /></Need>} />
         <Route path="/stock/expiry" element={<Need permission="stock.edit" feature="advanced_stock"><Expiry /></Need>} />
         <Route path="/transfers" element={<Need permission="branches" feature="branches"><Transfers /></Need>} />
+        <Route path="/purchase-orders" element={<Need permission="suppliers" feature="suppliers"><PurchaseOrders /></Need>} />
+        <Route path="/purchase-orders/new" element={<Need permission="suppliers" feature="suppliers"><PurchaseOrderForm /></Need>} />
+        <Route path="/purchase-orders/:id" element={<Need permission="suppliers" feature="suppliers"><PurchaseOrderView /></Need>} />
+        <Route path="/suppliers/:id/return" element={<Need permission="suppliers" feature="suppliers"><PurchaseReturnForm /></Need>} />
+        <Route path="/customers/groups" element={<Need permission="discount" feature="customer_statements"><Groups /></Need>} />
+        <Route path="/customers/message" element={<Need permission="discount" feature="customer_statements"><BulkMessage /></Need>} />
+        <Route path="/credit-notes" element={<Need permission="invoices" feature="invoices"><CreditNotes /></Need>} />
+        <Route path="/credit-notes/new" element={<Need permission="invoices" feature="invoices"><CreditNoteForm /></Need>} />
         <Route path="/invoices/:id/delivery" element={<Need permission="invoices" feature="invoices"><DeliveryNote from="invoice" /></Need>} />
         <Route path="/stock" element={<StockList />} />
         <Route path="/stock/import" element={<Need permission="stock.edit"><StockImport /></Need>} />

@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../lib/api';
+import { MAX_RECEIPT_PHOTO, shrinkImage } from '../lib/images';
+import { fromKobo, toKobo } from '../lib/money';
 import { longDate } from '../lib/dates';
 import { naira } from '../lib/money';
 import { loadSession } from '../lib/session';
@@ -73,11 +75,54 @@ export function InvoiceOnline({ businessId, invoiceId }: { businessId: string; i
         {inv.note && <p>{inv.note}</p>}
         {inv.terms && <p className="muted doc-terms">{inv.terms}</p>}
       </article>
+      {inv.kind === 'invoice' && !paidUp && inv.status !== 'cancelled' && <ProofForm businessId={businessId} invoiceId={invoiceId} balance={balance} />}
       <div className="row no-print">
         <button className="btn" onClick={() => window.print()}><Icon name="print" size={18} />Print or save as PDF</button>
         {b.phone && <a className="btn" href={`https://wa.me/${b.phone.replace(/\D/g, '').replace(/^0/, '234')}?text=${encodeURIComponent(`Hello ${b.name}, about ${word.toLowerCase()} ${inv.number}: `)}`} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={18} />Message {b.name}</a>}
       </div>
       <p className="shop-foot muted center"><img src="/favicon.svg" alt="" width={16} height={16} className="made-mark" />Made with Kirgasolve</p>
     </div>
+  );
+}
+
+/** The customer tells the business they paid by transfer, with a photo of the slip. The business checks and confirms. */
+function ProofForm({ businessId, invoiceId, balance }: { businessId: string; invoiceId: string; balance: number }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(fromKobo(balance));
+  const [payer, setPayer] = useState('');
+  const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [state, setState] = useState<'' | 'sending' | 'sent'>('');
+  const [error, setError] = useState('');
+  if (state === 'sent') return <p className="good center no-print">Thank you. The business will check the payment and confirm it.</p>;
+  if (!open) return <div className="row no-print"><button className="btn primary" onClick={() => setOpen(true)}>I have paid, send proof</button></div>;
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    const k = toKobo(amount);
+    if (!k || k <= 0) return setError('Enter the amount you paid.');
+    if (!payer.trim()) return setError('Enter the name on the payment.');
+    setState('sending');
+    try {
+      await api(`/public/invoice/${businessId}/${invoiceId}/proof`, { method: 'POST', body: { amount: k, payer: payer.trim(), note: note.trim(), photo } });
+      setState('sent');
+    } catch (err) {
+      setState('');
+      setError((err as Error).message);
+    }
+  }
+  return (
+    <form className="card form no-print" onSubmit={submit}>
+      <h2>Send proof of payment</h2>
+      <label className="field"><span>Amount you paid (₦)</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+      <label className="field"><span>Name on the payment</span><input value={payer} onChange={(e) => setPayer(e.target.value)} /></label>
+      <label className="field"><span>Note (optional)</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Bank and time of transfer" /></label>
+      <label className="field"><span>Photo or screenshot of the transfer (optional)</span>
+        <input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setPhoto(await shrinkImage(f, { sizes: [1000, 800, 600], maxChars: MAX_RECEIPT_PHOTO, photo: true })); } catch { setError('That picture could not be read.'); } } }} />
+      </label>
+      {photo && <img src={photo} alt="" className="proof-img" />}
+      {error && <p className="error">{error}</p>}
+      <button className="btn primary" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send proof'}</button>
+    </form>
   );
 }
