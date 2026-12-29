@@ -709,3 +709,9 @@ a.line.wide.card:hover { border-color: var(--green); }
 .link-like.wide { width: 100%; flex-direction: row; align-items: center; gap: 10px; }
 .design-preview { width: 100%; max-width: 520px; height: auto; border: 1px solid var(--line); border-radius: 12px; display: block; }
 .order-detail { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+/* Who runs Kirgasolve and how to reach them, at the foot of the sign-up page. */
+.welcome-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; color: var(--muted, #6b6b6b); font-size: 13px; text-align: center; }
+.welcome-foot p { margin: 0; }
+.welcome-foot a { color: inherit; text-decoration: underline; }
+@media (min-width: 900px) { .welcome-foot { grid-column: 1 / -1; } }

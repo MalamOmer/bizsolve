@@ -958,4 +958,6 @@ export const HA: Record<string, string> = {
   "No VAT": "Babu VAT",
   "Inside my prices": "Cikin farashina",
   "Added on top": "An ƙara a sama",
+  "Kirgasolve is a product of {name}.": "Kirgasolve samfur ne na {name}.",
+  "Contact us:": "Tuntuɓe mu:",
 };

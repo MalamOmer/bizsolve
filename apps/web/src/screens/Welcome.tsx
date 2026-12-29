@@ -5,6 +5,7 @@ import { enterBusiness, type ShopChoice } from '../lib/device';
 import { Choice, Field, Icon } from '../components';
 import { PrivacyNotice } from './Privacy';
 import { getLang, LANGS, setLang, t } from '../lib/i18n';
+import { COMPANY } from '../lib/company';
 
 const TYPES: [string, string][] = [
   ['provisions', 'Provisions'],
@@ -180,6 +181,19 @@ export function Welcome({ onReady }: { onReady: (s: Session) => void }) {
         <small className="muted">{t('You need network once to set up. After that Kirgasolve works without network.')}</small>
       </form>
       </div>
+      <footer className="welcome-foot">
+        {COMPANY.legalName && <p>{t('Kirgasolve is a product of {name}.', { name: COMPANY.legalName })}</p>}
+        {COMPANY.address && <p>{COMPANY.address}</p>}
+        {(COMPANY.email || COMPANY.phone) && (
+          <p>
+            {t('Contact us:')}{' '}
+            {COMPANY.email && <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>}
+            {COMPANY.email && COMPANY.phone && ', '}
+            {COMPANY.phone && <a href={`tel:${COMPANY.phone.replace(/\s/g, '')}`}>{COMPANY.phone}</a>}
+          </p>
+        )}
+        <p>© {new Date().getFullYear()} Kirgasolve</p>
+      </footer>
     </div>
   );
 }
